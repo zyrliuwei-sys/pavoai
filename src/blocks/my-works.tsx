@@ -126,6 +126,13 @@ export function MyWorks() {
                     item.status
                   ) ? (
                   <Loader2 className="text-muted-foreground size-8 animate-spin" />
+                ) : item.mediaType === 'video' ? (
+                  <div className="text-muted-foreground flex flex-col items-center gap-2 px-6 text-center">
+                    <Film className="size-8" />
+                    <span className="text-xs">
+                      {m['works.video_no_preview']()}
+                    </span>
+                  </div>
                 ) : (
                   <ImageIcon className="text-muted-foreground size-8" />
                 )}

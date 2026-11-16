@@ -1,8 +1,8 @@
-import { and, asc, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
 
 import { db } from '@/core/db';
 import { atomic, AtomicGuardError, guard } from '@/core/db/atomic';
-import { aiTask } from '@/config/db/schema';
+import { aiTask, user } from '@/config/db/schema';
 import { planConsume, planRevoke } from '@/modules/credits/service';
 import { jsonObject } from '@/lib/generation-delivery';
 import { getUuid } from '@/lib/hash';
@@ -13,6 +13,13 @@ export enum AITaskStatus {
   SUCCESS = 'success',
   FAILED = 'failed',
   CANCELED = 'canceled',
+}
+
+export class ImagePreviewUsedError extends Error {
+  constructor() {
+    super('Image preview already used');
+    this.name = 'ImagePreviewUsedError';
+  }
 }
 
 /**
@@ -27,9 +34,11 @@ export async function createTask(params: {
   costCredits?: number;
   options?: any;
   scene?: string;
+  previewOnly?: boolean;
 }): Promise<any> {
   const { userId, mediaType, provider, model, prompt, costCredits, options } =
     params;
+  const previewOnly = params.previewOnly === true;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const taskData: typeof aiTask.$inferInsert = {
@@ -67,10 +76,27 @@ export async function createTask(params: {
 
     try {
       await atomic((q) => [
+        previewOnly &&
+          guard({
+            table: user,
+            column: 'id',
+            where: eq(user.id, userId),
+            require: sql`not exists (
+              select 1
+              from ${aiTask}
+              where ${aiTask.userId} = ${userId}
+                and ${aiTask.scene} = 'image_preview'
+                and ${aiTask.status} <> 'failed'
+                and ${aiTask.deletedAt} is null
+            )`,
+            message: 'Image preview already used',
+          }),
         q.insert(aiTask).values(taskData),
         ...(plan ? plan.steps(q) : []),
       ]);
     } catch (error) {
+      if (previewOnly && error instanceof AtomicGuardError)
+        throw new ImagePreviewUsedError();
       // A concurrent spend drained the grants we planned on: re-plan.
       if (error instanceof AtomicGuardError) continue;
       throw error;
@@ -217,7 +243,7 @@ export async function finishTaskDelivery(taskId: string) {
   await db()
     .update(aiTask)
     .set({ scene: 'generation_delivered' })
-    .where(eq(aiTask.id, taskId));
+    .where(and(eq(aiTask.id, taskId), sql`${aiTask.scene} <> 'image_preview'`));
 }
 
 export async function pendingDeliveries(limit = 10) {

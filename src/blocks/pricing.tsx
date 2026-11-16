@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Film, Image, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -32,6 +32,16 @@ const ALL_PROVIDERS: PaymentProvider[] = [
   'alipay',
   'wechat',
 ];
+
+const PENDING_CHECKOUT_KEY = 'pavo_pending_checkout_product';
+
+function checkoutCallbackPath(productId: string) {
+  const path = currentPathWithQuery('/pricing');
+  if (typeof window === 'undefined') return path;
+  const url = new URL(path, window.location.origin);
+  url.searchParams.set('checkout_product', productId);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
 
 /** Prices, credits and checkout metadata come from the authoritative catalog. */
 export function usePricingGroups(): PricingGroup[] {
@@ -200,6 +210,7 @@ export function usePricingCheckout({
       }),
     onSuccess: (data) => {
       if (!data?.checkout_url) {
+        operations.record('checkout_error');
         toast.error('Checkout failed');
         setLoadingProvider(null);
         return;
@@ -207,27 +218,50 @@ export function usePricingCheckout({
       window.location.href = data.checkout_url;
     },
     onError: (err: any) => {
+      operations.record('checkout_error');
       toast.error(err?.message || 'Checkout failed');
       setLoadingProvider(null);
     },
   });
 
   function startCheckout(plan: PricingPlan, provider: PaymentProvider) {
+    operations.record('checkout_attempted');
     setLoadingProvider(provider);
     return checkoutMutation.mutateAsync({ plan, provider });
   }
 
+  async function ensureCheckoutSession(plan: PricingPlan) {
+    const fresh = await authClient.getSession();
+    if (fresh.data?.user || session?.user) return true;
+
+    // The checkout API supports anonymous sessions. Create one here so a
+    // visitor can buy from the public pricing page without a separate login
+    // detour, matching the landing paywall experience.
+    try {
+      const result = await authClient.signIn.anonymous();
+      if (!result.error) {
+        const resumed = await authClient.getSession();
+        if (resumed.data?.user) return true;
+      }
+    } catch {
+      // Fall through to the normal sign-in path when anonymous auth is off or
+      // unavailable. The selected product is preserved below.
+    }
+
+    if (plan.productId && typeof window !== 'undefined') {
+      sessionStorage.setItem(PENDING_CHECKOUT_KEY, plan.productId);
+    }
+    operations.record('auth_redirect');
+    const callbackUrl = checkoutCallbackPath(
+      plan.productId || 'starter_lifetime'
+    );
+    router.push(`/sign-in?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+    return false;
+  }
+
   async function handleCheckout(plan: PricingPlan) {
     operations.record('plan_selected');
-    // Fresh session check: the cached useSession snapshot can lag behind a
-    // just-created anonymous session (landing paywall) and would wrongly
-    // bounce a paying guest to the sign-in page.
-    const fresh = await authClient.getSession();
-    if (!fresh.data?.user && !session?.user) {
-      const callbackUrl = encodeURIComponent(currentPathWithQuery('/pricing'));
-      router.push(`/sign-in?callbackUrl=${callbackUrl}`);
-      return;
-    }
+    if (!(await ensureCheckoutSession(plan))) return;
 
     const selectEnabled = configs.select_payment_enabled === 'true';
     const configuredDefault =
@@ -248,6 +282,7 @@ export function usePricingCheckout({
   function handleProviderSelect(provider: PaymentProvider) {
     if (!pendingPlan) return;
     if (checkoutMutation.isPending) return;
+    operations.record('provider_selected');
     void startCheckout(pendingPlan, provider).catch(() => {});
   }
 
@@ -283,7 +318,31 @@ export function Pricing({
   const groups = usePricingGroups();
   const operations = useOperations();
   const { handleCheckout, providerModal } = usePricingCheckout();
+  const resumedCheckout = useRef(false);
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
+
+  useEffect(() => {
+    if (resumedCheckout.current || typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const productId = url.searchParams.get('checkout_product');
+    const pendingProduct = sessionStorage.getItem(PENDING_CHECKOUT_KEY);
+    if (!productId || pendingProduct !== productId) return;
+
+    const plan = groups
+      .flatMap((group) => group.plans)
+      .find((item) => item.productId === productId);
+    if (!plan) return;
+
+    resumedCheckout.current = true;
+    sessionStorage.removeItem(PENDING_CHECKOUT_KEY);
+    url.searchParams.delete('checkout_product');
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${url.pathname}${url.search}${url.hash}`
+    );
+    void handleCheckout(plan);
+  }, [groups, handleCheckout]);
 
   return (
     <section

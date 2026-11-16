@@ -101,7 +101,11 @@ export async function getFunnelReport({
 }): Promise<FunnelReport> {
   const since = new Date(Date.now() - FUNNEL_RANGES[range]);
   // Agent service accounts (type 'api') are not sign-ups.
-  const inWindow = and(gte(user.createdAt, since), eq(user.type, 'user'))!;
+  const inWindow = and(
+    gte(user.createdAt, since),
+    eq(user.type, 'user'),
+    eq(user.isAnonymous, false)
+  )!;
 
   const conditions: SQL[] = [inWindow];
   for (const dim of FUNNEL_DIMENSIONS) {
@@ -177,12 +181,19 @@ export async function getOverviewStats(): Promise<OverviewStats> {
   const currency = sql<string>`lower(coalesce(${order.paymentCurrency}, ${order.currency}))`;
 
   const [users, newUsers, revenue, subs, tickets] = await Promise.all([
-    db().select({ n: count() }).from(user).where(eq(user.type, 'user')),
+    db()
+      .select({ n: count() })
+      .from(user)
+      .where(and(eq(user.type, 'user'), eq(user.isAnonymous, false))),
     db()
       .select({ n: count() })
       .from(user)
       .where(
-        and(eq(user.type, 'user'), gte(user.createdAt, new Date(now - DAY_MS)))
+        and(
+          eq(user.type, 'user'),
+          eq(user.isAnonymous, false),
+          gte(user.createdAt, new Date(now - DAY_MS))
+        )
       ),
     db()
       .select({
@@ -317,6 +328,7 @@ async function reportPeriod(from: Date, to: Date): Promise<ReportPeriod> {
       .where(
         and(
           eq(user.type, 'user'),
+          eq(user.isAnonymous, false),
           gte(user.createdAt, from),
           lt(user.createdAt, to)
         )
@@ -387,6 +399,7 @@ async function reportPeriod(from: Date, to: Date): Promise<ReportPeriod> {
       .where(
         and(
           eq(user.type, 'user'),
+          eq(user.isAnonymous, false),
           gte(user.createdAt, from),
           lt(user.createdAt, to)
         )

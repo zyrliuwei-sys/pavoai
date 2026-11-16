@@ -143,6 +143,7 @@ export function generationStatus(
 ) {
   const info = jsonObject(task.taskInfo);
   const options = deliveryOptions(task.options);
+  const previewOnly = jsonObject(task.options).previewOnly === true;
   const ready =
     task.status === AITaskStatus.SUCCESS &&
     (options.delivery === 'temporary' || !!info.storageKey);
@@ -150,9 +151,11 @@ export function generationStatus(
     `/api/works/${task.id}/download`,
     envConfigs.app_url
   );
-  if (options.delivery !== 'account')
+  if (options.delivery !== 'account' || previewOnly)
     downloadUrl.searchParams.set('access', access);
+  if (previewOnly) downloadUrl.searchParams.set('preview', '1');
   const relative = downloadUrl.pathname + downloadUrl.search;
+  const video = task.mediaType === 'video';
   return {
     status:
       task.status === AITaskStatus.FAILED
@@ -161,8 +164,12 @@ export function generationStatus(
           ? 'completed'
           : 'processing',
     progress: ready ? 100 : Math.min(95, Number(info.progress || 0)),
-    url: ready ? `${relative}${downloadUrl.search ? '&' : '?'}inline=1` : '',
-    downloadUrl: ready ? relative : '',
+    url:
+      ready && !video
+        ? `${relative}${downloadUrl.search ? '&' : '?'}inline=1`
+        : '',
+    downloadUrl: ready && !previewOnly ? relative : '',
+    previewOnly,
     delivery: options.delivery,
     emailSent: !!info.emailSentAt,
     error:

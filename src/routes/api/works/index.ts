@@ -34,7 +34,10 @@ async function GET({ request }: { request: Request }) {
         status: task.status === 'success' && !ready ? 'saving' : task.status,
         createdAt: new Date(task.createdAt).toISOString(),
         downloadUrl: ready ? `/api/works/${task.id}/download` : null,
-        previewUrl: ready ? `/api/works/${task.id}/download?inline=1` : null,
+        previewUrl:
+          ready && task.mediaType !== 'video'
+            ? `/api/works/${task.id}/download?inline=1`
+            : null,
       };
     });
   return respData(

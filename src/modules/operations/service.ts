@@ -663,6 +663,15 @@ export async function getOperationsReport(
     { kind: 'checkout', count: checkoutSet.size },
     { kind: 'paid', count: paidSet.size },
   ];
+  const diagnostics = [
+    'auth_redirect',
+    'provider_selected',
+    'checkout_attempted',
+    'checkout_error',
+  ].map((kind) => ({
+    kind,
+    count: eventSets.get(kind)?.size ?? 0,
+  }));
   function breakdown(key: 'source' | 'country' | 'landingPath' | 'buildId') {
     const rows = new Map<
       string,
@@ -744,6 +753,7 @@ export async function getOperationsReport(
     pendingUsers: Number(pending[0]?.count ?? 0),
     openTickets: Number(tickets[0]?.count ?? 0),
     funnel,
+    diagnostics,
     breakdowns: {
       source: breakdown('source'),
       country: breakdown('country'),

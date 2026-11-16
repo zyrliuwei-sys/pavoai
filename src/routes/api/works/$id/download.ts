@@ -10,7 +10,7 @@ import {
 import { findTask } from '@/modules/ai-tasks/service';
 import { taskResultUrl } from '@/lib/ai-task-result';
 import { deliveryOptions, jsonObject } from '@/lib/generation-delivery';
-import { respErr } from '@/lib/resp';
+import { respErr, respJson } from '@/lib/resp';
 
 async function GET({
   request,
@@ -38,6 +38,9 @@ async function GET({
     return respErr('Creation is not ready', { status: 409 });
   const info = jsonObject(task.taskInfo);
   const inline = url.searchParams.get('inline') === '1';
+  const previewOnly = jsonObject(task.options).previewOnly === true;
+  if (previewOnly && (url.searchParams.get('preview') !== '1' || !inline))
+    return respJson(402, 'Payment required to download this preview');
   if (deliveryOptions(task.options).delivery !== 'temporary') {
     if (!info.storageKey)
       return respErr('Creation is still being saved', { status: 409 });

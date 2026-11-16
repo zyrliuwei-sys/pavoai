@@ -12,7 +12,9 @@ import {
   ChevronDown,
   Clock3,
   FastForward,
+  Film,
   Loader2,
+  LockKeyhole,
   Palette,
   Pause,
   Play,
@@ -75,6 +77,8 @@ interface RunResult {
   meta: string;
   downloadUrl?: string;
   delivery?: DeliveryMode;
+  previewOnly?: boolean;
+  selection?: GenerationSelection;
   aspectId?: string;
 }
 
@@ -87,6 +91,7 @@ interface GenStatus {
   downloadUrl: string;
   delivery: DeliveryMode;
   emailSent: boolean;
+  previewOnly: boolean;
 }
 
 export interface LandingGeneratorProps {
@@ -103,6 +108,9 @@ export interface LandingGeneratorProps {
     accountResult: string;
     emailResult: string;
     temporaryResult: string;
+    previewResult: string;
+    videoResult: string;
+    previewDownloadLabel: string;
     retryLabel: string;
     worksLabel: string;
   };
@@ -133,8 +141,8 @@ export interface LandingGeneratorProps {
   onSignUp?: (prompt: string, tabId: string) => void;
   /**
    * Gate before the first attempt: the block opens an anonymous session for
-   * brand-new visitors and sends them straight to the paywall (guests start
-   * with 0 credits) — return 'blocked' to stop the run, 'run' to proceed.
+   * brand-new visitors, allows the one-time image preview, and sends video
+   * generation to the paywall — return 'blocked' to stop the run, 'run' to proceed.
    */
   onFirstGenerate?: (
     prompt: string,
@@ -485,7 +493,7 @@ export function LandingGenerator({
     // First-generate gate: the block signs in an anonymous guest and, for
     // brand-new visitors (0 credits by design), opens the paywall directly —
     // no wasted API round trip, no error surface.
-    if (onFirstGenerate) {
+    if (onFirstGenerate && !auto) {
       const gate = await onFirstGenerate(prompt, tabId, selection);
       if (gate === 'blocked' || !mountedRef.current) return;
     }
@@ -509,7 +517,15 @@ export function LandingGenerator({
     const runId = runIdRef.current;
     audioRef.current?.pause();
     setAudioPlaying(false);
-    setResult({ prompt, tabId, model, url: '', meta, aspectId });
+    setResult({
+      prompt,
+      tabId,
+      model,
+      url: '',
+      meta,
+      aspectId,
+      selection,
+    });
     setProgress(0);
     setRetrying(false);
     setPhase('rendering');
@@ -528,6 +544,7 @@ export function LandingGenerator({
         quality: selection.quality,
         fast: selection.fast,
         duration: selection.duration,
+        preview: tabId === 'image',
         email: delivery.registered
           ? undefined
           : (auto ? deliverEmailRef.current : delivery.email.trim()) ||
@@ -569,15 +586,20 @@ export function LandingGenerator({
                   url: st.url,
                   downloadUrl: st.downloadUrl,
                   delivery: st.delivery,
+                  previewOnly: st.previewOnly,
                 }
               : prev
           );
           setProgress(100);
           setPhase('done');
 
-          // A temporary guest's download is attempted once. The visible button
-          // remains available if the browser blocks an automatic download.
-          if (st.delivery === 'temporary' && st.downloadUrl) {
+          // A paid temporary guest's download is attempted once. Preview-only
+          // images must stay visible without triggering a download.
+          if (
+            !st.previewOnly &&
+            st.delivery === 'temporary' &&
+            st.downloadUrl
+          ) {
             const link = document.createElement('a');
             link.href = st.downloadUrl;
             link.download = '';
@@ -966,16 +988,15 @@ export function LandingGenerator({
                 </div>
               </>
             ) : result.tabId === 'video' ? (
-              <video
-                key={result.url}
-                src={result.url}
-                controls
-                autoPlay
-                muted
-                loop
-                playsInline
-                className="h-full w-full object-cover"
-              />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_35%,rgba(105,88,255,0.28),transparent_55%),#0a0f14] px-8 text-center">
+                <div className="flex size-14 items-center justify-center rounded-full bg-white/10 text-white/80 ring-1 ring-white/15">
+                  <Film size={24} aria-hidden />
+                </div>
+                <div className="flex items-center gap-1.5 text-sm font-medium text-white/90">
+                  <LockKeyhole size={14} aria-hidden />
+                  {delivery.videoResult}
+                </div>
+              </div>
             ) : result.tabId === 'image' ? (
               <img
                 src={result.url}
@@ -1062,11 +1083,15 @@ export function LandingGenerator({
           {phase === 'done' && (
             <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <p className="sv-meta max-w-md text-[12px] leading-relaxed text-white/65">
-                {result.delivery === 'account'
-                  ? delivery.accountResult
-                  : result.delivery === 'email'
-                    ? delivery.emailResult
-                    : delivery.temporaryResult}
+                {result.previewOnly
+                  ? delivery.previewResult
+                  : result.tabId === 'video'
+                    ? delivery.videoResult
+                    : result.delivery === 'account'
+                      ? delivery.accountResult
+                      : result.delivery === 'email'
+                        ? delivery.emailResult
+                        : delivery.temporaryResult}
               </p>
               <div className="flex items-center gap-2">
                 <button
@@ -1077,7 +1102,24 @@ export function LandingGenerator({
                   <RefreshCw size={13} aria-hidden />
                   {againLabel}
                 </button>
-                {result.downloadUrl && (
+                {result.previewOnly ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (result.selection) {
+                        onPaywall?.(
+                          result.prompt,
+                          result.tabId,
+                          result.selection
+                        );
+                      }
+                    }}
+                    className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--sv-iris-strong)] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[var(--sv-iris-deep)]"
+                  >
+                    {delivery.previewDownloadLabel}
+                    <ArrowRight size={13} aria-hidden />
+                  </button>
+                ) : result.downloadUrl ? (
                   <a
                     href={result.downloadUrl}
                     download
@@ -1086,8 +1128,8 @@ export function LandingGenerator({
                     {delivery.downloadLabel}
                     <ArrowRight size={13} aria-hidden />
                   </a>
-                )}
-                {result.delivery === 'account' && (
+                ) : null}
+                {!result.previewOnly && result.delivery === 'account' && (
                   <Link
                     href="/settings/works"
                     className="inline-flex min-h-10 items-center rounded-full border border-white/15 px-4 text-[12.5px] text-white"

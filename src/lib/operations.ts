@@ -8,6 +8,10 @@ export const operationsEventSchema = z.enum([
   'pricing_viewed',
   'paywall_viewed',
   'plan_selected',
+  'auth_redirect',
+  'provider_selected',
+  'checkout_attempted',
+  'checkout_error',
 ]);
 export type OperationsEvent = z.infer<typeof operationsEventSchema>;
 export const experimentInputSchema = z
@@ -101,6 +105,7 @@ export interface OperationsReport {
   pendingUsers: number;
   openTickets: number;
   funnel: { kind: string; count: number }[];
+  diagnostics: { kind: string; count: number }[];
   breakdowns: Record<
     'source' | 'country' | 'landingPath' | 'buildId',
     {

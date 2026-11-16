@@ -24,20 +24,22 @@ import {
   attachTaskInfo,
   createTask,
   findTask,
+  ImagePreviewUsedError,
   updateTask,
 } from '@/modules/ai-tasks/service';
 import { getAllConfigs } from '@/modules/config/service';
+import { getBalance } from '@/modules/credits/service';
 import { generationDelivery } from '@/lib/generation-delivery';
 import { enforceMinIntervalRateLimit } from '@/lib/rate-limit';
 import { respData, respErr, respJson } from '@/lib/resp';
 import { getLocale } from '@/paraglide/runtime.js';
 
 /**
- * Landing-page generator backed by EvoLink. Generation is a paid feature:
- * every call requires a signed-in user and consumes credits (see the
- * verified upstream rates in the EvoLink catalog). New users start with 0 credits,
- * so they must buy a plan before generating. Credits are charged when the
- * task is created and auto-revoked if it fails.
+ * Landing-page generator backed by EvoLink. Video generation and full-size
+ * downloads are paid features. A user may create one image-only preview when
+ * their balance is empty; preview tasks are temporary and never receive a
+ * download URL. Paid tasks consume credits when created and auto-revoke them
+ * if the provider fails.
  */
 
 const PROMPT_MAX = 2000;
@@ -92,17 +94,6 @@ async function POST({ request }: { request: Request }) {
       return respErr('Please enter a valid email address');
     const anonymous = session.user.isAnonymous === true;
     const email = anonymous ? emailRaw : '';
-    const delivery = generationDelivery(anonymous, email);
-    const allConfigs = await getAllConfigs();
-    if (delivery !== 'temporary' && !worksBucket())
-      return respErr(
-        'Saving creations is temporarily unavailable. Please try again later.'
-      );
-    if (delivery === 'email' && !getEmailProvider(allConfigs))
-      return respErr(
-        'Email delivery is temporarily unavailable. Clear the email to download on this page, or try again later.'
-      );
-    const access = anonymous ? newGenerationAccess() : '';
 
     // Look the model up in the server catalog; never trust the client string
     // (the price comes with it, not from the request).
@@ -125,10 +116,27 @@ async function POST({ request }: { request: Request }) {
       });
     }
 
+    const previewRequested = body.preview === true && entry.kind === 'image';
+    const hasCredits = previewRequested ? (await getBalance(userId)) > 0 : true;
+    const previewOnly = previewRequested && !hasCredits;
+    const requestedDelivery = generationDelivery(anonymous, email);
+    const delivery = previewOnly ? 'temporary' : requestedDelivery;
+    const allConfigs = await getAllConfigs();
+    if (delivery !== 'temporary' && !worksBucket())
+      return respErr(
+        'Saving creations is temporarily unavailable. Please try again later.'
+      );
+    if (delivery === 'email' && !getEmailProvider(allConfigs))
+      return respErr(
+        'Email delivery is temporarily unavailable. Clear the email to download on this page, or try again later.'
+      );
+    const access = anonymous || previewOnly ? newGenerationAccess() : '';
+
     const configs = await readEvoConfigs();
     if (!configs.apiKey) return respErr('EvoLink API key is not configured');
 
-    // Charge credits (atomic with the task row); 0 balance → paywall answer.
+    // Charge credits atomically with the task row. An empty-balance image may
+    // claim the one-time preview slot instead.
     let task;
     try {
       task = await createTask({
@@ -137,20 +145,29 @@ async function POST({ request }: { request: Request }) {
         provider: 'evolink',
         model: entry.model,
         prompt,
-        costCredits: evoCostCredits(entry, quality, fast, duration),
-        scene: 'generation_delivery_pending',
+        costCredits: previewOnly
+          ? 0
+          : evoCostCredits(entry, quality, fast, duration),
+        scene: previewOnly ? 'image_preview' : 'generation_delivery_pending',
+        previewOnly,
         options: {
           duration,
           quality,
           aspect,
           fast,
           delivery,
+          previewOnly,
           email: email || undefined,
           locale: getLocale(),
           accessHash: access ? accessHash(access) : undefined,
         },
       });
     } catch (error: any) {
+      if (error instanceof ImagePreviewUsedError)
+        return respJson(
+          402,
+          'Image preview already used — top up to generate another'
+        );
       if (String(error?.message || '').includes('Insufficient credits'))
         return respJson(402, 'Insufficient credits — top up to generate');
       throw error;

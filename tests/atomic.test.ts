@@ -383,6 +383,40 @@ for (const mode of MODES) {
     assert.equal(tasks.length, 1);
   });
 
+  test(`[${mode}] concurrent image previews claim one slot`, async () => {
+    setAtomicModeForTests(mode);
+    const u = `u${user++}`;
+    const results = await Promise.allSettled(
+      Array.from({ length: 3 }, () =>
+        createTask({
+          userId: u,
+          mediaType: 'image',
+          provider: 'x',
+          model: 'm',
+          prompt: 'preview',
+          costCredits: 0,
+          scene: 'image_preview',
+          previewOnly: true,
+          options: { previewOnly: true },
+        })
+      )
+    );
+    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+    assert.equal(
+      results.filter(
+        (r) =>
+          r.status === 'rejected' &&
+          /Image preview already used/.test(String(r.reason))
+      ).length,
+      2
+    );
+    const tasks = await db()
+      .select()
+      .from(schema.aiTask)
+      .where(eq(schema.aiTask.userId, u));
+    assert.equal(tasks.length, 1);
+  });
+
   test(`[${mode}] concurrent renewals of one period create one order`, async () => {
     setAtomicModeForTests(mode);
     const u = `u${user++}`;

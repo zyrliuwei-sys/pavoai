@@ -98,10 +98,9 @@ export function Hero() {
     redirect: '/?checkout=returned#generator',
   });
 
-  // Brand-new visitors go straight to the paywall: they have no session,
-  // and guests intentionally start with 0 credits — calling the API first
-  // would only produce a guaranteed 402. An anonymous session is opened
-  // (silently, fresh-checked) so checkout works without registration.
+  // Brand-new visitors can claim one image preview. Video generation still
+  // goes straight to the paywall because it always consumes credits. An
+  // anonymous session is opened silently so both paths remain attributable.
   const onFirstGenerate = async (
     prompt: string,
     tabId: string,
@@ -127,9 +126,14 @@ export function Hero() {
       toast.error(m['works.invalid_email']());
       return 'blocked';
     }
-    if (fresh.data?.user) return 'run';
+    if (fresh.data?.user) {
+      if (tabId === 'image' || !fresh.data.user.isAnonymous) return 'run';
+      openPaywall(prompt, tabId, selection);
+      return 'blocked';
+    }
     const { error } = await authClient.signIn.anonymous();
     if (error) return 'run'; // let the API path handle it (401 → paywall)
+    if (tabId === 'image') return 'run';
     openPaywall(prompt, tabId, selection);
     return 'blocked';
   };
@@ -220,6 +224,9 @@ export function Hero() {
           accountResult: m['works.account_result'](),
           emailResult: m['works.email_result'](),
           temporaryResult: m['works.temporary_result'](),
+          previewResult: m['works.preview_result'](),
+          videoResult: m['works.video_result'](),
+          previewDownloadLabel: m['works.preview_download'](),
           retryLabel: m['works.retrying'](),
           worksLabel: m['works.title'](),
         }}

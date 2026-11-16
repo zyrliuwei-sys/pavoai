@@ -140,6 +140,20 @@ function OperationsPage() {
         return m['admin.analytics.paid']();
     }
   }
+  function diagnosticName(kind: string) {
+    switch (kind) {
+      case 'auth_redirect':
+        return m['admin.operations.auth_redirect']();
+      case 'provider_selected':
+        return m['admin.operations.provider_selected']();
+      case 'checkout_attempted':
+        return m['admin.operations.checkout_attempted']();
+      case 'checkout_error':
+        return m['admin.operations.checkout_error']();
+      default:
+        return kind;
+    }
+  }
   function actionName(action: string) {
     switch (action) {
       case 'created':
@@ -514,6 +528,20 @@ function OperationsPage() {
             <p className="text-muted-foreground text-xs leading-5">
               {m['admin.operations.funnel_basis']()}
             </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {report.diagnostics.map((item) => (
+                <Card key={item.kind}>
+                  <CardContent className="space-y-2 pt-4">
+                    <p className="text-muted-foreground text-xs">
+                      {diagnosticName(item.kind)}
+                    </p>
+                    <p className="text-2xl font-semibold tabular-nums">
+                      {num(item.count)}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
             <div className="flex flex-wrap gap-2">
               {(['source', 'country', 'landingPath', 'buildId'] as const).map(
                 (key) => (
