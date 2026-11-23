@@ -796,14 +796,16 @@ export function LandingGenerator({
                 aria-haspopup="listbox"
                 aria-expanded={modelsOpen}
                 onClick={() => setModelsOpen((v) => !v)}
-                className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 text-[12px] text-white/75 ring-1 ring-white/10 transition-colors hover:text-white max-sm:h-11 max-sm:w-full max-sm:justify-between max-sm:rounded-lg max-sm:px-3 max-sm:font-sans max-sm:font-medium max-sm:tracking-normal max-sm:text-white/90 max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]"
+                className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 text-[12px] text-white/75 ring-1 ring-white/10 transition-colors hover:text-white max-sm:h-11 max-sm:w-full max-sm:gap-2 max-sm:rounded-lg max-sm:bg-transparent max-sm:px-2 max-sm:text-white/90 max-sm:ring-0 max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)] max-sm:active:bg-white/[0.06] max-sm:aria-expanded:bg-white/[0.06]"
               >
                 <Sparkles
                   size={13}
                   className="text-[var(--sv-iris-bright)] max-sm:hidden"
                   aria-hidden
                 />
-                <span className="max-sm:truncate">{activeModel?.label}</span>
+                <span className="max-sm:truncate max-sm:font-sans max-sm:text-sm max-sm:font-medium max-sm:tracking-normal">
+                  {activeModel?.label}
+                </span>
                 <ChevronDown
                   size={13}
                   className={cn(
@@ -855,13 +857,13 @@ export function LandingGenerator({
 
             <button
               type="button"
+              aria-label={settingsLabels.toggle}
               aria-expanded={settingsOpen}
               aria-controls={settingsId}
               onClick={() => setSettingsOpen((open) => !open)}
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-[13px] font-medium whitespace-nowrap text-white/80 transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--sv-iris-bright)] active:bg-white/10 aria-expanded:bg-white/10 aria-expanded:text-[var(--sv-iris-bright)] sm:hidden"
+              className="inline-flex size-11 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--sv-iris-bright)] active:bg-white/10 aria-expanded:bg-white/10 aria-expanded:text-[var(--sv-iris-bright)] sm:hidden"
             >
-              <SlidersHorizontal size={15} aria-hidden />
-              {settingsLabels.toggle}
+              <SlidersHorizontal size={18} aria-hidden />
             </button>
 
             <div
@@ -983,7 +985,7 @@ export function LandingGenerator({
             <button
               type="submit"
               disabled={starting || phase === 'rendering'}
-              className="sv-press inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-6 text-[14.5px] font-semibold text-white shadow-[var(--sv-iris-deep)]/30 shadow-lg hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:col-span-2 max-sm:h-12 max-sm:rounded-xl max-sm:bg-[var(--sv-iris-bright)] max-sm:px-3.5 max-sm:text-[var(--sv-night)] max-sm:shadow-none max-sm:hover:bg-[var(--sv-iris-bright)] max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)] max-sm:disabled:opacity-70 lg:w-auto"
+              className="sv-press inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-6 text-[14.5px] font-semibold text-white shadow-[var(--sv-iris-deep)]/30 shadow-lg hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:col-span-2 max-sm:h-12 max-sm:rounded-xl max-sm:bg-[var(--sv-iris-bright)] max-sm:px-4 max-sm:text-[var(--sv-night)] max-sm:shadow-none max-sm:hover:bg-[var(--sv-iris-bright)] max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)] max-sm:disabled:opacity-70 lg:w-auto"
             >
               {starting || phase === 'rendering' ? (
                 <>
@@ -992,10 +994,14 @@ export function LandingGenerator({
                 </>
               ) : (
                 <>
-                  <Sparkles size={16} className="shrink-0" aria-hidden />
+                  <Sparkles
+                    size={16}
+                    className="shrink-0 max-sm:hidden"
+                    aria-hidden
+                  />
                   {generateLabel}
                   {creditCost && (
-                    <span className="ml-auto border-l border-current/20 pl-3 text-xs font-medium whitespace-nowrap tabular-nums sm:hidden">
+                    <span className="ml-auto text-xs font-medium whitespace-nowrap tabular-nums opacity-80 sm:hidden">
                       {creditCost} {creditLabel}
                     </span>
                   )}
