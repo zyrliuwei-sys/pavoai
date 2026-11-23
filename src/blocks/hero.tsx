@@ -264,6 +264,11 @@ export function Hero() {
         creditLabel={m['works.credits']()}
         durationLabel={m['lp.gen.duration']()}
         durationHint={m['lp.gen.duration_hint']()}
+        settingsLabels={{
+          toggle: m['common.nav.settings'](),
+          aspect: m['works.aspect_ratio'](),
+          quality: m['works.quality'](),
+        }}
         examplesLabel={m['lp.hero.scenes_title']()}
         examplesDescription={m['lp.hero.scenes_description']()}
         usePromptLabel={m['lp.hero.use_prompt']()}

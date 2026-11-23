@@ -34,6 +34,7 @@ export interface LandingHeroProps {
   creditLabel: string;
   durationLabel: string;
   durationHint: string;
+  settingsLabels: LandingGeneratorProps['settingsLabels'];
   /** Called with the finished prompt + mode from the result card CTA. */
   onSignUp?: (prompt: string, tabId: string) => void;
   /** See LandingGeneratorProps — first-generate gate + paywall hook. */
@@ -76,6 +77,7 @@ export function LandingHero({
   creditLabel,
   durationLabel,
   durationHint,
+  settingsLabels,
   onSignUp,
   onFirstGenerate,
   onPaywall,
@@ -146,6 +148,7 @@ export function LandingHero({
           creditLabel={creditLabel}
           durationLabel={durationLabel}
           durationHint={durationHint}
+          settingsLabels={settingsLabels}
           trust={trust}
           styleLabel={styleLabel}
           fastLabel={fastLabel}

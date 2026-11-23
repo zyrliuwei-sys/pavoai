@@ -1686,6 +1686,8 @@
   "works.storage_unavailable": "Saving creations is temporarily unavailable. Please try again later.",
   "works.invalid_email": "Please enter a valid email address.",
   "works.credits": "credits",
+  "works.aspect_ratio": "Aspect ratio",
+  "works.quality": "Quality",
   "works.retrying": "Connection interrupted. Retrying automatically…",
   "lp.gen.duration": "Duration",
   "lp.gen.duration_hint": "Video length follows this setting, even if your prompt asks for a longer video. Credits update with the selected duration.",

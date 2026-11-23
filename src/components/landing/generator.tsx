@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type CSSProperties,
@@ -19,6 +20,7 @@ import {
   Pause,
   Play,
   RefreshCw,
+  SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -125,6 +127,7 @@ export interface LandingGeneratorProps {
   creditLabel: string;
   durationLabel: string;
   durationHint: string;
+  settingsLabels: { toggle: string; aspect: string; quality: string };
   trust: string[];
   /** Toggle chips. */
   styleLabel: string;
@@ -203,16 +206,22 @@ export function readPendingGen(): PendingGeneration | null {
 
 /** Toolbar chip group — option list with one active id (aspect/quality). */
 function ChipGroup({
+  label,
   options,
   value,
   onChange,
 }: {
+  label: string;
   options: GeneratorOption[];
   value: string;
   onChange: (id: string) => void;
 }) {
   return (
-    <div className="inline-flex items-center gap-0.5 rounded-full bg-white/[0.06] p-0.5 ring-1 ring-white/10">
+    <div
+      role="group"
+      aria-label={label}
+      className="inline-flex items-center gap-0.5 rounded-full bg-white/[0.06] p-0.5 ring-1 ring-white/10 max-sm:w-full max-sm:rounded-lg"
+    >
       {options.map((option) => {
         const active = option.id === value;
         return (
@@ -222,8 +231,9 @@ function ChipGroup({
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={cn(
-              'sv-meta rounded-full px-2 py-1 text-[11px] text-white/60 transition-colors hover:text-white',
-              active && 'bg-[var(--sv-iris-strong)] text-white'
+              'sv-meta rounded-full px-2 py-1 text-[11px] text-white/60 transition-colors hover:text-white max-sm:min-h-11 max-sm:flex-1 max-sm:rounded-md max-sm:text-xs max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]',
+              active &&
+                'bg-[var(--sv-iris-strong)] text-white max-sm:bg-white/10 max-sm:text-[var(--sv-iris-bright)]'
             )}
           >
             {option.label}
@@ -254,6 +264,7 @@ export function LandingGenerator({
   creditLabel,
   durationLabel,
   durationHint,
+  settingsLabels,
   trust,
   styleLabel,
   fastLabel,
@@ -298,6 +309,8 @@ export function LandingGenerator({
   // Model dropdown (open one at a time).
   const [modelsOpen, setModelsOpen] = useState(false);
   const modelMenuRef = useRef<HTMLDivElement>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsId = useId();
 
   // Freeze the typewriter once there is something real to show (typed draft
   // or an active run) — it re-rendered the whole bar every 55ms otherwise.
@@ -333,6 +346,14 @@ export function LandingGenerator({
   const activeDuration = activeCatalogModel
     ? evoDuration(activeCatalogModel, durationByModel[activeModelId])
     : undefined;
+  const creditCost = activeCatalogModel
+    ? evoCostCredits(
+        activeCatalogModel,
+        activeQualityId,
+        fastOn,
+        activeDuration
+      ).toLocaleString()
+    : null;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -677,6 +698,7 @@ export function LandingGenerator({
       textareaRef.current?.focus();
       return;
     }
+    setSettingsOpen(false);
     startRun(prompt, activeTab?.id ?? tabs[0]?.id ?? '');
   };
 
@@ -719,14 +741,14 @@ export function LandingGenerator({
           e.preventDefault();
           if (phase !== 'rendering') submit();
         }}
-        className="mt-8 w-full max-w-[1040px] rounded-[22px] bg-white/[0.055] p-3 ring-1 ring-white/10 backdrop-blur-md sm:p-4"
+        className="mt-8 w-full max-w-[1040px] rounded-[22px] bg-white/[0.055] p-3 ring-1 ring-white/10 backdrop-blur-md max-sm:rounded-2xl sm:p-4"
       >
         <fieldset
           disabled={starting || phase === 'rendering'}
           className="min-w-0"
         >
           {/* Mode tabs — inside the panel, per the reference layout */}
-          <div className="inline-flex rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10">
+          <div className="inline-flex rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10 max-sm:flex max-sm:w-full max-sm:gap-1 max-sm:rounded-xl">
             {tabs.map((tab) => {
               const active = tab.id === activeTab?.id;
               return (
@@ -736,8 +758,9 @@ export function LandingGenerator({
                   aria-pressed={active}
                   onClick={() => switchTab(tab.id)}
                   className={cn(
-                    'h-8 rounded-full px-4 text-[13px] font-medium text-white/65 transition-colors hover:text-white',
-                    active && 'bg-[var(--sv-iris-strong)] text-white'
+                    'h-8 rounded-full px-4 text-[13px] font-medium text-white/65 transition-colors hover:text-white max-sm:h-11 max-sm:flex-1 max-sm:rounded-lg max-sm:font-semibold max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]',
+                    active &&
+                      'bg-[var(--sv-iris-strong)] text-white max-sm:bg-white/10 max-sm:text-[var(--sv-iris-bright)]'
                   )}
                 >
                   {tab.label}
@@ -761,11 +784,11 @@ export function LandingGenerator({
             }
             aria-label={activeTab?.placeholder}
             disabled={starting || phase === 'rendering'}
-            className="sv-meta mt-3 min-h-[92px] w-full resize-none rounded-xl bg-transparent px-2 py-1.5 text-[15.5px] leading-relaxed text-white placeholder:text-white/40 focus:outline-none disabled:opacity-60"
+            className="sv-meta mt-3 min-h-[92px] w-full resize-none rounded-xl bg-transparent px-2 py-1.5 text-[15.5px] leading-relaxed text-white placeholder:text-white/40 focus:outline-none disabled:opacity-60 max-sm:block max-sm:font-sans max-sm:text-base max-sm:leading-6 max-sm:tracking-normal max-sm:placeholder:text-white/50 max-sm:focus-visible:ring-1 max-sm:focus-visible:ring-[var(--sv-iris)]"
           />
 
           {/* Toolbar: settings + Generate */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2">
             {/* Model dropdown */}
             <div ref={modelMenuRef} className="relative">
               <button
@@ -773,18 +796,18 @@ export function LandingGenerator({
                 aria-haspopup="listbox"
                 aria-expanded={modelsOpen}
                 onClick={() => setModelsOpen((v) => !v)}
-                className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 text-[12px] text-white/75 ring-1 ring-white/10 transition-colors hover:text-white"
+                className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 text-[12px] text-white/75 ring-1 ring-white/10 transition-colors hover:text-white max-sm:h-11 max-sm:w-full max-sm:justify-between max-sm:rounded-lg max-sm:px-3 max-sm:font-sans max-sm:font-medium max-sm:tracking-normal max-sm:text-white/90 max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]"
               >
                 <Sparkles
                   size={13}
-                  className="text-[var(--sv-iris-bright)]"
+                  className="text-[var(--sv-iris-bright)] max-sm:hidden"
                   aria-hidden
                 />
-                {activeModel?.label}
+                <span className="max-sm:truncate">{activeModel?.label}</span>
                 <ChevronDown
                   size={13}
                   className={cn(
-                    'transition-transform',
+                    'transition-transform max-sm:shrink-0',
                     modelsOpen && 'rotate-180'
                   )}
                   aria-hidden
@@ -793,7 +816,7 @@ export function LandingGenerator({
               {modelsOpen && (
                 <div
                   role="listbox"
-                  className="absolute bottom-11 left-0 z-20 max-h-64 min-w-[190px] overflow-auto rounded-2xl bg-[#101720] p-1.5 shadow-2xl ring-1 shadow-black/50 ring-white/15"
+                  className="absolute bottom-11 left-0 z-20 max-h-64 min-w-[190px] overflow-auto rounded-2xl bg-[#101720] p-1.5 shadow-2xl ring-1 shadow-black/50 ring-white/15 max-sm:bottom-full max-sm:mb-2"
                 >
                   {activeTab?.models.map((model) => {
                     const active = model.id === activeModel?.id;
@@ -811,7 +834,7 @@ export function LandingGenerator({
                           setModelsOpen(false);
                         }}
                         className={cn(
-                          'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[12.5px] text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white',
+                          'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[12.5px] text-white/75 transition-colors hover:bg-white/[0.07] hover:text-white max-sm:min-h-11 max-sm:font-sans',
                           active && 'text-white'
                         )}
                       >
@@ -830,99 +853,137 @@ export function LandingGenerator({
               )}
             </div>
 
-            {/* Aspect chips (video/image only) */}
-            {activeTab?.aspects && (
-              <ChipGroup
-                options={activeTab.aspects}
-                value={activeAspectId}
-                onChange={(id) =>
-                  setAspectByTab((prev) => ({ ...prev, [activeTab.id]: id }))
-                }
-              />
-            )}
-
-            {/* Quality chips */}
-            {activeTab && (
-              <ChipGroup
-                options={activeTab.qualities}
-                value={activeQualityId}
-                onChange={(id) =>
-                  setQualityByTab((prev) => ({ ...prev, [activeTab.id]: id }))
-                }
-              />
-            )}
-
-            {durationOptions.length > 0 && (
-              <label className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 text-[12px] text-white/75 ring-1 ring-white/10">
-                <Clock3 size={13} aria-hidden />
-                {durationLabel}
-                <select
-                  aria-label={durationLabel}
-                  value={activeDuration}
-                  onChange={(event) =>
-                    setDurationByModel((previous) => ({
-                      ...previous,
-                      [activeModelId]: Number(event.target.value),
-                    }))
-                  }
-                  className="h-full cursor-pointer rounded bg-transparent pl-1 text-white outline-none focus-visible:ring-2 focus-visible:ring-[var(--sv-iris)]"
-                >
-                  {durationOptions.map((seconds) => (
-                    <option
-                      key={seconds}
-                      value={seconds}
-                      className="bg-[#101720]"
-                    >
-                      {seconds}s
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-
-            {/* Preserve the original copy for the style control. */}
             <button
               type="button"
-              disabled
-              className="sv-meta inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-xl px-2.5 text-[12px] text-white/40 ring-1 ring-white/10"
+              aria-expanded={settingsOpen}
+              aria-controls={settingsId}
+              onClick={() => setSettingsOpen((open) => !open)}
+              className="inline-flex h-11 items-center gap-2 rounded-lg border border-white/10 px-3 text-[13px] font-medium whitespace-nowrap text-white/80 transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--sv-iris-bright)] active:bg-white/10 aria-expanded:bg-white/10 aria-expanded:text-[var(--sv-iris-bright)] sm:hidden"
             >
-              <Palette size={13} aria-hidden />
-              {styleLabel}
+              <SlidersHorizontal size={15} aria-hidden />
+              {settingsLabels.toggle}
             </button>
 
-            {/* Fast toggle — picks the provider's fast lane (model variant or
-              prompt priority) on the server. */}
-            <button
-              type="button"
-              aria-pressed={fastOn}
-              onClick={() => setFastOn((v) => !v)}
+            <div
+              id={settingsId}
               className={cn(
-                'sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[12px] ring-1 transition-colors',
-                fastOn
-                  ? 'bg-[var(--sv-iris-strong)]/25 text-white ring-[var(--sv-iris)]/50'
-                  : 'text-white/60 ring-white/10 hover:text-white'
+                'sm:contents',
+                settingsOpen
+                  ? 'max-sm:col-span-2 max-sm:grid max-sm:gap-3 max-sm:rounded-xl max-sm:bg-black/20 max-sm:p-3'
+                  : 'max-sm:hidden'
               )}
             >
-              <FastForward size={13} aria-hidden />
-              {fastLabel}
-            </button>
+              {/* Aspect chips (video/image only) */}
+              {activeTab?.aspects && (
+                <div className="max-sm:grid max-sm:gap-1.5 sm:contents">
+                  <span className="text-left text-xs font-medium text-white/70 sm:hidden">
+                    {settingsLabels.aspect}
+                  </span>
+                  <ChipGroup
+                    label={settingsLabels.aspect}
+                    options={activeTab.aspects}
+                    value={activeAspectId}
+                    onChange={(id) =>
+                      setAspectByTab((prev) => ({
+                        ...prev,
+                        [activeTab.id]: id,
+                      }))
+                    }
+                  />
+                </div>
+              )}
+
+              {/* Quality chips */}
+              {activeTab && (
+                <div className="max-sm:grid max-sm:gap-1.5 sm:contents">
+                  <span className="text-left text-xs font-medium text-white/70 sm:hidden">
+                    {settingsLabels.quality}
+                  </span>
+                  <ChipGroup
+                    label={settingsLabels.quality}
+                    options={activeTab.qualities}
+                    value={activeQualityId}
+                    onChange={(id) =>
+                      setQualityByTab((prev) => ({
+                        ...prev,
+                        [activeTab.id]: id,
+                      }))
+                    }
+                  />
+                </div>
+              )}
+
+              {durationOptions.length > 0 && (
+                <label className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 text-[12px] text-white/75 ring-1 ring-white/10 max-sm:h-11 max-sm:justify-between max-sm:rounded-lg max-sm:font-sans max-sm:tracking-normal">
+                  <Clock3 size={13} className="max-sm:hidden" aria-hidden />
+                  {durationLabel}
+                  <select
+                    aria-label={durationLabel}
+                    value={activeDuration}
+                    onChange={(event) =>
+                      setDurationByModel((previous) => ({
+                        ...previous,
+                        [activeModelId]: Number(event.target.value),
+                      }))
+                    }
+                    className="h-full cursor-pointer rounded bg-transparent pl-1 text-white outline-none focus-visible:ring-2 focus-visible:ring-[var(--sv-iris)]"
+                  >
+                    {durationOptions.map((seconds) => (
+                      <option
+                        key={seconds}
+                        value={seconds}
+                        className="bg-[#101720]"
+                      >
+                        {seconds}s
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {/* Preserve the original copy for the style control. */}
+              <button
+                type="button"
+                disabled
+                className="sv-meta inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-xl px-2.5 text-[12px] text-white/40 ring-1 ring-white/10 max-sm:hidden"
+              >
+                <Palette size={13} aria-hidden />
+                {styleLabel}
+              </button>
+
+              {/* Fast toggle — picks the provider's fast lane (model variant or
+              prompt priority) on the server. */}
+              <button
+                type="button"
+                aria-pressed={fastOn}
+                onClick={() => setFastOn((v) => !v)}
+                className={cn(
+                  'sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[12px] ring-1 transition-colors max-sm:h-11 max-sm:justify-center max-sm:rounded-lg max-sm:font-sans max-sm:tracking-normal max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]',
+                  fastOn
+                    ? 'bg-[var(--sv-iris-strong)]/25 text-white ring-[var(--sv-iris)]/50'
+                    : 'text-white/60 ring-white/10 hover:text-white'
+                )}
+              >
+                <FastForward size={13} aria-hidden />
+                {fastLabel}
+              </button>
+              {durationOptions.length > 0 && (
+                <p className="text-left text-xs leading-relaxed text-white/60 sm:hidden">
+                  {durationHint}
+                </p>
+              )}
+            </div>
 
             {/* Generate — the panel's primary action, bottom right */}
-            {EVO_MODELS[activeModelId] && (
-              <span className="sv-meta ml-auto self-center text-xs text-white/75">
-                {evoCostCredits(
-                  EVO_MODELS[activeModelId],
-                  activeQualityId,
-                  fastOn,
-                  activeDuration
-                ).toLocaleString()}{' '}
-                {creditLabel}
+            {creditCost && (
+              <span className="sv-meta ml-auto self-center text-xs text-white/75 max-sm:hidden">
+                {creditCost} {creditLabel}
               </span>
             )}
             <button
               type="submit"
               disabled={starting || phase === 'rendering'}
-              className="sv-press inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-6 text-[14.5px] font-semibold text-white shadow-[var(--sv-iris-deep)]/30 shadow-lg hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait lg:w-auto"
+              className="sv-press inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-6 text-[14.5px] font-semibold text-white shadow-[var(--sv-iris-deep)]/30 shadow-lg hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:col-span-2 max-sm:h-12 max-sm:rounded-xl max-sm:bg-[var(--sv-iris-bright)] max-sm:px-3.5 max-sm:text-[var(--sv-night)] max-sm:shadow-none max-sm:hover:bg-[var(--sv-iris-bright)] max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)] max-sm:disabled:opacity-70 lg:w-auto"
             >
               {starting || phase === 'rendering' ? (
                 <>
@@ -931,14 +992,19 @@ export function LandingGenerator({
                 </>
               ) : (
                 <>
-                  <Sparkles size={16} aria-hidden />
+                  <Sparkles size={16} className="shrink-0" aria-hidden />
                   {generateLabel}
+                  {creditCost && (
+                    <span className="ml-auto border-l border-current/20 pl-3 text-xs font-medium whitespace-nowrap tabular-nums sm:hidden">
+                      {creditCost} {creditLabel}
+                    </span>
+                  )}
                 </>
               )}
             </button>
           </div>
           {durationOptions.length > 0 && (
-            <p className="sv-meta mt-3 px-1 text-left text-xs leading-relaxed text-white/60">
+            <p className="sv-meta mt-3 px-1 text-left text-xs leading-relaxed text-white/60 max-sm:hidden">
               {durationHint}
             </p>
           )}

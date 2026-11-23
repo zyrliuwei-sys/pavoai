@@ -1686,6 +1686,8 @@
   "works.storage_unavailable": "作品保存暂不可用，请稍后再试。",
   "works.invalid_email": "请输入有效的邮箱地址。",
   "works.credits": "积分",
+  "works.aspect_ratio": "画面比例",
+  "works.quality": "画质",
   "works.retrying": "连接暂时中断，正在自动重试…",
   "lp.gen.duration": "时长",
   "lp.gen.duration_hint": "视频时长以此设置为准，提示词中要求更长时间不会延长视频。积分消耗随所选时长更新。",
