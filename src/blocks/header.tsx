@@ -15,7 +15,7 @@ export function Header() {
       logoSrc={envConfigs.app_logo}
       appName={envConfigs.app_name}
       links={[
-        { label: m['lp.nav.video'](), href: '/?mode=video#generator' },
+        { label: m['lp.nav.video'](), href: '/pavo-ai-video-generator' },
         { label: m['lp.nav.image'](), href: '/?mode=image#generator' },
         { label: m['lp.nav.tools'](), href: '/#tools' },
         { label: m['lp.nav.models'](), href: '/#whats-new' },

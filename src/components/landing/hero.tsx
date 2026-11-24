@@ -1,6 +1,7 @@
 import { Fragment, useState, type CSSProperties } from 'react';
 import { Play, Sparkles } from 'lucide-react';
 
+import { Link } from '@/core/i18n/navigation';
 import { cn } from '@/lib/utils';
 import {
   LandingGenerator,
@@ -18,6 +19,7 @@ export interface HeroTile {
 }
 
 export interface LandingHeroProps {
+  breadcrumb?: { home: string; current: string };
   delivery: LandingGeneratorProps['delivery'];
   eyebrow: string;
   words: { text: string; emphasized?: boolean }[];
@@ -63,6 +65,7 @@ const TILE_STAGGER_OFFSET = 5;
 const MARQUEE_TITLE_WIDTH = 104;
 
 export function LandingHero({
+  breadcrumb,
   delivery,
   eyebrow,
   words,
@@ -105,6 +108,20 @@ export function LandingHero({
       className="sv-night sv-grain relative isolate flex min-h-svh flex-col items-center overflow-hidden px-6 pt-28 pb-8 lg:pt-32"
     >
       <div className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-1 flex-col items-center text-center">
+        {breadcrumb ? (
+          <nav
+            aria-label={breadcrumb.current}
+            className="mb-6 flex flex-wrap justify-center gap-2 text-sm text-white/60"
+          >
+            <Link href="/" className="transition-colors hover:text-white">
+              {breadcrumb.home}
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" className="text-white/85">
+              {breadcrumb.current}
+            </span>
+          </nav>
+        ) : null}
         {/* Eyebrow */}
         <div className="inline-flex h-8 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 text-[12.5px] font-medium text-white/85 backdrop-blur-md">
           {eyebrow}

@@ -22,7 +22,7 @@ function tool(
     features: [1, 2, 3].map((f) => tDynamic(`lp.tools.t${i}f${f}`)),
     openLabel: m['lp.tools.open'](),
     guideLabel: m['lp.tools.guide'](),
-    href: `/?mode=${i === 2 ? 'image' : 'video'}#generator`,
+    href: i === 2 ? '/?mode=image#generator' : '/pavo-ai-video-generator',
     guideHref: '/blog/how-to-write-cinematic-video-prompts',
     available: i <= 2,
   };

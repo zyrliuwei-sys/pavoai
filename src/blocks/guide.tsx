@@ -21,7 +21,7 @@ export function Guide() {
       links={[
         {
           label: m['lp.guide.link_video'](),
-          href: '/',
+          href: '/pavo-ai-video-generator',
         },
         {
           label: m['lp.guide.link_image_video'](),

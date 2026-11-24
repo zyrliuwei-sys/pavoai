@@ -52,7 +52,7 @@ export function Footer() {
         {
           title: m['lp.footer.col1'](),
           links: [
-            { label: m['lp.footer.l11'](), href: '/?mode=video#generator' },
+            { label: m['lp.footer.l11'](), href: '/pavo-ai-video-generator' },
             {
               label: m['lp.footer.l12'](),
               href: '/?mode=video&model=seedance-2-0#generator',

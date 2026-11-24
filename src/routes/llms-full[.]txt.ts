@@ -7,6 +7,11 @@ import { getLocalPosts, mergePosts } from '@/content/posts';
 const STATIC_PAGES: { path: string; title: string; description: string }[] = [
   { path: '', title: 'Home', description: 'Landing page' },
   { path: '/pricing', title: 'Pricing', description: 'Pricing plans' },
+  {
+    path: '/pavo-ai-video-generator',
+    title: `${envConfigs.app_name} Video Generator`,
+    description: 'Text-to-video studio with Seedance 2.0 and Wan 2.7',
+  },
   { path: '/blog', title: 'Blog', description: 'Blog posts and articles' },
 ];
 

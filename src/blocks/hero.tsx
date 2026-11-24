@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
 import { useRouter } from '@/core/i18n/navigation';
+import { envConfigs } from '@/config';
 import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
 import { landingVideos } from '@/config/landing-media';
 import { apiGet } from '@/lib/api-client';
@@ -71,7 +72,7 @@ const IMAGE_QUALITIES = [
  * Hero — the Pavo AI opening section: headline and the interactive generator
  * (mode tabs, prompt bar, in-place render preview) over video tiles.
  */
-export function Hero() {
+export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   const operations = useOperations();
   const { data: session } = useSession();
   const registered = !!session?.user && !session.user.isAnonymous;
@@ -189,8 +190,12 @@ export function Hero() {
     }
   };
 
-  const headline = m['lp.hero.headline']();
-  const emphasized = m['lp.hero.emphasized']();
+  const headline = videoOnly
+    ? m['video_generator.hero.title']({ appName: envConfigs.app_name })
+    : m['lp.hero.headline']();
+  const emphasized = videoOnly
+    ? m['video_generator.hero.emphasized']()
+    : m['lp.hero.emphasized']();
 
   const words = headline
     .split(' ')
@@ -203,6 +208,14 @@ export function Hero() {
   return (
     <>
       <LandingHero
+        breadcrumb={
+          videoOnly
+            ? {
+                home: m['video_generator.home'](),
+                current: m['video_generator.name'](),
+              }
+            : undefined
+        }
         delivery={{
           registered,
           email: paywallEmail,
@@ -230,9 +243,17 @@ export function Hero() {
           retryLabel: m['works.retrying'](),
           worksLabel: m['works.title'](),
         }}
-        eyebrow={m['lp.hero.eyebrow']()}
+        eyebrow={
+          videoOnly
+            ? m['video_generator.hero.eyebrow']()
+            : m['lp.hero.eyebrow']()
+        }
         words={words}
-        subtitle={m['lp.hero.subtitle']()}
+        subtitle={
+          videoOnly
+            ? m['video_generator.hero.description']()
+            : m['lp.hero.subtitle']()
+        }
         // The result-card CTA carries the visitor's prompt (and picked mode)
         // into the sign-up flow instead of doing nothing.
         onSignUp={(prompt, tab) => {
@@ -257,7 +278,7 @@ export function Hero() {
             aspects: IMAGE_ASPECTS,
             qualities: IMAGE_QUALITIES,
           },
-        ]}
+        ].filter((tab) => !videoOnly || tab.id === 'video')}
         onFirstGenerate={onFirstGenerate}
         onPaywall={openPaywall}
         ctaLabel={m['lp.hero.cta']()}
@@ -290,12 +311,20 @@ export function Hero() {
             image: '/imgs/generated/pavo-guides/prompt-anime-rooftop.webp',
           },
         ]}
-        trust={[
-          m['lp.hero.trust_1'](),
-          m['lp.hero.trust_2'](),
-          m['lp.hero.trust_3'](),
-          m['lp.hero.trust_4'](),
-        ]}
+        trust={
+          videoOnly
+            ? [
+                m['video_generator.hero.trust_models'](),
+                m['video_generator.hero.trust_resolution'](),
+                m['video_generator.hero.trust_credits'](),
+              ]
+            : [
+                m['lp.hero.trust_1'](),
+                m['lp.hero.trust_2'](),
+                m['lp.hero.trust_3'](),
+                m['lp.hero.trust_4'](),
+              ]
+        }
         styleLabel={m['lp.hero.style']()}
         fastLabel={m['lp.hero.fast']()}
         stages={[
@@ -310,13 +339,15 @@ export function Hero() {
         demoNote={m['lp.hero.demo_note']()}
         playLabel={m['lp.hero.play']()}
         pauseLabel={m['lp.hero.pause']()}
-        tiles={TILES.map((slug) => ({
+        tiles={(videoOnly ? TILES.slice(0, 4) : TILES).map((slug) => ({
           video: landingVideos[slug],
           alt: m['lp.hero.tile_alt'](),
         }))}
         marquee={{
-          title: m['lp.hero.marquee_title'](),
-          models: MODELS,
+          title: videoOnly
+            ? m['video_generator.hero.models_title']()
+            : m['lp.hero.marquee_title'](),
+          models: videoOnly ? VIDEO_MODELS.map((model) => model.label) : MODELS,
           pauseLabel: m['lp.hero.pause'](),
         }}
       />

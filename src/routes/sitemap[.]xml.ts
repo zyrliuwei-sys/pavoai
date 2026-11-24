@@ -7,6 +7,7 @@ import { getLocalPosts, mergePosts } from '@/content/posts';
 const STATIC_PATHS = [
   '',
   '/pricing',
+  '/pavo-ai-video-generator',
   '/blog',
   '/about',
   '/contact',
