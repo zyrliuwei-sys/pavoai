@@ -1765,5 +1765,15 @@
   "video_generator.cta.generate": "Open the video studio",
   "video_generator.cta.pricing": "View credit packs",
   "video_generator.cta.guide": "Read the video prompt guide",
-  "video_generator.cta.works": "Open My Works"
+  "video_generator.cta.works": "Open My Works",
+  "generation_queue.free_hint": "Free image preview: wait {seconds} seconds before rendering starts. Credit-paid images skip this wait. Model processing time still applies.",
+  "generation_queue.title": "Free image channel · waiting to start",
+  "generation_queue.countdown": "Rendering starts after a {seconds}-second remaining wait.",
+  "generation_queue.upgrade": "Skip the wait · {credits} credits",
+  "generation_queue.upgrade_hint": "Use paid credits to start this image without the free wait. If your balance is too low, choose a credit pack. The model still needs time to render.",
+  "generation_queue.rendering_hint": "Your free image is now rendering. Paid priority skips the {seconds}-second wait on future images; it cannot accelerate a render already in progress.",
+  "generation_queue.buy_credits": "Get credits for priority images",
+  "generation_queue.already_started": "This image has already started rendering. It will continue without a priority charge.",
+  "generation_queue.paywall_title": "Get credits to skip the free wait",
+  "generation_queue.paywall_description": "After checkout, your queued image uses the displayed generation credits to skip the wait. If rendering has already started, it continues normally and no priority credits are deducted. Model rendering time still applies."
 }

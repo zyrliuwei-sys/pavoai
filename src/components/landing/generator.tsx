@@ -36,6 +36,7 @@ import { ApiError, apiGet, apiPost } from '@/lib/api-client';
 import type { DeliveryMode } from '@/lib/generation-delivery';
 import {
   parsePendingGeneration,
+  recoverySelection,
   shouldResumeGeneration,
   type GenerationSelection,
   type PendingGeneration,
@@ -86,7 +87,7 @@ interface RunResult {
 
 /** Task state returned by /api/ai/generate. */
 interface GenStatus {
-  status: 'pending' | 'processing' | 'completed' | 'failed';
+  status: 'queued' | 'pending' | 'processing' | 'completed' | 'failed';
   progress: number;
   url: string;
   error: string;
@@ -94,9 +95,22 @@ interface GenStatus {
   delivery: DeliveryMode;
   emailSent: boolean;
   previewOnly: boolean;
+  queueUntil?: number;
+  canUpgrade?: boolean;
+  priorityCredits?: number;
 }
 
 export interface LandingGeneratorProps {
+  imageQueue: {
+    freeHint: string;
+    title: string;
+    countdown: (seconds: number) => string;
+    upgrade: (credits: number) => string;
+    upgradeHint: string;
+    renderingHint: string;
+    buyCredits: string;
+    alreadyStarted: string;
+  };
   delivery: {
     registered: boolean;
     email: string;
@@ -253,6 +267,7 @@ function ChipGroup({
  * block; only the generation API call lives here.
  */
 export function LandingGenerator({
+  imageQueue,
   delivery,
   tabs,
   promptExamples,
@@ -285,6 +300,19 @@ export function LandingGenerator({
   const [phase, setPhase] = useState<'idle' | 'rendering' | 'done'>('idle');
   const [progress, setProgress] = useState(0);
   const [retrying, setRetrying] = useState(false);
+  const [queue, setQueue] = useState<{
+    until: number;
+    credits: number;
+    canUpgrade: boolean;
+    taskId: string;
+    access: string;
+  } | null>(null);
+  const [queueNow, setQueueNow] = useState(Date.now());
+  const [freePreview, setFreePreview] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
+  const upgradeRef = useRef(false);
+  const queuePanelRef = useRef<HTMLElement>(null);
+  const queueShownRef = useRef(false);
   const [result, setResult] = useState<RunResult | null>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -369,9 +397,6 @@ export function LandingGenerator({
   useEffect(() => {
     const pending = readPendingGen();
     if (!pending) return;
-    try {
-      sessionStorage.removeItem(PENDING_GEN_KEY);
-    } catch {}
     if (!pending.prompt || !tabs.some((t) => t.id === pending.tabId)) return;
     setActiveId(pending.tabId);
     setDraft(pending.prompt);
@@ -399,18 +424,27 @@ export function LandingGenerator({
       deliverEmailRef.current = pending.email;
       delivery.onEmailChange(pending.email);
     }
-    if (shouldResumeGeneration(pending, window.location.search)) {
+    if (
+      shouldResumeGeneration(pending, window.location.search) ||
+      pending.selection?.resumeTask
+    ) {
+      const restored = recoverySelection(pending, window.location.search);
       const cleanUrl = new URL(window.location.href);
       cleanUrl.searchParams.delete('checkout');
       window.history.replaceState(window.history.state, '', cleanUrl);
       autoRetriedRef.current = false;
       // A tick for the restored draft to settle, then roll.
-      const timer = window.setTimeout(
-        () => startRun(pending.prompt, pending.tabId, true, pending.selection),
-        700
-      );
+      const timer = window.setTimeout(() => {
+        try {
+          sessionStorage.removeItem(PENDING_GEN_KEY);
+        } catch {}
+        startRun(pending.prompt, pending.tabId, true, restored);
+      }, 700);
       return () => window.clearTimeout(timer);
     }
+    try {
+      sessionStorage.removeItem(PENDING_GEN_KEY);
+    } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -462,12 +496,25 @@ export function LandingGenerator({
   // bar always moves; server-side progress (set by the poll loop) can push
   // past it, and completion snaps to 100.
   useEffect(() => {
-    if (phase !== 'rendering') return;
+    if (phase !== 'rendering' || queue) return;
     const timer = window.setInterval(() => {
       setProgress((p) => Math.min(90, p + 0.8));
     }, 400);
     return () => window.clearInterval(timer);
-  }, [phase]);
+  }, [phase, queue]);
+
+  useEffect(() => {
+    if (!queue) return;
+    if (!queueShownRef.current) {
+      queuePanelRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+      queueShownRef.current = true;
+    }
+    const timer = window.setInterval(() => setQueueNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [queue]);
 
   // Autoplay audio results once the run finishes (the Generate click is the
   // user gesture browsers need); fall back to the manual play button.
@@ -548,6 +595,9 @@ export function LandingGenerator({
       selection,
     });
     setProgress(0);
+    setQueue(null);
+    queueShownRef.current = false;
+    setFreePreview(false);
     setRetrying(false);
     setPhase('rendering');
 
@@ -555,23 +605,81 @@ export function LandingGenerator({
 
     // Delivery continues on the server even when this browser goes away.
     const attempt = async (): Promise<void> => {
-      const { taskId, access } = await apiPost<{
+      let created: {
         taskId: string;
         access: string;
-      }>('/api/ai/generate', {
-        prompt,
-        model: modelId,
-        aspect: aspectId ?? '16:9',
-        quality: selection.quality,
-        fast: selection.fast,
-        duration: selection.duration,
-        preview: tabId === 'image',
-        email: delivery.registered
-          ? undefined
-          : (auto ? deliverEmailRef.current : delivery.email.trim()) ||
-            undefined,
-      });
+      } & Partial<GenStatus>;
+      if (selection.priorityTask) {
+        try {
+          created = await apiPost('/api/ai/priority', {
+            ...selection.priorityTask,
+            email:
+              (auto ? deliverEmailRef.current : delivery.email.trim()) ||
+              undefined,
+          });
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.code !== 409) throw error;
+          // The free job may have started during checkout. Continue that job
+          // without creating a second image or spending priority credits.
+          toast.info(imageQueue.alreadyStarted);
+          created = selection.priorityTask;
+        }
+      } else if (selection.resumeTask) created = selection.resumeTask;
+      else
+        created = await apiPost('/api/ai/generate', {
+          prompt,
+          model: modelId,
+          aspect: aspectId ?? '16:9',
+          quality: selection.quality,
+          fast: selection.fast,
+          duration: selection.duration,
+          preview: tabId === 'image',
+          email: delivery.registered
+            ? undefined
+            : (auto ? deliverEmailRef.current : delivery.email.trim()) ||
+              undefined,
+        });
       if (stale()) return;
+      const { taskId, access } = created;
+      if (created.status === 'queued') {
+        parkPendingGen({
+          prompt,
+          tabId,
+          auto: false,
+          selection: { ...selection, resumeTask: { taskId, access } },
+        });
+      }
+      const updateQueue = (status: Partial<GenStatus>) => {
+        if (status.status === 'queued') {
+          setProgress(0);
+          setQueueNow(Date.now());
+          if (!readPendingGen()?.selection?.priorityTask) {
+            parkPendingGen({
+              prompt,
+              tabId,
+              auto: false,
+              selection: {
+                ...selection,
+                priorityTask: undefined,
+                resumeTask: { taskId, access },
+              },
+            });
+          }
+        }
+        setFreePreview(status.previewOnly === true);
+        setQueue(
+          status.status === 'queued'
+            ? {
+                until: status.queueUntil || 0,
+                credits: status.priorityCredits || 0,
+                canUpgrade: status.canUpgrade === true,
+                taskId,
+                access,
+              }
+            : null
+        );
+      };
+      updateQueue(created);
 
       // Poll the task until it completes, fails, or a newer run takes over.
       let pollFailures = 0;
@@ -596,9 +704,19 @@ export function LandingGenerator({
         if (stale()) return;
         pollFailures = 0;
         setRetrying(false);
+        updateQueue(st);
 
         setProgress((p) => Math.max(p, st.progress));
         if (st.status === 'completed') {
+          const pending = readPendingGen();
+          if (
+            pending?.selection?.resumeTask?.taskId === taskId &&
+            !pending.selection.priorityTask
+          ) {
+            try {
+              sessionStorage.removeItem(PENDING_GEN_KEY);
+            } catch {}
+          }
           if (!st.url) throw new Error('Generation returned no result');
           setResult((prev) =>
             prev
@@ -661,6 +779,7 @@ export function LandingGenerator({
       setPhase('idle');
       setResult(null);
       setProgress(0);
+      setQueue(null);
       // Paid generation: 401 (no session) and 402 (no credits) both open the
       // paywall panel — never an error toast, never a redirect away.
       if (blocked(error)) {
@@ -707,12 +826,48 @@ export function LandingGenerator({
     // Keep the user's draft when switching between video and image.
     setModelsOpen(false);
     if (phase !== 'idle') {
+      setQueue(null);
       runIdRef.current += 1; // cancel any in-flight run
       setPhase('idle');
       setResult(null);
       setProgress(0);
       audioRef.current?.pause();
       setAudioPlaying(false);
+    }
+  };
+
+  const upgradeImage = async () => {
+    if (!queue?.canUpgrade || !result?.selection || upgradeRef.current) return;
+    upgradeRef.current = true;
+    setUpgrading(true);
+    const selectedQueue = queue;
+    try {
+      await apiPost('/api/ai/priority', {
+        taskId: selectedQueue.taskId,
+        access: selectedQueue.access,
+        email: delivery.email.trim() || undefined,
+      });
+      setQueue(null);
+      setFreePreview(false);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 402) {
+        onPaywall?.(result.prompt, result.tabId, {
+          ...result.selection,
+          resumeTask: {
+            taskId: selectedQueue.taskId,
+            access: selectedQueue.access,
+          },
+          priorityTask: {
+            taskId: selectedQueue.taskId,
+            access: selectedQueue.access,
+          },
+        });
+      } else if (error instanceof ApiError && error.code === 409) {
+        toast.info(imageQueue.alreadyStarted);
+      } else toast.error((error as Error).message);
+    } finally {
+      upgradeRef.current = false;
+      setUpgrading(false);
     }
   };
 
@@ -990,7 +1145,11 @@ export function LandingGenerator({
               {starting || phase === 'rendering' ? (
                 <>
                   <Loader2 size={16} className="animate-spin" aria-hidden />
-                  <span className="tabular-nums">{Math.round(progress)}%</span>
+                  <span className="tabular-nums">
+                    {queue
+                      ? `${Math.max(0, Math.ceil((queue.until - queueNow) / 1000))}s`
+                      : `${Math.round(progress)}%`}
+                  </span>
                 </>
               ) : (
                 <>
@@ -1016,6 +1175,56 @@ export function LandingGenerator({
           )}
         </fieldset>
       </form>
+
+      {activeTab?.id === 'image' && phase === 'idle' && (
+        <p className="mt-3 max-w-[740px] text-sm leading-relaxed text-white/65">
+          {imageQueue.freeHint}
+        </p>
+      )}
+
+      {phase === 'rendering' &&
+        result?.tabId === 'image' &&
+        (queue || freePreview) && (
+          <aside
+            ref={queuePanelRef}
+            className="mt-4 w-full max-w-[640px] rounded-2xl border border-[var(--sv-iris)]/40 bg-white/[0.05] p-5 text-left"
+            aria-live="polite"
+          >
+            <p className="text-base font-semibold text-white">
+              {queue ? imageQueue.title : imageQueue.renderingHint}
+            </p>
+            {queue ? (
+              <>
+                <p className="mt-2 text-sm leading-relaxed text-white/70">
+                  {imageQueue.countdown(
+                    Math.max(0, Math.ceil((queue.until - queueNow) / 1000))
+                  )}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-white/60">
+                  {imageQueue.upgradeHint}
+                </p>
+                <button
+                  type="button"
+                  onClick={upgradeImage}
+                  disabled={upgrading || !queue.canUpgrade}
+                  className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-5 text-sm font-semibold text-white hover:bg-[var(--sv-iris-deep)] disabled:opacity-60"
+                >
+                  {upgrading && (
+                    <Loader2 aria-hidden size={16} className="animate-spin" />
+                  )}
+                  {imageQueue.upgrade(queue.credits)}
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/pricing"
+                className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--sv-iris-bright)] underline underline-offset-4"
+              >
+                {imageQueue.buyCredits}
+              </Link>
+            )}
+          </aside>
+        )}
 
       {/* Render monitor / result card */}
       {result && (
@@ -1043,10 +1252,16 @@ export function LandingGenerator({
                     role="status"
                     aria-live="polite"
                   >
-                    {retrying ? delivery.retryLabel : stageLabel}
+                    {queue
+                      ? imageQueue.title
+                      : retrying
+                        ? delivery.retryLabel
+                        : stageLabel}
                   </p>
                   <div className="text-[32px] leading-none font-semibold text-white tabular-nums">
-                    {Math.round(progress)}%
+                    {queue
+                      ? `${Math.max(0, Math.ceil((queue.until - queueNow) / 1000))}s`
+                      : `${Math.round(progress)}%`}
                   </div>
                 </div>
                 <p className="sv-meta absolute inset-x-3 top-3 truncate rounded-full bg-black/50 px-2.5 py-1 text-[11px] text-white/70 backdrop-blur">

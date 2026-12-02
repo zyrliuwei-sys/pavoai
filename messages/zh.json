@@ -1765,5 +1765,15 @@
   "video_generator.cta.generate": "打开视频工作台",
   "video_generator.cta.pricing": "查看积分包",
   "video_generator.cta.guide": "阅读视频提示词指南",
-  "video_generator.cta.works": "打开我的作品"
+  "video_generator.cta.works": "打开我的作品",
+  "generation_queue.free_hint": "免费图片预览会先等待 {seconds} 秒，再开始生成。使用付费积分可跳过这段等待，模型生成仍需要时间。",
+  "generation_queue.title": "免费图片通道 · 等待开始",
+  "generation_queue.countdown": "还需等待 {seconds} 秒，随后开始生成图片。",
+  "generation_queue.upgrade": "跳过等待 · {credits} 积分",
+  "generation_queue.upgrade_hint": "使用付费积分可让当前图片跳过免费等待。积分不足时可选择积分包，模型本身的生成仍需要时间。",
+  "generation_queue.rendering_hint": "免费图片正在生成中。付费优先通道可为下一张图片跳过 {seconds} 秒等待，无法加速已经开始的模型生成。",
+  "generation_queue.buy_credits": "购买积分，使用优先通道",
+  "generation_queue.already_started": "这张图片已经开始生成，将继续完成，不会额外扣除优先通道积分。",
+  "generation_queue.paywall_title": "购买积分，跳过免费等待",
+  "generation_queue.paywall_description": "付款返回后，仍在等待的图片会按显示的生成积分扣费并跳过等待。如果图片已经开始生成，会继续原任务，不额外扣除优先积分。模型生成仍需要时间。"
 }

@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import {
   parsePendingGeneration,
+  recoverySelection,
   shouldResumeGeneration,
 } from '../src/lib/generator-state';
 
@@ -94,4 +95,48 @@ test('invalid saved durations cannot silently become a different paid request', 
       null
     );
   }
+});
+
+test('priority checkout resumes the same queued image and never resumes from a plain refresh', () => {
+  const selection = {
+    ...draft.selection,
+    priorityTask: { taskId: 'queued-image-id', access: 'a'.repeat(64) },
+  };
+  const recovered = parsePendingGeneration(
+    JSON.stringify({ ...draft, selection })
+  );
+  assert.deepEqual(recovered?.selection?.priorityTask, selection.priorityTask);
+  assert.equal(shouldResumeGeneration(recovered!, ''), false);
+  assert.equal(shouldResumeGeneration(recovered!, '?checkout=returned'), true);
+  for (const priorityTask of [
+    { taskId: '../bad', access: '' },
+    { taskId: 'good', access: 'bad' },
+  ]) {
+    assert.equal(
+      parsePendingGeneration(
+        JSON.stringify({
+          ...draft,
+          selection: { ...draft.selection, priorityTask },
+        })
+      ),
+      null
+    );
+  }
+});
+
+test('refresh and cancelled checkout only resume free polling even after the priority dialog opened', () => {
+  const task = { taskId: 'queued-image', access: 'a'.repeat(64) };
+  const pending = {
+    ...draft,
+    selection: { ...draft.selection, resumeTask: task, priorityTask: task },
+  };
+  const recovered = parsePendingGeneration(JSON.stringify(pending))!;
+  for (const search of ['', '?checkout=cancelled']) {
+    assert.equal(recoverySelection(recovered, search)?.priorityTask, undefined);
+    assert.deepEqual(recoverySelection(recovered, search)?.resumeTask, task);
+  }
+  assert.deepEqual(
+    recoverySelection(recovered, '?checkout=returned')?.priorityTask,
+    task
+  );
 });

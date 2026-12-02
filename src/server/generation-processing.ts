@@ -3,7 +3,12 @@ import {
   newGenerationAccess,
 } from '@/server/generation-access';
 
-import { evoQueryTask } from '@/core/ai/evolink';
+import {
+  EVO_MODELS,
+  evoCostCredits,
+  evoCreateTask,
+  evoQueryTask,
+} from '@/core/ai/evolink';
 import { getEmailProvider } from '@/core/auth';
 import { storeWork } from '@/core/storage/works';
 import { envConfigs } from '@/config';
@@ -21,6 +26,9 @@ import { taskResultUrl } from '@/lib/ai-task-result';
 import { deliveryOptions, jsonObject } from '@/lib/generation-delivery';
 
 export async function processGeneration(taskId: string) {
+  const initial = await findTask(taskId);
+  if (!initial || Number(jsonObject(initial.taskInfo).queueUntil) > Date.now())
+    return;
   const leaseId = newGenerationAccess();
   const claimed = await changeTaskInfo(taskId, (info) => {
     if (
@@ -35,7 +43,7 @@ export async function processGeneration(taskId: string) {
     let task = await findTask(taskId);
     if (!task || task.provider !== 'evolink') return;
     let info = jsonObject(task.taskInfo);
-    const options = deliveryOptions(task.options);
+    let options = deliveryOptions(task.options);
     const configs = await getAllConfigs();
     if (task.status === AITaskStatus.FAILED) {
       await updateTask({ taskId, status: AITaskStatus.FAILED });
@@ -43,6 +51,58 @@ export async function processGeneration(taskId: string) {
       return;
     }
     if (task.status !== AITaskStatus.SUCCESS) {
+      if (!info.evoTaskId && info.queuedModelId) {
+        // A worker can stop after dispatch began but before its provider id
+        // was saved. Fail/refund an abandoned claim rather than submit again.
+        if (
+          info.submissionStartedAt &&
+          Date.now() - Number(info.submissionStartedAt) > 180_000
+        ) {
+          await updateTask({ taskId, status: AITaskStatus.FAILED });
+          return;
+        }
+        // A durable dispatch marker and the CAS contend with upgrades on the
+        // same metadata. Expired processing leases cannot submit twice.
+        const dispatch = await changeTaskInfo(taskId, (current) => {
+          if (
+            current.evoTaskId ||
+            current.submissionStartedAt ||
+            Number(current.queueUntil) > Date.now()
+          )
+            return null;
+          return { ...current, submissionStartedAt: Date.now() };
+        });
+        if (!dispatch) return;
+        task = (await findTask(taskId))!;
+        info = jsonObject(task.taskInfo);
+        options = deliveryOptions(task.options);
+        const saved = jsonObject(task.options);
+        const model = Object.hasOwn(EVO_MODELS, info.queuedModelId)
+          ? EVO_MODELS[info.queuedModelId]
+          : undefined;
+        try {
+          if (!model || model.kind !== 'image' || model.model !== task.model)
+            throw new Error('Invalid queued image');
+          const upstream = await evoCreateTask(
+            {
+              apiKey: configs.evolink_api_key,
+              baseUrl: configs.evolink_base_url || 'https://api.evolink.ai/v1',
+            },
+            {
+              model,
+              prompt: task.prompt,
+              aspect: saved.aspect,
+              quality: saved.quality,
+              fast: saved.fast === true,
+            }
+          );
+          await attachTaskInfo(taskId, { evoTaskId: upstream.taskId });
+          info = { ...info, evoTaskId: upstream.taskId };
+        } catch {
+          await updateTask({ taskId, status: AITaskStatus.FAILED });
+          return;
+        }
+      }
       if (!info.evoTaskId) return;
       if (!configs.evolink_api_key)
         throw new Error('Generation provider is not configured');
@@ -144,6 +204,15 @@ export function generationStatus(
   const info = jsonObject(task.taskInfo);
   const options = deliveryOptions(task.options);
   const previewOnly = jsonObject(task.options).previewOnly === true;
+  const saved = jsonObject(task.options);
+  const queued =
+    task.status === AITaskStatus.PENDING &&
+    !!info.queuedModelId &&
+    !info.evoTaskId &&
+    !info.submissionStartedAt;
+  const model = Object.hasOwn(EVO_MODELS, info.queuedModelId || '')
+    ? EVO_MODELS[info.queuedModelId]
+    : undefined;
   const ready =
     task.status === AITaskStatus.SUCCESS &&
     (options.delivery === 'temporary' || !!info.storageKey);
@@ -160,9 +229,11 @@ export function generationStatus(
     status:
       task.status === AITaskStatus.FAILED
         ? 'failed'
-        : ready
-          ? 'completed'
-          : 'processing',
+        : queued
+          ? 'queued'
+          : ready
+            ? 'completed'
+            : 'processing',
     progress: ready ? 100 : Math.min(95, Number(info.progress || 0)),
     url:
       ready && !video
@@ -170,6 +241,12 @@ export function generationStatus(
         : '',
     downloadUrl: ready && !previewOnly ? relative : '',
     previewOnly,
+    queueUntil: queued ? Number(info.queueUntil || 0) : 0,
+    canUpgrade: queued && previewOnly,
+    priorityCredits:
+      queued && model
+        ? evoCostCredits(model, saved.quality, saved.fast === true)
+        : 0,
     delivery: options.delivery,
     emailSent: !!info.emailSentAt,
     error:

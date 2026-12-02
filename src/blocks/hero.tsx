@@ -6,6 +6,7 @@ import { authClient, useSession } from '@/core/auth/client';
 import { useRouter } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
 import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
+import { FREE_IMAGE_WAIT_SECONDS } from '@/config/generation-queue';
 import { landingVideos } from '@/config/landing-media';
 import { apiGet } from '@/lib/api-client';
 import { m } from '@/paraglide/messages.js';
@@ -84,6 +85,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   });
   const router = useRouter();
   const [paywallOpen, setPaywallOpen] = useState(false);
+  const [priorityIntent, setPriorityIntent] = useState(false);
   const [requiredCredits, setRequiredCredits] = useState(0);
   const [processingPlanId, setProcessingPlanId] = useState<string | null>(null);
   // Optional delivery address from the paywall (where results are mailed).
@@ -146,6 +148,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     tabId: string,
     selection: GenerationSelection
   ) => {
+    setPriorityIntent(!!selection.priorityTask);
     const model = EVO_MODELS[selection.modelId];
     setRequiredCredits(
       model
@@ -208,6 +211,23 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   return (
     <>
       <LandingHero
+        imageQueue={{
+          freeHint: m['generation_queue.free_hint']({
+            seconds: FREE_IMAGE_WAIT_SECONDS,
+          }),
+          title: m['generation_queue.title'](),
+          countdown: (seconds) => m['generation_queue.countdown']({ seconds }),
+          upgrade: (credits) =>
+            m['generation_queue.upgrade']({
+              credits: credits.toLocaleString(),
+            }),
+          upgradeHint: m['generation_queue.upgrade_hint'](),
+          renderingHint: m['generation_queue.rendering_hint']({
+            seconds: FREE_IMAGE_WAIT_SECONDS,
+          }),
+          buyCredits: m['generation_queue.buy_credits'](),
+          alreadyStarted: m['generation_queue.already_started'](),
+        }}
         breadcrumb={
           videoOnly
             ? {
@@ -357,8 +377,16 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
       <PaywallDialog
         open={paywallOpen}
         onOpenChange={setPaywallOpen}
-        title={m['landing.pricing.buy_lifetime']()}
-        description={m['landing.pricing.one_time_payment']()}
+        title={
+          priorityIntent
+            ? m['generation_queue.paywall_title']()
+            : m['landing.pricing.buy_lifetime']()
+        }
+        description={
+          priorityIntent
+            ? m['generation_queue.paywall_description']()
+            : m['landing.pricing.one_time_payment']()
+        }
         note={
           registered
             ? m['works.account_hint']()

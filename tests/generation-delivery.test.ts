@@ -73,18 +73,25 @@ const schema = await import('../src/config/db/schema');
 const { getAuth } = await import('../src/core/auth');
 const { getDbConfigs } = await import('../src/modules/config/service');
 const { getBalance } = await import('../src/modules/credits/service');
-const { findTask, attachTaskInfo, updateTask, AITaskStatus } =
-  await import('../src/modules/ai-tasks/service');
+const {
+  findTask,
+  attachTaskInfo,
+  updateTask,
+  upgradeQueuedImage,
+  AITaskStatus,
+} = await import('../src/modules/ai-tasks/service');
 const { processGeneration, processPendingGenerations } =
   await import('../src/server/generation-processing');
 const { emailDownloadToken } = await import('../src/server/generation-access');
 const { providerMediaUrl } = await import('../src/core/storage/works');
 const { Route: generationRoute } =
   await import('../src/routes/api/ai/generate');
+const { Route: priorityRoute } = await import('../src/routes/api/ai/priority');
 const { Route: worksRoute } = await import('../src/routes/api/works/index');
 const { Route: downloadRoute } =
   await import('../src/routes/api/works/$id/download');
 const generate = (generationRoute.options as any).server.handlers;
+const prioritize = (priorityRoute.options as any).server.handlers.POST;
 const works = (worksRoute.options as any).server.handlers.GET;
 const download = (downloadRoute.options as any).server.handlers.GET;
 const originalFetch = globalThis.fetch;
@@ -93,6 +100,7 @@ getAuth().api.getSession = async () => session;
 let sequence = 0;
 let emails: { to: string[]; text: string; idempotency: string | null }[] = [];
 let providerCalls = 0;
+let failNextCreate = false;
 const providerRequests: Record<string, unknown>[] = [];
 let mediaAvailable = true;
 const states = new Map<string, string>();
@@ -126,6 +134,10 @@ globalThis.fetch = (async (input: any, init?: any) => {
     url.includes('/videos/generations')
   ) {
     providerCalls++;
+    if (failNextCreate) {
+      failNextCreate = false;
+      throw new Error('Simulated provider creation failure');
+    }
     providerRequests.push(JSON.parse(init.body));
     const id = `remote-${++sequence}`;
     states.set(id, 'completed');
@@ -602,3 +614,237 @@ async function testDdl(statement: string) {
     ? localEnv.DB.prepare(statement).run()
     : db().$client.execute(statement);
 }
+
+async function queuedPreview(userId: string) {
+  await freshUser(userId, true, 0);
+  const body = await (
+    await generate.POST({
+      request: request('/api/ai/generate', {
+        prompt: 'A blue ceramic cup',
+        model: 'seedream-4',
+        quality: '2K',
+        aspect: '1:1',
+        preview: true,
+        queueUntil: 0,
+        priority: true,
+      }),
+    })
+  ).json();
+  assert.equal(body.code, 0, body.message);
+  return body.data;
+}
+
+async function fundPreview(userId: string) {
+  await db()
+    .update(schema.credit)
+    .set({ credits: 1000, remainingCredits: 1000 })
+    .where(eq(schema.credit.id, `grant-${userId}`));
+}
+
+test('free previews wait 120 server-enforced seconds before provider submission', async () => {
+  const calls = providerCalls;
+  const before = Date.now();
+  const queued = await queuedPreview('queue-wait');
+  assert.equal(queued.status, 'queued');
+  assert.equal(queued.previewOnly, true);
+  assert.equal(queued.canUpgrade, true);
+  assert.equal(queued.priorityCredits, 180);
+  assert.ok(queued.queueUntil >= before + 120_000);
+  await Promise.all([
+    processGeneration(queued.taskId),
+    processPendingGenerations(),
+  ]);
+  assert.equal(providerCalls, calls);
+  assert.equal(await getBalance('queue-wait'), 0);
+  const polled = await (
+    await generate.GET({
+      request: request(
+        `/api/ai/generate?taskId=${queued.taskId}&access=${queued.access}`
+      ),
+    })
+  ).json();
+  assert.equal(polled.data.status, 'queued');
+  await attachTaskInfo(queued.taskId, { queueUntil: Date.now() - 1 });
+  await Promise.all([
+    processGeneration(queued.taskId),
+    processGeneration(queued.taskId),
+  ]);
+  assert.equal(providerCalls, calls + 1);
+  assert.equal((await findTask(queued.taskId))!.status, 'success');
+  assert.equal(
+    JSON.parse((await findTask(queued.taskId))!.options!).previewOnly,
+    true
+  );
+});
+
+test('priority requires the owner and capability, and insufficient credits leave the free queue intact', async () => {
+  const queued = await queuedPreview('queue-access');
+  const calls = providerCalls;
+  const insufficient = await (
+    await prioritize({
+      request: request('/api/ai/priority', {
+        taskId: queued.taskId,
+        access: queued.access,
+        credits: 0,
+      }),
+    })
+  ).json();
+  assert.equal(insufficient.code, 402);
+  const wrongQueue = await queuedPreview('queue-wrong-access');
+  const wrongAccess = await (
+    await prioritize({
+      request: request('/api/ai/priority', {
+        taskId: wrongQueue.taskId,
+        access: 'wrong',
+      }),
+    })
+  ).json();
+  assert.equal(wrongAccess.code, 404);
+  session = { user: { id: 'other', isAnonymous: false } };
+  const other = await (
+    await prioritize({
+      request: request('/api/ai/priority', {
+        taskId: queued.taskId,
+        access: queued.access,
+      }),
+    })
+  ).json();
+  assert.equal(other.code, 404);
+  await assert.rejects(
+    upgradeQueuedImage({
+      taskId: queued.taskId,
+      userId: 'other',
+      delivery: 'temporary',
+    }),
+    /Image not found/
+  );
+  assert.equal(providerCalls, calls);
+  assert.equal((await findTask(queued.taskId))!.costCredits, 0);
+  assert.equal(
+    JSON.parse((await findTask(queued.taskId))!.taskInfo!).queueUntil,
+    queued.queueUntil
+  );
+});
+
+test('concurrent priority upgrades charge once and submit the same image only once', async () => {
+  const queued = await queuedPreview('queue-upgrade');
+  await fundPreview('queue-upgrade');
+  // A stopped worker holding a pre-dispatch lease must not make paid users wait.
+  await attachTaskInfo(queued.taskId, {
+    leaseId: 'stopped-worker',
+    leaseUntil: Date.now() + 180_000,
+  });
+  const calls = providerCalls;
+  const input = {
+    taskId: queued.taskId,
+    userId: 'queue-upgrade',
+    delivery: 'temporary' as const,
+  };
+  await Promise.all([upgradeQueuedImage(input), upgradeQueuedImage(input)]);
+  assert.equal(await getBalance('queue-upgrade'), 820);
+  await Promise.all([
+    processGeneration(queued.taskId),
+    processGeneration(queued.taskId),
+  ]);
+  assert.equal(providerCalls, calls + 1);
+  await upgradeQueuedImage(input);
+  assert.equal(await getBalance('queue-upgrade'), 820);
+  const rows = await db()
+    .select()
+    .from(schema.aiTask)
+    .where(eq(schema.aiTask.userId, 'queue-upgrade'));
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, queued.taskId);
+  assert.equal(rows[0].costCredits, 180);
+  assert.equal(JSON.parse(rows[0].options).previewOnly, false);
+  const charges = await db()
+    .select()
+    .from(schema.credit)
+    .where(eq(schema.credit.transactionNo, `image_priority_${queued.taskId}`));
+  assert.equal(charges.length, 1);
+});
+
+test('an upgrade racing free dispatch never creates two images or charges after dispatch has won', async () => {
+  const queued = await queuedPreview('queue-race');
+  await fundPreview('queue-race');
+  await attachTaskInfo(queued.taskId, { queueUntil: Date.now() - 1 });
+  const calls = providerCalls;
+  const results = await Promise.allSettled([
+    processGeneration(queued.taskId),
+    upgradeQueuedImage({
+      taskId: queued.taskId,
+      userId: 'queue-race',
+      delivery: 'temporary',
+    }),
+  ]);
+  assert.equal(results[0].status, 'fulfilled');
+  if (results[1].status === 'rejected')
+    assert.match(results[1].reason.message, /already started/);
+  await processGeneration(queued.taskId);
+  assert.equal(providerCalls, calls + 1);
+  const task = (await findTask(queued.taskId))!;
+  assert.equal(await getBalance('queue-race'), 1000 - task.costCredits);
+  assert.ok([0, 180].includes(task.costCredits));
+});
+
+test('checkout returning after free generation started cannot charge priority or start another image', async () => {
+  const queued = await queuedPreview('queue-late');
+  await fundPreview('queue-late');
+  await attachTaskInfo(queued.taskId, { queueUntil: Date.now() - 1 });
+  await processGeneration(queued.taskId);
+  const calls = providerCalls;
+  const returned = await (
+    await prioritize({
+      request: request('/api/ai/priority', {
+        taskId: queued.taskId,
+        access: queued.access,
+      }),
+    })
+  ).json();
+  assert.equal(returned.code, 409);
+  assert.equal(providerCalls, calls);
+  assert.equal(await getBalance('queue-late'), 1000);
+});
+
+test('failed priority generation returns its credits exactly once', async () => {
+  const queued = await queuedPreview('queue-failed');
+  await fundPreview('queue-failed');
+  await upgradeQueuedImage({
+    taskId: queued.taskId,
+    userId: 'queue-failed',
+    delivery: 'temporary',
+  });
+  failNextCreate = true;
+  await processGeneration(queued.taskId);
+  assert.equal((await findTask(queued.taskId))!.status, 'failed');
+  assert.equal(await getBalance('queue-failed'), 1000);
+  const calls = providerCalls;
+  await Promise.all([
+    processGeneration(queued.taskId),
+    processGeneration(queued.taskId),
+  ]);
+  assert.equal(providerCalls, calls);
+  assert.equal(await getBalance('queue-failed'), 1000);
+});
+
+test('an abandoned priority dispatch refunds once without creating another provider task', async () => {
+  const queued = await queuedPreview('queue-abandoned');
+  await fundPreview('queue-abandoned');
+  await upgradeQueuedImage({
+    taskId: queued.taskId,
+    userId: 'queue-abandoned',
+    delivery: 'temporary',
+  });
+  await attachTaskInfo(queued.taskId, {
+    submissionStartedAt: Date.now() - 181_000,
+    leaseUntil: 0,
+  });
+  const calls = providerCalls;
+  await Promise.all([
+    processGeneration(queued.taskId),
+    processGeneration(queued.taskId),
+  ]);
+  assert.equal(providerCalls, calls);
+  assert.equal(await getBalance('queue-abandoned'), 1000);
+  assert.equal((await findTask(queued.taskId))!.status, 'failed');
+});

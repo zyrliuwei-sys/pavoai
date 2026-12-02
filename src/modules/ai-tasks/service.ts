@@ -1,7 +1,18 @@
-import { and, asc, count, desc, eq, isNull, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from 'drizzle-orm';
 
 import { db } from '@/core/db';
 import { atomic, AtomicGuardError, guard } from '@/core/db/atomic';
+import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
 import { aiTask, user } from '@/config/db/schema';
 import { planConsume, planRevoke } from '@/modules/credits/service';
 import { jsonObject } from '@/lib/generation-delivery';
@@ -35,6 +46,7 @@ export async function createTask(params: {
   options?: any;
   scene?: string;
   previewOnly?: boolean;
+  initialTaskInfo?: Record<string, unknown>;
 }): Promise<any> {
   const { userId, mediaType, provider, model, prompt, costCredits, options } =
     params;
@@ -52,6 +64,9 @@ export async function createTask(params: {
       costCredits: costCredits || 0,
       options: options ? JSON.stringify(options) : null,
       scene: params.scene || '',
+      taskInfo: params.initialTaskInfo
+        ? JSON.stringify(params.initialTaskInfo)
+        : null,
     };
 
     // Plan the credit charge first, then write the task and the charge in one
@@ -70,6 +85,7 @@ export async function createTask(params: {
     if (plan) {
       // Stored for revocation if the task fails.
       taskData.taskInfo = JSON.stringify({
+        ...params.initialTaskInfo,
         creditId: plan.consumedCredit.id,
       });
     }
@@ -201,6 +217,101 @@ export async function findTask(taskId: string) {
   return result;
 }
 
+/** Upgrade the existing queued image atomically, charging at most once. */
+export async function upgradeQueuedImage(params: {
+  taskId: string;
+  userId: string;
+  delivery: 'account' | 'email' | 'temporary';
+  email?: string;
+}) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const task = await findTask(params.taskId);
+    if (!task || task.userId !== params.userId || task.mediaType !== 'image')
+      throw new Error('Image not found');
+    const info = jsonObject(task.taskInfo);
+    const options = jsonObject(task.options);
+    // Repeated upgrade requests return the original charge, including after
+    // dispatch. A provider failure follows the existing refund flow.
+    if (info.priorityUpgradedAt && task.costCredits > 0) return task;
+    if (
+      task.status !== AITaskStatus.PENDING ||
+      task.scene !== 'image_preview' ||
+      options.previewOnly !== true ||
+      info.evoTaskId ||
+      info.submissionStartedAt ||
+      !info.queuedModelId
+    )
+      throw new Error('Image generation has already started');
+    const model = Object.hasOwn(EVO_MODELS, info.queuedModelId)
+      ? EVO_MODELS[info.queuedModelId]
+      : undefined;
+    if (!model || model.kind !== 'image' || model.model !== task.model)
+      throw new Error('Invalid queued image');
+    const cost = evoCostCredits(model, options.quality, options.fast === true);
+    const plan = await planConsume({
+      userId: params.userId,
+      credits: cost,
+      scene: 'ai_task',
+      description: 'Image priority generation',
+      metadata: JSON.stringify({ taskId: task.id }),
+    });
+    if (!plan) throw new Error('Insufficient credits');
+    // The unique transaction number survives status edits and backs the row
+    // claim with a database uniqueness constraint.
+    plan.consumedCredit.transactionNo = `image_priority_${task.id}`;
+    try {
+      await atomic((q) => [
+        guard({
+          table: aiTask,
+          column: 'userId',
+          where: eq(aiTask.id, task.id),
+          require: and(
+            eq(aiTask.userId, params.userId),
+            eq(aiTask.status, AITaskStatus.PENDING),
+            eq(aiTask.scene, 'image_preview'),
+            eq(aiTask.costCredits, 0),
+            isNull(aiTask.deletedAt),
+            task.taskInfo === null
+              ? isNull(aiTask.taskInfo)
+              : eq(aiTask.taskInfo, task.taskInfo),
+            task.options === null
+              ? isNull(aiTask.options)
+              : eq(aiTask.options, task.options)
+          )!,
+          message: 'Queued image changed',
+        }),
+        q
+          .update(aiTask)
+          .set({
+            costCredits: cost,
+            scene: 'generation_delivery_pending',
+            options: JSON.stringify({
+              ...options,
+              previewOnly: false,
+              delivery: params.delivery,
+              email: params.email || undefined,
+            }),
+            taskInfo: JSON.stringify({
+              ...info,
+              queueUntil: 0,
+              leaseId: '',
+              leaseUntil: 0,
+              priorityUpgradedAt: Date.now(),
+              creditId: plan.consumedCredit.id,
+            }),
+          })
+          .where(eq(aiTask.id, task.id)),
+        ...plan.steps(q),
+      ]);
+      return (await findTask(task.id))!;
+    } catch (error) {
+      if (error instanceof AtomicGuardError) continue;
+      throw error;
+    }
+  }
+  throw new Error('Queued image changed; retry shortly');
+}
+
 /**
  * Attach provider-side info (e.g. the external task id) onto a task, merging
  * with the existing taskInfo so the creditId kept for revocation survives.
@@ -252,7 +363,13 @@ export async function pendingDeliveries(limit = 10) {
     .from(aiTask)
     .where(
       and(
-        eq(aiTask.scene, 'generation_delivery_pending'),
+        or(
+          eq(aiTask.scene, 'generation_delivery_pending'),
+          and(
+            eq(aiTask.scene, 'image_preview'),
+            inArray(aiTask.status, ['pending', 'processing'])
+          )
+        ),
         isNull(aiTask.deletedAt)
       )
     )
@@ -261,7 +378,8 @@ export async function pendingDeliveries(limit = 10) {
   return candidates
     .filter(
       (task: any) =>
-        Number(jsonObject(task.taskInfo).retryAt || 0) <= Date.now()
+        Number(jsonObject(task.taskInfo).retryAt || 0) <= Date.now() &&
+        Number(jsonObject(task.taskInfo).queueUntil || 0) <= Date.now()
     )
     .slice(0, limit);
 }

@@ -19,6 +19,7 @@ import {
 } from '@/core/ai/evolink';
 import { getAuth, getEmailProvider } from '@/core/auth';
 import { worksBucket } from '@/core/storage/works';
+import { FREE_IMAGE_WAIT_MS } from '@/config/generation-queue';
 import {
   AITaskStatus,
   attachTaskInfo,
@@ -150,6 +151,12 @@ async function POST({ request }: { request: Request }) {
           : evoCostCredits(entry, quality, fast, duration),
         scene: previewOnly ? 'image_preview' : 'generation_delivery_pending',
         previewOnly,
+        initialTaskInfo: previewOnly
+          ? {
+              queuedModelId: String(body.model),
+              queueUntil: Date.now() + FREE_IMAGE_WAIT_MS,
+            }
+          : undefined,
         options: {
           duration,
           quality,
@@ -172,6 +179,14 @@ async function POST({ request }: { request: Request }) {
         return respJson(402, 'Insufficient credits — top up to generate');
       throw error;
     }
+
+    // Free previews are submitted only after their disclosed waiting period.
+    if (previewOnly)
+      return respData({
+        taskId: task.id,
+        access,
+        ...generationStatus(task, access),
+      });
 
     // Create the upstream task; on failure revoke the charge.
     try {

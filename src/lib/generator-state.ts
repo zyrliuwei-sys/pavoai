@@ -7,6 +7,10 @@ export interface GenerationSelection {
   aspect: string;
   fast: boolean;
   duration?: number;
+  /** Resume the same queued image after checkout instead of creating another. */
+  priorityTask?: { taskId: string; access: string };
+  /** Refreshing a free queued image resumes polling, never a new generation. */
+  resumeTask?: { taskId: string; access: string };
 }
 
 export interface PendingGeneration {
@@ -41,6 +45,16 @@ export function parsePendingGeneration(
     )
       return null;
     if (selection) {
+      for (const task of [selection.priorityTask, selection.resumeTask])
+        if (
+          task &&
+          (value.tabId !== 'image' ||
+            typeof task.taskId !== 'string' ||
+            !/^[\w-]{1,64}$/.test(task.taskId) ||
+            typeof task.access !== 'string' ||
+            !/^(?:[a-f0-9]{64})?$/.test(task.access))
+        )
+          return null;
       const model = Object.hasOwn(EVO_MODELS, selection.modelId)
         ? EVO_MODELS[selection.modelId]
         : undefined;
@@ -68,4 +82,12 @@ export function shouldResumeGeneration(
     pending.auto === true &&
     new URLSearchParams(search).get('checkout') === 'returned'
   );
+}
+
+/** A cancelled checkout/refresh may resume a free job, but cannot buy priority. */
+export function recoverySelection(pending: PendingGeneration, search: string) {
+  if (shouldResumeGeneration(pending, search)) return pending.selection;
+  return pending.selection?.resumeTask
+    ? { ...pending.selection, priorityTask: undefined }
+    : pending.selection;
 }

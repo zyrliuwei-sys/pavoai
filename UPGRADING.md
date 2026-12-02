@@ -1,3 +1,16 @@
+## 2026-12-01 — Free image wait and paid priority
+
+Free image previews now wait 120 seconds before provider submission. The
+generator discloses the wait before submission and offers a credit-priced
+upgrade while the image is queued. Paid images skip this wait; model processing
+time is unchanged. Checkout resumes the same queued image. If rendering has
+already begun, the request continues without another priority charge.
+
+Deploy the generator, queue configuration, priority API and processing code
+together. Existing tasks without queue metadata continue normally. No schema
+or environment changes are needed. Adjust `FREE_IMAGE_WAIT_SECONDS` in
+`src/config/generation-queue.ts` to change the wait for new previews.
+
 ## 2026-11-12 — Consolidate retired onboarding articles into the homepages
 
 Four branded onboarding articles and their translations are retired. Deploy
