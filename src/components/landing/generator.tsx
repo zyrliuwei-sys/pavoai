@@ -47,6 +47,10 @@ import {
   type GeneratorPromptExample,
 } from '@/components/landing/generator-guide';
 import { useTypewriter } from '@/components/landing/reveal';
+import {
+  WatermarkDownloadDialog,
+  type WatermarkDownloadLabels,
+} from '@/components/landing/watermark-download-dialog';
 
 export type {
   GenerationSelection,
@@ -101,6 +105,8 @@ interface GenStatus {
 }
 
 export interface LandingGeneratorProps {
+  /** Free preview downloads: watermark text and the choice dialog's copy. */
+  watermark: { text: string; labels: WatermarkDownloadLabels };
   imageQueue: {
     freeHint: string;
     title: string;
@@ -293,7 +299,9 @@ export function LandingGenerator({
   onSignUp,
   onFirstGenerate,
   onPaywall,
+  watermark,
 }: LandingGeneratorProps) {
+  const [watermarkOpen, setWatermarkOpen] = useState(false);
   const [activeId, setActiveId] = useState(tabs[0]?.id ?? '');
   // null = visitor hasn't typed; the typewriter owns the placeholder.
   const [draft, setDraft] = useState<string | null>(null);
@@ -1392,15 +1400,7 @@ export function LandingGenerator({
                 {result.previewOnly ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (result.selection) {
-                        onPaywall?.(
-                          result.prompt,
-                          result.tabId,
-                          result.selection
-                        );
-                      }
-                    }}
+                    onClick={() => setWatermarkOpen(true)}
                     className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--sv-iris-strong)] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[var(--sv-iris-deep)]"
                   >
                     {delivery.previewDownloadLabel}
@@ -1429,6 +1429,22 @@ export function LandingGenerator({
           )}
         </div>
       )}
+
+      {result?.previewOnly && result.url ? (
+        <WatermarkDownloadDialog
+          open={watermarkOpen}
+          onOpenChange={setWatermarkOpen}
+          imageUrl={result.url}
+          watermarkText={watermark.text}
+          filename={`${watermark.text.replace(/[^\w.-]+/g, '-')}-preview.png`}
+          labels={watermark.labels}
+          onUpgrade={() => {
+            if (result.selection) {
+              onPaywall?.(result.prompt, result.tabId, result.selection);
+            }
+          }}
+        />
+      ) : null}
 
       <GeneratorGuide
         delivery={delivery}

@@ -20,6 +20,7 @@ export interface HeroTile {
 
 export interface LandingHeroProps {
   imageQueue: LandingGeneratorProps['imageQueue'];
+  watermark: LandingGeneratorProps['watermark'];
   breadcrumb?: { home: string; current: string };
   delivery: LandingGeneratorProps['delivery'];
   eyebrow: string;
@@ -67,6 +68,7 @@ const MARQUEE_TITLE_WIDTH = 104;
 
 export function LandingHero({
   imageQueue,
+  watermark,
   breadcrumb,
   delivery,
   eyebrow,
@@ -157,6 +159,7 @@ export function LandingHero({
         {/* Generator — mode tabs, prompt bar and the in-place render preview */}
         <LandingGenerator
           imageQueue={imageQueue}
+          watermark={watermark}
           delivery={delivery}
           tabs={tabs}
           promptExamples={promptExamples}

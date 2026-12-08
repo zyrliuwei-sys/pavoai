@@ -211,6 +211,20 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   return (
     <>
       <LandingHero
+        watermark={{
+          text: new URL(envConfigs.app_url).host.replace(/^www\./, ''),
+          labels: {
+            title: m['works.watermark.title'](),
+            description: m['works.watermark.description'](),
+            badge: m['works.watermark.badge'](),
+            free: m['works.watermark.free'](),
+            freeHint: m['works.watermark.free_hint'](),
+            upgrade: m['works.watermark.upgrade'](),
+            upgradeHint: m['works.watermark.upgrade_hint'](),
+            failed: m['works.watermark.failed'](),
+            close: m['works.watermark.close'](),
+          },
+        }}
         imageQueue={{
           freeHint: m['generation_queue.free_hint']({
             seconds: FREE_IMAGE_WAIT_SECONDS,

@@ -1679,9 +1679,9 @@
   "works.account_result": "已保存到“我的作品”，之后可随时返回预览和下载。",
   "works.email_result": "作品已完成，下载链接将发送到你留下的邮箱。",
   "works.temporary_result": "已尝试开始下载，如未开始请点击“下载”。刷新后将无法从页面找回此结果。",
-  "works.preview_result": "这是一次图片预览，付费后才能生成可下载的作品。",
+  "works.preview_result": "这是免费的图片预览，可以下载带水印的版本，付费可获得无水印作品。",
   "works.video_result": "视频不提供预览，付费后才会生成。",
-  "works.preview_download": "付费下载",
+  "works.preview_download": "下载",
   "works.video_no_preview": "视频不提供预览",
   "works.storage_unavailable": "作品保存暂不可用，请稍后再试。",
   "works.invalid_email": "请输入有效的邮箱地址。",
@@ -1775,5 +1775,14 @@
   "generation_queue.buy_credits": "购买积分，使用优先通道",
   "generation_queue.already_started": "这张图片已经开始生成，将继续完成，不会额外扣除优先通道积分。",
   "generation_queue.paywall_title": "购买积分，跳过免费等待",
-  "generation_queue.paywall_description": "付款返回后，仍在等待的图片会按显示的生成积分扣费并跳过等待。如果图片已经开始生成，会继续原任务，不额外扣除优先积分。模型生成仍需要时间。"
+  "generation_queue.paywall_description": "付款返回后，仍在等待的图片会按显示的生成积分扣费并跳过等待。如果图片已经开始生成，会继续原任务，不额外扣除优先积分。模型生成仍需要时间。",
+  "works.watermark.title": "下载无水印图片?",
+  "works.watermark.description": "免费预览下载的图片带有水印。购买积分即可生成无水印的高清图片。",
+  "works.watermark.badge": "带水印",
+  "works.watermark.upgrade": "去除水印",
+  "works.watermark.upgrade_hint": "使用积分生成无水印的高清原图。",
+  "works.watermark.free": "下载带水印图片",
+  "works.watermark.free_hint": "免费 · 图片带有网站水印",
+  "works.watermark.failed": "下载失败，请重试。",
+  "works.watermark.close": "关闭"
 }

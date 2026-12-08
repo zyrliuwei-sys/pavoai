@@ -1679,9 +1679,9 @@
   "works.account_result": "Saved in My Creations. You can return to preview and download this result.",
   "works.email_result": "Your result is ready. A download link will be sent to the email you provided.",
   "works.temporary_result": "Download started. If it did not start, use Download. This result disappears from the page after a refresh.",
-  "works.preview_result": "One image preview is available. Pay to generate a downloadable result.",
+  "works.preview_result": "Free image preview. Download it with a watermark, or pay for a watermark-free result.",
   "works.video_result": "Video preview is disabled. Pay first to generate the video.",
-  "works.preview_download": "Pay to download",
+  "works.preview_download": "Download",
   "works.video_no_preview": "Video preview is disabled",
   "works.storage_unavailable": "Saving creations is temporarily unavailable. Please try again later.",
   "works.invalid_email": "Please enter a valid email address.",
@@ -1775,5 +1775,14 @@
   "generation_queue.buy_credits": "Get credits for priority images",
   "generation_queue.already_started": "This image has already started rendering. It will continue without a priority charge.",
   "generation_queue.paywall_title": "Get credits to skip the free wait",
-  "generation_queue.paywall_description": "After checkout, your queued image uses the displayed generation credits to skip the wait. If rendering has already started, it continues normally and no priority credits are deducted. Model rendering time still applies."
+  "generation_queue.paywall_description": "After checkout, your queued image uses the displayed generation credits to skip the wait. If rendering has already started, it continues normally and no priority credits are deducted. Model rendering time still applies.",
+  "works.watermark.title": "Download without watermark?",
+  "works.watermark.description": "Free previews download with a watermark. Buy credits to generate a high-resolution image without the watermark.",
+  "works.watermark.badge": "Watermarked",
+  "works.watermark.upgrade": "Remove watermark",
+  "works.watermark.upgrade_hint": "Uses credits to create a watermark-free, full-resolution image.",
+  "works.watermark.free": "Download with watermark",
+  "works.watermark.free_hint": "Free · includes our watermark",
+  "works.watermark.failed": "Download failed. Please try again.",
+  "works.watermark.close": "Close"
 }
