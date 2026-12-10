@@ -45,7 +45,7 @@ export function LandingUseCases({
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div>
           <p className="text-[13px] text-white/60">{label}</p>
-          <h2 className="sv-display mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-none text-[#f4f6fb]">
+          <h2 className="sv-display mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-none text-[var(--sv-night-foreground)]">
             {titleWords.map((word, i) => (
               <span
                 key={`${word}-${i}`}

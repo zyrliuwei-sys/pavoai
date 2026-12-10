@@ -1,5 +1,5 @@
 import { Fragment, useState, type CSSProperties } from 'react';
-import { Play, Sparkles } from 'lucide-react';
+import { Play } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 import { cn } from '@/lib/utils';
@@ -24,7 +24,8 @@ export interface LandingHeroProps {
   breadcrumb?: { home: string; current: string };
   delivery: LandingGeneratorProps['delivery'];
   eyebrow: string;
-  words: { text: string; emphasized?: boolean }[];
+  /** `joined`: no space after this unit (CJK characters). */
+  words: { text: string; emphasized?: boolean; joined?: boolean }[];
   subtitle: string;
   tabs: GeneratorTab[];
   /** Example prompts cycled by the typewriter in the prompt bar. */
@@ -127,13 +128,21 @@ export function LandingHero({
           </nav>
         ) : null}
         {/* Eyebrow */}
-        <div className="inline-flex h-8 items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 text-[12.5px] font-medium text-white/85 backdrop-blur-md">
+        <div className="sv-eyebrow flex items-center gap-4 text-[var(--sv-iris-bright)]">
+          <span
+            aria-hidden
+            className="h-px w-8 bg-[var(--sv-iris-bright)]/50"
+          />
           {eyebrow}
+          <span
+            aria-hidden
+            className="h-px w-8 bg-[var(--sv-iris-bright)]/50"
+          />
         </div>
 
         {/* Headline — masked rise, one gate per word. Scale tuned for the
             long category H1 so the generator stays in the first screen. */}
-        <h1 className="sv-display mt-6 max-w-[17ch] text-[clamp(2.25rem,1rem+4.6vw,6.5rem)] leading-[0.94] tracking-[-0.01em] text-[#f4f6fb]">
+        <h1 className="sv-display mt-7 max-w-[11.5em] text-[clamp(2.5rem,1.2rem+4.4vw,6rem)] leading-[1.02] text-[var(--sv-night-foreground)]">
           {words.map((word, index) => (
             <Fragment key={`${word.text}-${index}`}>
               <span className="sv-mask">
@@ -146,13 +155,13 @@ export function LandingHero({
                   {word.text}
                 </span>
               </span>
-              {index < words.length - 1 ? ' ' : null}
+              {index < words.length - 1 && !word.joined ? ' ' : null}
             </Fragment>
           ))}
         </h1>
 
         {/* Subtitle */}
-        <p className="mt-6 max-w-[640px] text-[15px] leading-relaxed text-white/70 sm:text-base">
+        <p className="mt-6 max-w-[600px] text-[15px] leading-[1.75] text-white/60 sm:text-base">
           {subtitle}
         </p>
 
@@ -192,7 +201,7 @@ export function LandingHero({
           {tiles.map((tile, index) => (
             <div
               key={`${tile.video.src}-${index}`}
-              className="sv-enter sv-hover-lift relative aspect-video overflow-hidden rounded-[14px] ring-1 ring-white/[0.07] transition-[box-shadow] duration-500 hover:ring-[var(--sv-iris)]/50"
+              className="sv-enter sv-hover-lift relative aspect-video overflow-hidden rounded-[6px] ring-1 ring-white/[0.06] transition-[box-shadow] duration-500 hover:ring-[var(--sv-iris-bright)]/40"
               style={{ '--i': index + tileBase } as CSSProperties}
             >
               <VideoPreview
@@ -228,7 +237,7 @@ export function LandingHero({
                 className="sv-marquee-track"
                 style={
                   {
-                    '--sv-marquee-gap': '32px',
+                    '--sv-marquee-gap': '56px',
                     animationPlayState: paused ? 'paused' : undefined,
                   } as CSSProperties
                 }
@@ -236,13 +245,8 @@ export function LandingHero({
                 {doubledModels.map((model, index) => (
                   <span
                     key={`${model}-${index}`}
-                    className="flex shrink-0 items-center gap-2 text-sm font-medium text-white/70"
+                    className="sv-display flex shrink-0 items-center gap-2 text-[22px] text-white/55 italic"
                   >
-                    <Sparkles
-                      size={14}
-                      className="text-[var(--sv-iris-bright)]"
-                      aria-hidden
-                    />
                     {model}
                   </span>
                 ))}

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { ArrowRight } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 import { RevealSection } from '@/components/landing/reveal';
@@ -30,6 +30,10 @@ export interface LandingComparisonProps {
   };
 }
 
+/**
+ * Workflow section: a two-column header over one joined panel. The ivory
+ * half lists the planning choices; the charcoal half is the offer.
+ */
 export function LandingComparison({
   label,
   title,
@@ -38,84 +42,91 @@ export function LandingComparison({
   newWay,
 }: LandingComparisonProps) {
   return (
-    <RevealSection className="bg-white py-20 sm:py-28 lg:py-32">
+    <RevealSection className="sv-paper py-24 sm:py-32 lg:py-36">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
-        <div className="sv-rv text-center">
-          <p className="text-[13px] text-zinc-500">{label}</p>
-          <h2 className="mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-none font-semibold tracking-[-0.04em] text-zinc-950">
-            {title}
-          </h2>
-          <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-zinc-500">
+        <div className="sv-rv grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
+          <div className="lg:col-span-7">
+            <p className="sv-eyebrow text-[var(--sv-iris)]">{label}</p>
+            <h2 className="sv-display mt-5 text-[clamp(2.2rem,1.3rem+2.6vw,4rem)] leading-[1.04] text-[var(--sv-ink)]">
+              {title}
+            </h2>
+          </div>
+          <p className="max-w-[44ch] text-[15px] leading-[1.75] text-stone-600 lg:col-span-5 lg:pb-2">
             {subtitle}
           </p>
         </div>
 
-        <div className="sv-rv sv-rv-cards mt-12 grid items-stretch gap-4 lg:grid-cols-2 lg:gap-6">
-          {/* Old way */}
-          <div
-            className="sv-enter rounded-[24px] border border-zinc-200 bg-zinc-50 p-6 sm:p-8"
-            style={{ '--i': 0 } as CSSProperties}
-          >
-            <p className="text-[13px] font-semibold tracking-wider text-zinc-500 uppercase">
-              {oldWay.kicker}
-            </p>
-            <h3 className="mt-2 text-xl font-semibold text-zinc-950">
+        <div className="sv-rv mt-14 grid overflow-hidden rounded-[8px] ring-1 ring-stone-300/70 lg:grid-cols-2">
+          {/* Planning */}
+          <div className="p-8 sm:p-12">
+            <p className="sv-eyebrow text-stone-500">{oldWay.kicker}</p>
+            <h3 className="sv-display mt-4 text-[30px] leading-tight text-[var(--sv-ink)]">
               {oldWay.heading}
             </h3>
-            <p className="mt-1 text-[13px] text-zinc-500">{oldWay.note}</p>
-            <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {oldWay.items.map((item) => (
-                <div
+            <p className="mt-3 max-w-[40ch] text-[14px] leading-[1.7] text-stone-600">
+              {oldWay.note}
+            </p>
+            <ol className="mt-10 border-t border-stone-300/70">
+              {oldWay.items.map((item, index) => (
+                <li
                   key={item.name}
-                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2.5"
+                  className="flex items-baseline gap-5 border-b border-stone-300/70 py-4"
                 >
-                  <p className="truncate text-[13px] font-medium text-zinc-900">
+                  <span className="sv-display w-6 shrink-0 text-[20px] text-[var(--sv-iris)] italic">
+                    {index + 1}
+                  </span>
+                  <span className="flex-1 text-[15px] text-[var(--sv-ink)]">
                     {item.name}
-                  </p>
-                  <p className="text-[11px] text-zinc-400">{item.category}</p>
-                </div>
+                  </span>
+                  <span className="text-[12px] tracking-wide text-stone-500">
+                    {item.category}
+                  </span>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
 
-          {/* New way */}
-          <div
-            className="sv-enter relative overflow-hidden rounded-[24px] bg-[#080b11] p-6 sm:p-8"
-            style={{ '--i': 1 } as CSSProperties}
-          >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(59,130,246,0.22),transparent)]" />
-            <div className="relative">
-              <p className="text-[13px] font-semibold tracking-wider text-[var(--sv-iris-bright)] uppercase">
-                {newWay.kicker}
-              </p>
-              <h3 className="mt-2 text-xl font-semibold text-white">
-                {newWay.heading}
-              </h3>
-              <p className="mt-1 text-[13px] text-white/60">{newWay.note}</p>
-              <div className="mt-6 flex flex-wrap gap-2">
-                {newWay.features.map((feature) => (
-                  <span
-                    key={feature}
-                    className="rounded-full bg-white/[0.08] px-3.5 py-1.5 text-[13px] font-medium text-white/85 ring-1 ring-white/10"
-                  >
-                    {feature}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-6 text-sm text-white/70">
+          {/* Offer */}
+          <div className="sv-night flex flex-col p-8 sm:p-12">
+            <p className="sv-eyebrow text-[var(--sv-iris-bright)]">
+              {newWay.kicker}
+            </p>
+            <h3 className="sv-display mt-4 text-[30px] leading-tight text-[var(--sv-night-foreground)]">
+              {newWay.heading}
+            </h3>
+            <p className="mt-3 max-w-[40ch] text-[14px] leading-[1.7] text-white/60">
+              {newWay.note}
+            </p>
+
+            <ul className="mt-10 grid grid-cols-2 gap-x-8 border-t border-white/10">
+              {newWay.features.map((feature) => (
+                <li
+                  key={feature}
+                  className="border-b border-white/10 py-3 text-[13.5px] text-white/80"
+                >
+                  {feature}
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-auto pt-10">
+              <p className="text-[13px] text-white/55">
                 {newWay.pricePrefix}{' '}
-                <span className="font-semibold text-white">{newWay.price}</span>
+                <span className="sv-display text-[26px] text-[var(--sv-night-foreground)]">
+                  {newWay.price}
+                </span>
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-6 flex flex-wrap items-center gap-6">
                 <Link
                   href={newWay.cta.href}
-                  className="sv-press inline-flex h-11 items-center rounded-full bg-[var(--sv-iris-strong)] px-5 text-sm font-semibold text-white transition hover:bg-[var(--sv-iris-deep)]"
+                  className="sv-press inline-flex h-11 items-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-6 text-sm font-medium text-[var(--sv-cta-fg)] transition hover:bg-[var(--sv-iris-deep)]"
                 >
                   {newWay.cta.label}
+                  <ArrowRight size={15} aria-hidden />
                 </Link>
                 <Link
                   href={newWay.secondary.href}
-                  className="inline-flex h-11 items-center rounded-full px-5 text-sm font-semibold text-white/85 ring-1 ring-white/20 transition hover:bg-white/[0.06]"
+                  className="text-sm text-white/70 underline decoration-white/25 underline-offset-[6px] transition-colors hover:text-white hover:decoration-white/60"
                 >
                   {newWay.secondary.label}
                 </Link>

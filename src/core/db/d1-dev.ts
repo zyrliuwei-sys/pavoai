@@ -94,5 +94,24 @@ export async function createD1DevEnv() {
   console.info(
     `[D1] Local development connected to remote database: ${binding.database_name}`
   );
-  return { DB };
+  // Generation results need the WORKS_BUCKET R2 binding. In development use a
+  // local simulated bucket (stored under .wrangler/) so the generator works
+  // end to end without writing into the production bucket.
+  let localBindings: Record<string, unknown> = {};
+  if (
+    config.r2_buckets?.some(
+      (bucket: { binding: string }) => bucket.binding === 'WORKS_BUCKET'
+    )
+  ) {
+    try {
+      const { env } = await getPlatformProxy<Record<string, unknown>>({
+        configPath: 'wrangler.jsonc',
+        remoteBindings: false,
+      });
+      if (env.WORKS_BUCKET) localBindings = { WORKS_BUCKET: env.WORKS_BUCKET };
+    } catch (error) {
+      console.warn('[R2] Local WORKS_BUCKET unavailable:', error);
+    }
+  }
+  return { DB, ...localBindings };
 }

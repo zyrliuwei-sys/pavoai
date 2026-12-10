@@ -39,9 +39,8 @@ export interface VideoGeneratorDetailsProps {
 }
 
 const headingClass =
-  'text-[clamp(2rem,1.2rem+2.7vw,3.75rem)] leading-[1.05] font-semibold tracking-[-0.045em]';
-const labelClass =
-  'text-sm font-medium tracking-wide text-[var(--sv-iris-strong)]';
+  'sv-display text-[clamp(2.2rem,1.3rem+2.8vw,4rem)] leading-[1.04]';
+const labelClass = 'text-sm font-medium tracking-wide text-[var(--sv-iris)]';
 
 /** Product-specific content, using the same media and typography as the studio. */
 export function VideoGeneratorDetails({
@@ -55,7 +54,7 @@ export function VideoGeneratorDetails({
     <>
       <section
         aria-labelledby="video-overview-title"
-        className="bg-white px-6 py-20 text-zinc-950 sm:px-8 sm:py-28"
+        className="sv-paper px-6 py-20 sm:px-8 sm:py-28"
       >
         <div className="mx-auto max-w-[1240px]">
           <div className="grid gap-10 lg:grid-cols-2 lg:gap-20">
@@ -64,11 +63,11 @@ export function VideoGeneratorDetails({
               <h2 id="video-overview-title" className={`mt-4 ${headingClass}`}>
                 {overview.title}
               </h2>
-              <p className="mt-6 max-w-[55ch] text-base leading-relaxed text-zinc-600">
+              <p className="mt-6 max-w-[55ch] text-base leading-relaxed text-stone-600">
                 {overview.description}
               </p>
               <figure className="mt-8">
-                <div className="sv-frame relative aspect-video overflow-hidden rounded-2xl bg-zinc-950">
+                <div className="sv-frame relative aspect-video overflow-hidden rounded-2xl bg-stone-950">
                   <VideoPreview
                     video={overview.video}
                     alt={overview.caption}
@@ -76,24 +75,24 @@ export function VideoGeneratorDetails({
                     pauseLabel={pauseLabel}
                   />
                 </div>
-                <figcaption className="mt-3 text-sm leading-relaxed text-zinc-500">
+                <figcaption className="mt-3 text-sm leading-relaxed text-stone-500">
                   {overview.caption}
                 </figcaption>
               </figure>
             </div>
-            <div className="divide-y divide-zinc-200 border-y border-zinc-200 lg:self-end">
+            <div className="divide-y divide-stone-200 border-y border-stone-200 lg:self-end">
               {overview.features.map(({ icon: Icon, title, description }) => (
                 <article key={title} className="flex gap-5 py-7 sm:py-9">
                   <Icon
                     aria-hidden="true"
-                    className="mt-1 size-6 shrink-0 text-[var(--sv-iris-strong)]"
+                    className="mt-1 size-6 shrink-0 text-[var(--sv-iris)]"
                     strokeWidth={1.5}
                   />
                   <div>
                     <h3 className="text-xl font-semibold tracking-tight">
                       {title}
                     </h3>
-                    <p className="mt-3 text-base leading-relaxed text-zinc-600">
+                    <p className="mt-3 text-base leading-relaxed text-stone-600">
                       {description}
                     </p>
                   </div>
@@ -101,10 +100,10 @@ export function VideoGeneratorDetails({
               ))}
             </div>
           </div>
-          <dl className="mt-12 grid gap-6 border-t border-zinc-200 pt-8 sm:grid-cols-3 sm:gap-10">
+          <dl className="mt-12 grid gap-6 border-t border-stone-200 pt-8 sm:grid-cols-3 sm:gap-10">
             {overview.specs.map((spec) => (
               <div key={spec.label}>
-                <dt className="text-sm text-zinc-500">{spec.label}</dt>
+                <dt className="text-sm text-stone-500">{spec.label}</dt>
                 <dd className="mt-2 text-lg font-semibold tracking-tight">
                   {spec.value}
                 </dd>
@@ -164,7 +163,7 @@ export function VideoGeneratorDetails({
 
       <section
         aria-labelledby="video-workflow-title"
-        className="bg-zinc-100 px-6 py-20 text-zinc-950 sm:px-8 sm:py-28"
+        className="bg-stone-100 px-6 py-20 text-stone-950 sm:px-8 sm:py-28"
       >
         <div className="mx-auto max-w-[1240px]">
           <p className={labelClass}>{workflow.label}</p>
@@ -176,14 +175,14 @@ export function VideoGeneratorDetails({
           </h2>
           <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
             {workflow.steps.map((step, index) => (
-              <li key={step.title} className="border-t border-zinc-300 pt-6">
-                <span className="sv-meta text-sm text-[var(--sv-iris-strong)]">
+              <li key={step.title} className="border-t border-stone-300 pt-6">
+                <span className="sv-meta text-sm text-[var(--sv-iris)]">
                   {index + 1}
                 </span>
                 <h3 className="mt-3 text-xl font-semibold tracking-tight">
                   {step.title}
                 </h3>
-                <p className="mt-3 text-base leading-relaxed text-zinc-600">
+                <p className="mt-3 text-base leading-relaxed text-stone-600">
                   {step.description}
                 </p>
               </li>
@@ -222,7 +221,7 @@ export function VideoGeneratorCTA({
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="#generator"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--sv-iris-strong)] px-7 text-base font-semibold text-white transition-colors hover:bg-[var(--sv-iris-deep)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--sv-iris-strong)] px-7 text-base font-semibold text-[var(--sv-cta-fg)] transition-colors hover:bg-[var(--sv-iris-deep)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             {generateLabel}
           </Link>

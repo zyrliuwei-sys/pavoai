@@ -28,24 +28,24 @@ export function LandingHowItWorks({
   pauseLabel,
 }: LandingHowItWorksProps) {
   return (
-    <RevealSection className="bg-white py-20 sm:py-28 lg:py-32">
+    <RevealSection className="sv-paper border-t border-stone-300/60 py-24 sm:py-32 lg:py-36">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div className="sv-rv text-center">
-          <p className="text-[13px] text-zinc-500">{label}</p>
-          <h2 className="mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-none font-semibold tracking-[-0.04em] text-zinc-950">
+          <p className="sv-eyebrow text-[var(--sv-iris)]">{label}</p>
+          <h2 className="sv-display mt-5 text-[clamp(2.2rem,1.3rem+2.6vw,4rem)] leading-[1.04] text-[var(--sv-ink)]">
             {title}
           </h2>
           {subtitle ? (
-            <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-zinc-500">
+            <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-stone-500">
               {subtitle}
             </p>
           ) : null}
         </div>
 
-        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           {steps.map((step, index) => (
             <div key={step.title}>
-              <div className="relative aspect-video overflow-hidden rounded-[12px] bg-[#080b11] ring-1 ring-black/10">
+              <div className="relative aspect-video overflow-hidden rounded-[6px] bg-[var(--sv-night)]">
                 <VideoPreview
                   video={step.video}
                   alt={step.title}
@@ -53,15 +53,15 @@ export function LandingHowItWorks({
                   pauseLabel={pauseLabel}
                 />
               </div>
-              <div className="mt-4 flex items-baseline gap-2.5">
-                <span className="sv-meta text-[11px] font-medium text-[var(--sv-iris-strong)]">
-                  {String(index + 1).padStart(2, '0')}
+              <div className="mt-6 flex items-baseline gap-3 border-t border-stone-300/70 pt-4">
+                <span className="sv-display text-[20px] text-[var(--sv-iris)] italic">
+                  {index + 1}
                 </span>
-                <h3 className="text-[15px] font-semibold text-zinc-950">
+                <h3 className="text-[15px] font-medium text-[var(--sv-ink)]">
                   {step.title}
                 </h3>
               </div>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-zinc-500">
+              <p className="mt-2 pl-[22px] text-[13.5px] leading-[1.7] text-stone-600">
                 {step.description}
               </p>
             </div>

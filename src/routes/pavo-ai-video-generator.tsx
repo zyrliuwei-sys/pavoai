@@ -85,7 +85,7 @@ function VideoGeneratorPage() {
   const { jsonLd } = Route.useLoaderData();
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-zinc-950">
+    <div className="sv-paper flex min-h-screen flex-col">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd }}

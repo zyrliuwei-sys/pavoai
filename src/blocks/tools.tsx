@@ -1,6 +1,7 @@
 import { Clapperboard, Image as ImageIcon } from 'lucide-react';
 
 import { tDynamic } from '@/core/i18n/dynamic';
+import { landingVideos } from '@/config/landing-media';
 import { m } from '@/paraglide/messages.js';
 import { LandingTools } from '@/components/landing/tools';
 
@@ -25,6 +26,11 @@ function tool(
     href: i === 2 ? '/?mode=image#generator' : '/pavo-ai-video-generator',
     guideHref: '/blog/how-to-write-cinematic-video-prompts',
     available: i <= 2,
+    video: i === 1 ? landingVideos['user-couture'] : undefined,
+    image:
+      i === 2
+        ? '/imgs/generated/pavo-guides/prompt-anime-rooftop.webp'
+        : undefined,
   };
 }
 
@@ -37,6 +43,8 @@ export function Tools() {
       label={m['lp.tools.label']()}
       title={m['lp.tools.title']()}
       subtitle={m['lp.tools.sub']()}
+      playLabel={m['lp.hero.play']()}
+      pauseLabel={m['lp.hero.pause']()}
       tabs={[
         {
           id: 'generate',

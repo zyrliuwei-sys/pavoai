@@ -24,12 +24,12 @@ function FaqColumn({ items, offset }: { items: FaqItem[]; offset: number }) {
         <AccordionItem
           key={item.q}
           value={`f-${offset + i}`}
-          className="border-b border-zinc-200"
+          className="border-b border-stone-200"
         >
-          <AccordionTrigger className="py-4 text-left text-[15px] font-semibold text-zinc-950 hover:no-underline">
+          <AccordionTrigger className="py-4 text-left text-[15px] font-semibold text-stone-950 hover:no-underline">
             {item.q}
           </AccordionTrigger>
-          <AccordionContent className="pb-5 text-[13.5px] leading-relaxed text-zinc-500">
+          <AccordionContent className="pb-5 text-[13.5px] leading-relaxed text-stone-500">
             {item.a}
           </AccordionContent>
         </AccordionItem>
@@ -44,11 +44,11 @@ export function LandingFaq({ label, title, items }: LandingFaqProps) {
   const right = items.slice(midpoint);
 
   return (
-    <RevealSection id="faq" className="bg-white py-20 sm:py-28 lg:py-32">
+    <RevealSection id="faq" className="sv-paper py-20 sm:py-28 lg:py-32">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div className="sv-rv text-center">
-          <p className="text-[13px] text-zinc-500">{label}</p>
-          <h2 className="mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-none font-semibold tracking-[-0.04em] text-zinc-950">
+          <p className="text-[13px] text-stone-500">{label}</p>
+          <h2 className="sv-display mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-[1.02] text-[var(--sv-ink)]">
             {title}
           </h2>
         </div>

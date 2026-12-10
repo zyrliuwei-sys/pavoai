@@ -64,7 +64,7 @@ export function LandingNav({
       className={cn(
         'fixed inset-x-0 top-0 z-50 border-b transition-all duration-300',
         scrolled || !overlay
-          ? 'border-white/[0.08] bg-[#080b11]/80 backdrop-blur-md'
+          ? 'border-white/[0.08] bg-[var(--sv-night)]/80 backdrop-blur-md'
           : 'border-transparent',
         hidden && !open && '-translate-y-full'
       )}
@@ -81,7 +81,7 @@ export function LandingNav({
             alt=""
             width={28}
             height={28}
-            className="h-7 w-7 rounded-lg"
+            className="h-7 w-7 rounded-[7px]"
           />
           <span className="text-[15px] font-semibold text-white">
             {appName}
@@ -127,7 +127,7 @@ export function LandingNav({
           {ctaLabel && ctaHref ? (
             <Link
               href={ctaHref}
-              className="sv-press inline-flex h-10 items-center rounded-full bg-[var(--sv-iris-strong)] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[var(--sv-iris-deep)]"
+              className="sv-press inline-flex h-10 items-center rounded-full bg-[var(--sv-iris-strong)] px-4 text-[13.5px] font-semibold text-[var(--sv-cta-fg)] transition hover:bg-[var(--sv-iris-deep)]"
             >
               {ctaLabel}
             </Link>
@@ -160,7 +160,7 @@ export function LandingNav({
         )}
       >
         <div className="overflow-hidden">
-          <div className="border-b border-white/[0.08] bg-[#080b11] px-6 py-4">
+          <div className="border-b border-white/[0.08] bg-[var(--sv-night)] px-6 py-4">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
               {links.map((link) => (
                 <Link
@@ -200,7 +200,7 @@ export function LandingNav({
                 <Link
                   href={ctaHref}
                   onClick={() => setOpen(false)}
-                  className="sv-press inline-flex h-10 w-full items-center justify-center rounded-full bg-[var(--sv-iris-strong)] px-4 text-[13.5px] font-semibold text-white transition hover:bg-[var(--sv-iris-deep)]"
+                  className="sv-press inline-flex h-10 w-full items-center justify-center rounded-full bg-[var(--sv-iris-strong)] px-4 text-[13.5px] font-semibold text-[var(--sv-cta-fg)] transition hover:bg-[var(--sv-iris-deep)]"
                 >
                   {ctaLabel}
                 </Link>

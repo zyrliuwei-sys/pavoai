@@ -3,15 +3,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Font families — Pavo AI brand stack:
-   display: Anton (Latin) / Noto Sans SC (CJK) — cinema-poster headings
-   body:    Inter Tight / Noto Sans SC
-   mono:    IBM Plex Mono — timecodes & camera metadata only */
+/* Font families: Pavo AI brand stack ("screening room").
+   display: Cormorant Garamond (Latin) / Songti-class serif (CJK), used sparingly
+   body:    Inter Tight / PingFang
+   mono:    IBM Plex Mono, timecodes & camera metadata only */
 :root {
   --font-sans:
     'Inter Tight Variable', 'Inter Tight', 'Noto Sans SC', 'PingFang SC',
     'Microsoft YaHei', sans-serif;
-  --font-serif-display: 'Anton', 'Noto Sans SC', 'PingFang SC', sans-serif;
+  --font-serif-display:
+    'Cormorant Garamond', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC',
+    'STSong', serif;
   --font-mono-display: 'IBM Plex Mono', 'SF Mono', ui-monospace, monospace;
 }
 
@@ -69,74 +71,74 @@
      Iris: desaturated peacock teal, the single programmatic accent.
      Gold: warm feather-eye highlight, reserved for live markers only. */
   :root {
-    --background: oklch(0.982 0.003 240);
-    --foreground: oklch(0.21 0.012 255);
-    --card: oklch(0.995 0.001 240);
-    --card-foreground: oklch(0.21 0.012 255);
-    --popover: oklch(0.995 0.001 240);
-    --popover-foreground: oklch(0.21 0.012 255);
-    --primary: oklch(0.52 0.085 200);
-    --primary-foreground: oklch(0.985 0.002 200);
-    --secondary: oklch(0.945 0.005 230);
-    --secondary-foreground: oklch(0.21 0.012 255);
-    --muted: oklch(0.945 0.005 230);
-    --muted-foreground: oklch(0.47 0.015 240);
-    --accent: oklch(0.94 0.03 200);
-    --accent-foreground: oklch(0.3 0.06 200);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.9 0.006 235);
-    --input: oklch(0.9 0.006 235);
-    --ring: oklch(0.6 0.09 200);
-    --chart-1: oklch(0.52 0.085 200);
-    --chart-2: oklch(0.72 0.1 195);
-    --chart-3: oklch(0.8 0.12 85);
-    --chart-4: oklch(0.398 0.07 227.392);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.75rem;
-    --sidebar: oklch(0.965 0.004 235);
-    --sidebar-foreground: oklch(0.21 0.012 255);
-    --sidebar-primary: oklch(0.52 0.085 200);
-    --sidebar-primary-foreground: oklch(0.985 0.002 200);
-    --sidebar-accent: oklch(0.945 0.005 230);
-    --sidebar-accent-foreground: oklch(0.21 0.012 255);
-    --sidebar-border: oklch(0.9 0.006 235);
-    --sidebar-ring: oklch(0.6 0.09 200);
+    --background: oklch(0.967 0.008 85);
+    --foreground: oklch(0.2 0.008 70);
+    --card: oklch(0.985 0.005 85);
+    --card-foreground: oklch(0.2 0.008 70);
+    --popover: oklch(0.985 0.005 85);
+    --popover-foreground: oklch(0.2 0.008 70);
+    --primary: oklch(0.22 0.008 70);
+    --primary-foreground: oklch(0.96 0.01 85);
+    --secondary: oklch(0.93 0.01 85);
+    --secondary-foreground: oklch(0.2 0.008 70);
+    --muted: oklch(0.93 0.01 85);
+    --muted-foreground: oklch(0.48 0.012 70);
+    --accent: oklch(0.92 0.025 80);
+    --accent-foreground: oklch(0.32 0.04 70);
+    --destructive: oklch(0.55 0.19 28);
+    --destructive-foreground: oklch(0.55 0.19 28);
+    --border: oklch(0.88 0.01 80);
+    --input: oklch(0.88 0.01 80);
+    --ring: oklch(0.62 0.07 80);
+    --chart-1: oklch(0.62 0.07 80);
+    --chart-2: oklch(0.45 0.02 70);
+    --chart-3: oklch(0.78 0.06 85);
+    --chart-4: oklch(0.35 0.01 70);
+    --chart-5: oklch(0.55 0.08 50);
+    --radius: 0.5rem;
+    --sidebar: oklch(0.95 0.009 85);
+    --sidebar-foreground: oklch(0.2 0.008 70);
+    --sidebar-primary: oklch(0.22 0.008 70);
+    --sidebar-primary-foreground: oklch(0.96 0.01 85);
+    --sidebar-accent: oklch(0.92 0.012 85);
+    --sidebar-accent-foreground: oklch(0.2 0.008 70);
+    --sidebar-border: oklch(0.88 0.01 80);
+    --sidebar-ring: oklch(0.62 0.07 80);
   }
 
   .dark {
-    --background: oklch(0.155 0.012 258);
-    --foreground: oklch(0.96 0.004 220);
-    --card: oklch(0.155 0.012 258);
-    --card-foreground: oklch(0.96 0.004 220);
-    --popover: oklch(0.155 0.012 258);
-    --popover-foreground: oklch(0.96 0.004 220);
-    --primary: oklch(0.72 0.1 195);
-    --primary-foreground: oklch(0.13 0.015 258);
-    --secondary: oklch(0.22 0.012 255);
-    --secondary-foreground: oklch(0.96 0.004 220);
-    --muted: oklch(0.22 0.012 255);
-    --muted-foreground: oklch(0.68 0.01 240);
-    --accent: oklch(0.22 0.012 255);
-    --accent-foreground: oklch(0.96 0.004 220);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.26 0.014 255);
-    --input: oklch(0.26 0.014 255);
-    --ring: oklch(0.72 0.1 195);
-    --chart-1: oklch(0.72 0.1 195);
-    --chart-2: oklch(0.52 0.085 200);
-    --chart-3: oklch(0.8 0.12 85);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.185 0.012 258);
-    --sidebar-foreground: oklch(0.96 0.004 220);
-    --sidebar-primary: oklch(0.72 0.1 195);
-    --sidebar-primary-foreground: oklch(0.13 0.015 258);
-    --sidebar-accent: oklch(0.22 0.012 255);
-    --sidebar-accent-foreground: oklch(0.96 0.004 220);
-    --sidebar-border: oklch(0.26 0.014 255);
-    --sidebar-ring: oklch(0.72 0.1 195);
+    --background: oklch(0.17 0.004 70);
+    --foreground: oklch(0.93 0.012 85);
+    --card: oklch(0.2 0.004 70);
+    --card-foreground: oklch(0.93 0.012 85);
+    --popover: oklch(0.2 0.004 70);
+    --popover-foreground: oklch(0.93 0.012 85);
+    --primary: oklch(0.79 0.06 82);
+    --primary-foreground: oklch(0.18 0.006 70);
+    --secondary: oklch(0.235 0.005 70);
+    --secondary-foreground: oklch(0.93 0.012 85);
+    --muted: oklch(0.235 0.005 70);
+    --muted-foreground: oklch(0.7 0.012 80);
+    --accent: oklch(0.25 0.008 75);
+    --accent-foreground: oklch(0.93 0.012 85);
+    --destructive: oklch(0.62 0.19 28);
+    --destructive-foreground: oklch(0.62 0.19 28);
+    --border: oklch(0.28 0.006 70);
+    --input: oklch(0.28 0.006 70);
+    --ring: oklch(0.79 0.06 82);
+    --chart-1: oklch(0.79 0.06 82);
+    --chart-2: oklch(0.6 0.02 75);
+    --chart-3: oklch(0.86 0.04 85);
+    --chart-4: oklch(0.45 0.01 70);
+    --chart-5: oklch(0.65 0.08 50);
+    --sidebar: oklch(0.19 0.004 70);
+    --sidebar-foreground: oklch(0.93 0.012 85);
+    --sidebar-primary: oklch(0.79 0.06 82);
+    --sidebar-primary-foreground: oklch(0.18 0.006 70);
+    --sidebar-accent: oklch(0.25 0.006 70);
+    --sidebar-accent-foreground: oklch(0.93 0.012 85);
+    --sidebar-border: oklch(0.28 0.006 70);
+    --sidebar-ring: oklch(0.79 0.06 82);
   }
 }
 
@@ -435,18 +437,23 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Pavo AI landing design system — extracted from kenerateai.com
- * Night sections (#05060a) alternate with white sections; blue-500 accent.
+ * Pavo AI landing design system: "screening room".
+ * Warm charcoal night sections alternate with ivory paper sections.
+ * One accent: champagne brass, used for hairlines, emphasis and the CTA.
  * ------------------------------------------------------------------------- */
 :root {
-  --sv-night: #080b11;
-  --sv-night-foreground: #f2f5f9;
-  --sv-night-muted: rgba(242, 245, 249, 0.64);
-  --sv-iris: #2ba398; /* peacock teal — accent on light, text-safe on night */
-  --sv-iris-strong: #1f7d75; /* button fill (white text ≥ 4.5:1) */
-  --sv-iris-deep: #175e59;
-  --sv-iris-bright: #5cc9bd; /* accent on night surfaces */
-  --sv-gold: #d4a94e; /* feather-eye highlight, live markers only */
+  --sv-night: #141312;
+  --sv-night-raised: #1b1a18;
+  --sv-night-foreground: #efeae1;
+  --sv-night-muted: rgba(239, 234, 225, 0.62);
+  --sv-paper: #f5f1ea;
+  --sv-ink: #1c1a17;
+  --sv-iris: #8c6f42; /* brass: accent on paper, text-safe */
+  --sv-iris-strong: #d6c29a; /* CTA fill (dark text) */
+  --sv-iris-deep: #c4ad80; /* CTA hover */
+  --sv-iris-bright: #d6c29a; /* champagne accent on night */
+  --sv-cta-fg: #1a1814;
+  --sv-gold: #d6c29a;
 }
 
 @layer utilities {
@@ -455,12 +462,25 @@
     color: var(--sv-night-foreground);
   }
 
-  /* Cinema-poster display face: Anton (Latin) / Noto Sans SC (CJK). */
+  /* Display face: Cormorant Garamond (Latin) / Song serif (CJK). */
   .sv-display {
     font-family: var(--font-serif-display);
-    font-weight: 400;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    font-feature-settings:
+      'kern' 1,
+      'liga' 1;
+  }
+  .sv-paper {
+    background-color: var(--sv-paper);
+    color: var(--sv-ink);
+  }
+  /* Small uppercase label used above section headings. */
+  .sv-eyebrow {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
-    letter-spacing: 0.01em;
   }
 
   /* Camera-report metadata: timecodes, resolutions, model tags. */
@@ -480,10 +500,10 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    box-shadow: inset 0 0 0 1px rgba(92, 201, 189, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(214, 194, 154, 0.14);
     background: linear-gradient(
       180deg,
-      rgba(92, 201, 189, 0.1),
+      rgba(214, 194, 154, 0.06),
       transparent 18%
     );
   }
@@ -495,7 +515,7 @@
     inset: 0;
     pointer-events: none;
     z-index: 0;
-    opacity: 0.05;
+    opacity: 0.035;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
   }
 
@@ -665,7 +685,7 @@
     background: linear-gradient(
       115deg,
       transparent 42%,
-      rgba(92, 201, 189, 0.16) 50%,
+      rgba(214, 194, 154, 0.14) 50%,
       transparent 58%
     );
     animation: sv-scan 2.4s var(--sv-ease) infinite;
@@ -676,7 +696,7 @@
     inset: 0;
     background: radial-gradient(
       60% 50% at 50% 50%,
-      rgba(92, 201, 189, 0.1),
+      rgba(214, 194, 154, 0.06),
       transparent 70%
     );
     animation: sv-scan-glow 2.8s ease-in-out infinite;
@@ -711,14 +731,14 @@
 /* Brand chrome: selection, focus ring, scrollbar. */
 ::selection {
   background: var(--sv-iris-strong);
-  color: #ffffff;
+  color: var(--sv-cta-fg);
 }
 :focus-visible {
   outline: 2px solid var(--sv-iris);
   outline-offset: 2px;
 }
 html {
-  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
+  scrollbar-color: rgba(140, 125, 100, 0.4) transparent;
   scroll-behavior: smooth;
 }
 ::-webkit-scrollbar {
@@ -735,7 +755,7 @@ html {
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(43, 163, 152, 0.55);
+  background: rgba(214, 194, 154, 0.45);
   background-clip: content-box;
 }
 

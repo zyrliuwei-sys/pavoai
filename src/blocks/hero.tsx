@@ -21,6 +21,17 @@ import {
 import { LandingHero } from '@/components/landing/hero';
 import { PaywallDialog } from '@/components/landing/paywall-dialog';
 
+const CJK_SPLIT =
+  /[\u3000-\u9fff\uff00-\uffef]|[^\u3000-\u9fff\uff00-\uffef]+/g;
+
+/** Whole-word match for Latin, per-character match for CJK. */
+function isEmphasized(text: string, phrase: string): boolean {
+  const word = text.replace(/[：:,，.。]$/, '');
+  if (!phrase || !word) return false;
+  if (/^[\u3000-\u9fff\uff00-\uffef]$/.test(word)) return phrase.includes(word);
+  return text.includes(phrase) || phrase.split(' ').includes(word);
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const MODELS = Object.values(EVO_MODELS).map((model) => model.label);
@@ -200,13 +211,19 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     ? m['video_generator.hero.emphasized']()
     : m['lp.hero.emphasized']();
 
+  // CJK has no spaces, so split it per character to let the headline wrap
+  // naturally; Latin words keep their own reveal unit.
   const words = headline
     .split(' ')
     .filter(Boolean)
-    .map((text) => ({
-      text,
-      emphasized: !!emphasized && text.includes(emphasized),
-    }));
+    .flatMap((token) => {
+      const parts = token.match(CJK_SPLIT) ?? [token];
+      return parts.map((text, index) => ({
+        text,
+        emphasized: isEmphasized(text, emphasized),
+        joined: index < parts.length - 1,
+      }));
+    });
 
   return (
     <>

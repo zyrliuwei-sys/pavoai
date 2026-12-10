@@ -28,7 +28,7 @@ function HomePage() {
   const { jsonLd } = Route.useLoaderData();
 
   return (
-    <div className="flex min-h-screen flex-col bg-white text-zinc-950">
+    <div className="sv-paper flex min-h-screen flex-col">
       {/* Rich results: WebSite + Organization + SoftwareApplication + FAQPage,
           built in the loader so the strings match the active locale. */}
       <script

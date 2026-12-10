@@ -62,7 +62,7 @@ export function PaywallDialog({
 }: PaywallDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/10 bg-[#0d1319] sm:max-w-md">
+      <DialogContent className="border-white/10 bg-[#1b1a18] sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-white">
             <Sparkles
@@ -118,7 +118,7 @@ export function PaywallDialog({
                     <p className="flex items-center gap-2 text-[14px] font-semibold text-white">
                       {plan.name}
                       {plan.featured && (
-                        <span className="rounded-full bg-[var(--sv-iris-strong)] px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-white uppercase">
+                        <span className="rounded-full bg-[var(--sv-iris-strong)] px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-[var(--sv-cta-fg)] uppercase">
                           ★
                         </span>
                       )}

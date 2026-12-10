@@ -19,8 +19,8 @@ export interface LandingWhatsNewProps {
 
 const badgeTones: Record<WhatsNewCard['tone'], string> = {
   live: 'bg-[#f7efe0] text-[#8a6a24]',
-  new: 'bg-[#e9f4f2] text-[var(--sv-iris-strong)]',
-  studio: 'bg-zinc-100 text-zinc-600',
+  new: 'bg-[#ebe3d3] text-[var(--sv-iris)]',
+  studio: 'bg-stone-100 text-stone-600',
 };
 
 export function LandingWhatsNew({
@@ -30,19 +30,19 @@ export function LandingWhatsNew({
   cards,
 }: LandingWhatsNewProps) {
   return (
-    <RevealSection id="whats-new" className="bg-white py-20 sm:py-28 lg:py-32">
+    <RevealSection id="whats-new" className="sv-paper py-20 sm:py-28 lg:py-32">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <header className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-[13px] text-zinc-500">{label}</p>
-            <h2 className="mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-none font-semibold tracking-[-0.04em] text-zinc-950">
+            <p className="text-[13px] text-stone-500">{label}</p>
+            <h2 className="sv-display mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-[1.02] text-[var(--sv-ink)]">
               {title}
             </h2>
           </div>
           {link ? (
             <Link
               href={link.href}
-              className="text-sm font-medium text-[var(--sv-iris-strong)] hover:underline"
+              className="text-sm font-medium text-[var(--sv-iris)] hover:underline"
             >
               {link.label}
             </Link>
@@ -53,7 +53,7 @@ export function LandingWhatsNew({
           {cards.map((card, index) => (
             <article
               key={`${card.title}-${index}`}
-              className="sv-enter sv-hover-lift group flex flex-col gap-3 rounded-[16px] border border-zinc-200 bg-white p-5"
+              className="sv-enter sv-hover-lift group flex flex-col gap-3 rounded-[16px] border border-stone-200 bg-white p-5"
               style={{ ['--i' as any]: index }}
             >
               <span
@@ -64,10 +64,10 @@ export function LandingWhatsNew({
               >
                 {card.badge}
               </span>
-              <h3 className="text-[15px] font-semibold text-zinc-950">
+              <h3 className="text-[15px] font-semibold text-stone-950">
                 {card.title}
               </h3>
-              <p className="text-[13px] leading-relaxed text-zinc-500">
+              <p className="text-[13px] leading-relaxed text-stone-500">
                 {card.description}
               </p>
               {card.image ? (

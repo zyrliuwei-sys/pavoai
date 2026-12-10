@@ -253,7 +253,7 @@ function ChipGroup({
             className={cn(
               'sv-meta rounded-full px-2 py-1 text-[11px] text-white/60 transition-colors hover:text-white max-sm:min-h-11 max-sm:flex-1 max-sm:rounded-md max-sm:text-xs max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]',
               active &&
-                'bg-[var(--sv-iris-strong)] text-white max-sm:bg-white/10 max-sm:text-[var(--sv-iris-bright)]'
+                'bg-[var(--sv-iris-strong)] text-[var(--sv-cta-fg)] max-sm:bg-white/10 max-sm:text-[var(--sv-iris-bright)]'
             )}
           >
             {option.label}
@@ -904,7 +904,7 @@ export function LandingGenerator({
           e.preventDefault();
           if (phase !== 'rendering') submit();
         }}
-        className="mt-8 w-full max-w-[1040px] rounded-[22px] bg-white/[0.055] p-3 ring-1 ring-white/10 backdrop-blur-md max-sm:rounded-2xl sm:p-4"
+        className="mt-10 w-full max-w-[1040px] rounded-[14px] bg-[var(--sv-night-raised)] p-3 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.7)] ring-1 ring-[var(--sv-iris-bright)]/15 max-sm:rounded-xl sm:p-5"
       >
         <fieldset
           disabled={starting || phase === 'rendering'}
@@ -923,7 +923,7 @@ export function LandingGenerator({
                   className={cn(
                     'h-8 rounded-full px-4 text-[13px] font-medium text-white/65 transition-colors hover:text-white max-sm:h-11 max-sm:flex-1 max-sm:rounded-lg max-sm:font-semibold max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]',
                     active &&
-                      'bg-[var(--sv-iris-strong)] text-white max-sm:bg-white/10 max-sm:text-[var(--sv-iris-bright)]'
+                      'bg-[var(--sv-iris-strong)] text-[var(--sv-cta-fg)] max-sm:bg-white/10 max-sm:text-[var(--sv-iris-bright)]'
                   )}
                 >
                   {tab.label}
@@ -947,7 +947,7 @@ export function LandingGenerator({
             }
             aria-label={activeTab?.placeholder}
             disabled={starting || phase === 'rendering'}
-            className="sv-meta mt-3 min-h-[92px] w-full resize-none rounded-xl bg-transparent px-2 py-1.5 text-[15.5px] leading-relaxed text-white placeholder:text-white/40 focus:outline-none disabled:opacity-60 max-sm:block max-sm:font-sans max-sm:text-base max-sm:leading-6 max-sm:tracking-normal max-sm:placeholder:text-white/50 max-sm:focus-visible:ring-1 max-sm:focus-visible:ring-[var(--sv-iris)]"
+            className="mt-3 min-h-[92px] w-full resize-none rounded-xl bg-transparent px-2 py-1.5 text-[16.5px] leading-relaxed text-white placeholder:text-white/35 focus:outline-none disabled:opacity-60 max-sm:block max-sm:font-sans max-sm:text-base max-sm:leading-6 max-sm:tracking-normal max-sm:placeholder:text-white/50 max-sm:focus-visible:ring-1 max-sm:focus-visible:ring-[var(--sv-iris)]"
           />
 
           {/* Toolbar: settings + Generate */}
@@ -981,7 +981,7 @@ export function LandingGenerator({
               {modelsOpen && (
                 <div
                   role="listbox"
-                  className="absolute bottom-11 left-0 z-20 max-h-64 min-w-[190px] overflow-auto rounded-2xl bg-[#101720] p-1.5 shadow-2xl ring-1 shadow-black/50 ring-white/15 max-sm:bottom-full max-sm:mb-2"
+                  className="absolute bottom-11 left-0 z-20 max-h-64 min-w-[190px] overflow-auto rounded-xl bg-[#1d1b18] p-1.5 shadow-2xl ring-1 shadow-black/50 ring-white/15 max-sm:bottom-full max-sm:mb-2"
                 >
                   {activeTab?.models.map((model) => {
                     const active = model.id === activeModel?.id;
@@ -1097,7 +1097,7 @@ export function LandingGenerator({
                       <option
                         key={seconds}
                         value={seconds}
-                        className="bg-[#101720]"
+                        className="bg-[#1d1b18]"
                       >
                         {seconds}s
                       </option>
@@ -1125,7 +1125,7 @@ export function LandingGenerator({
                 className={cn(
                   'sv-meta inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[12px] ring-1 transition-colors max-sm:h-11 max-sm:justify-center max-sm:rounded-lg max-sm:font-sans max-sm:tracking-normal max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]',
                   fastOn
-                    ? 'bg-[var(--sv-iris-strong)]/25 text-white ring-[var(--sv-iris)]/50'
+                    ? 'bg-[var(--sv-iris-strong)]/15 text-white ring-[var(--sv-iris-bright)]/50'
                     : 'text-white/60 ring-white/10 hover:text-white'
                 )}
               >
@@ -1148,7 +1148,7 @@ export function LandingGenerator({
             <button
               type="submit"
               disabled={starting || phase === 'rendering'}
-              className="sv-press inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-6 text-[14.5px] font-semibold text-white shadow-[var(--sv-iris-deep)]/30 shadow-lg hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:col-span-2 max-sm:h-12 max-sm:rounded-xl max-sm:bg-[var(--sv-iris-bright)] max-sm:px-4 max-sm:text-[var(--sv-night)] max-sm:shadow-none max-sm:hover:bg-[var(--sv-iris-bright)] max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)] max-sm:disabled:opacity-70 lg:w-auto"
+              className="sv-press inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-6 text-[14.5px] font-semibold text-[var(--sv-cta-fg)] shadow-[var(--sv-iris-deep)]/30 shadow-lg hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:col-span-2 max-sm:h-12 max-sm:rounded-xl max-sm:bg-[var(--sv-iris-bright)] max-sm:px-4 max-sm:text-[var(--sv-night)] max-sm:shadow-none max-sm:hover:bg-[var(--sv-iris-bright)] max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)] max-sm:disabled:opacity-70 lg:w-auto"
             >
               {starting || phase === 'rendering' ? (
                 <>
@@ -1215,7 +1215,7 @@ export function LandingGenerator({
                   type="button"
                   onClick={upgradeImage}
                   disabled={upgrading || !queue.canUpgrade}
-                  className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-5 text-sm font-semibold text-white hover:bg-[var(--sv-iris-deep)] disabled:opacity-60"
+                  className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-5 text-sm font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)] disabled:opacity-60"
                 >
                   {upgrading && (
                     <Loader2 aria-hidden size={16} className="animate-spin" />
@@ -1243,7 +1243,7 @@ export function LandingGenerator({
         >
           <div
             className={cn(
-              'relative mx-auto w-full overflow-hidden rounded-[18px] bg-[#0a0f14] ring-1 ring-white/10',
+              'relative mx-auto w-full overflow-hidden rounded-[18px] bg-[#0f0e0d] ring-1 ring-white/10',
               resultAspect,
               resultWrap
             )}
@@ -1283,7 +1283,7 @@ export function LandingGenerator({
                 </div>
               </>
             ) : result.tabId === 'video' ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_35%,rgba(105,88,255,0.28),transparent_55%),#0a0f14] px-8 text-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[radial-gradient(circle_at_50%_35%,rgba(214,194,154,0.12),transparent_55%),#0f0e0d] px-8 text-center">
                 <div className="flex size-14 items-center justify-center rounded-full bg-white/10 text-white/80 ring-1 ring-white/15">
                   <Film size={24} aria-hidden />
                 </div>
@@ -1319,7 +1319,7 @@ export function LandingGenerator({
                     else el.pause();
                   }}
                   aria-label={audioPlaying ? pauseLabel : playLabel}
-                  className="sv-press inline-flex h-14 w-14 items-center justify-center rounded-full bg-[var(--sv-iris-strong)] text-white hover:bg-[var(--sv-iris-deep)]"
+                  className="sv-press inline-flex h-14 w-14 items-center justify-center rounded-full bg-[var(--sv-iris-strong)] text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)]"
                 >
                   {audioPlaying ? (
                     <Pause size={20} fill="currentColor" aria-hidden />
@@ -1401,7 +1401,7 @@ export function LandingGenerator({
                   <button
                     type="button"
                     onClick={() => setWatermarkOpen(true)}
-                    className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--sv-iris-strong)] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[var(--sv-iris-deep)]"
+                    className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--sv-iris-strong)] px-4 py-2 text-[12.5px] font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)]"
                   >
                     {delivery.previewDownloadLabel}
                     <ArrowRight size={13} aria-hidden />
@@ -1410,7 +1410,7 @@ export function LandingGenerator({
                   <a
                     href={result.downloadUrl}
                     download
-                    className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--sv-iris-strong)] px-4 py-2 text-[12.5px] font-semibold text-white hover:bg-[var(--sv-iris-deep)]"
+                    className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--sv-iris-strong)] px-4 py-2 text-[12.5px] font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)]"
                   >
                     {delivery.downloadLabel}
                     <ArrowRight size={13} aria-hidden />

@@ -27,7 +27,7 @@ function StatValue({ value, start }: { value: string; start: boolean }) {
   const parsed = parseValue(value);
   const n = useCountUp(parsed?.n ?? 0, start && !!parsed);
   return (
-    <div className="sv-display text-[clamp(2.5rem,1.5rem+2vw,4.16rem)] leading-none text-[#f4f6fb]">
+    <div className="sv-display text-[clamp(2.5rem,1.5rem+2vw,4.16rem)] leading-none text-[var(--sv-night-foreground)]">
       {parsed ? (
         <>
           {n}
