@@ -30,7 +30,7 @@ export function LandingWhatsNew({
   cards,
 }: LandingWhatsNewProps) {
   return (
-    <RevealSection id="whats-new" className="sv-paper py-20 sm:py-28 lg:py-32">
+    <RevealSection id="whats-new" className="sv-paper sv-section">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <header className="flex items-end justify-between gap-4">
           <div>

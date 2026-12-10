@@ -51,7 +51,7 @@ export function LandingTools({
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
 
   return (
-    <RevealSection id="tools" className="sv-paper py-24 sm:py-32 lg:py-36">
+    <RevealSection id="tools" className="sv-paper sv-section sv-section-cont">
       <div className="mx-auto grid w-full max-w-[1240px] gap-14 px-6 sm:px-8 lg:grid-cols-12 lg:gap-10">
         <div className="sv-rv lg:col-span-4 lg:pt-2">
           <p className="sv-eyebrow text-[var(--sv-iris)]">{label}</p>

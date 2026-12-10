@@ -28,7 +28,7 @@ export function LandingHowItWorks({
   pauseLabel,
 }: LandingHowItWorksProps) {
   return (
-    <RevealSection className="sv-paper border-t border-stone-300/60 py-24 sm:py-32 lg:py-36">
+    <RevealSection className="sv-paper sv-section sv-section-cont">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div className="sv-rv text-center">
           <p className="sv-eyebrow text-[var(--sv-iris)]">{label}</p>
@@ -42,7 +42,7 @@ export function LandingHowItWorks({
           ) : null}
         </div>
 
-        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-16 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
           {steps.map((step, index) => (
             <div key={step.title}>
               <div className="relative aspect-video overflow-hidden rounded-[6px] bg-[var(--sv-night)]">

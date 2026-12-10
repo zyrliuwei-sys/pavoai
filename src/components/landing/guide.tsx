@@ -30,7 +30,7 @@ export function LandingGuide({
   links,
 }: LandingGuideProps) {
   return (
-    <RevealSection className="sv-paper py-20 sm:py-28 lg:py-32">
+    <RevealSection className="sv-paper sv-section">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <p className="sv-meta text-[11px] font-medium tracking-[0.14em] text-[var(--sv-iris)] uppercase">
           {label}

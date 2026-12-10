@@ -44,7 +44,7 @@ export function LandingFaq({ label, title, items }: LandingFaqProps) {
   const right = items.slice(midpoint);
 
   return (
-    <RevealSection id="faq" className="sv-paper py-20 sm:py-28 lg:py-32">
+    <RevealSection id="faq" className="sv-paper sv-section">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div className="sv-rv text-center">
           <p className="text-[13px] text-stone-500">{label}</p>

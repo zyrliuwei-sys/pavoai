@@ -54,7 +54,7 @@ export function VideoGeneratorDetails({
     <>
       <section
         aria-labelledby="video-overview-title"
-        className="sv-paper px-6 py-20 sm:px-8 sm:py-28"
+        className="sv-paper sv-section px-6 sm:px-8"
       >
         <div className="mx-auto max-w-[1240px]">
           <div className="grid gap-10 lg:grid-cols-2 lg:gap-20">
@@ -115,7 +115,7 @@ export function VideoGeneratorDetails({
 
       <section
         aria-labelledby="video-examples-title"
-        className="sv-night px-6 py-20 sm:px-8 sm:py-28"
+        className="sv-night sv-section px-6 sm:px-8"
       >
         <div className="mx-auto max-w-[1240px]">
           <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-20">
@@ -163,7 +163,7 @@ export function VideoGeneratorDetails({
 
       <section
         aria-labelledby="video-workflow-title"
-        className="bg-stone-100 px-6 py-20 text-stone-950 sm:px-8 sm:py-28"
+        className="sv-paper sv-section px-6 sm:px-8"
       >
         <div className="mx-auto max-w-[1240px]">
           <p className={labelClass}>{workflow.label}</p>
@@ -212,7 +212,7 @@ export function VideoGeneratorCTA({
   worksLabel,
 }: VideoGeneratorCTAProps) {
   return (
-    <section className="sv-night border-b border-white/10 px-6 py-20 text-center sm:px-8 sm:py-24">
+    <section className="sv-night sv-section border-b border-white/10 px-6 text-center sm:px-8">
       <div className="mx-auto max-w-[800px]">
         <h2 className={headingClass}>{title}</h2>
         <p className="mx-auto mt-5 max-w-[52ch] text-base leading-relaxed text-white/65">

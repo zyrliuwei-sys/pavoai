@@ -43,7 +43,7 @@ export function LandingGallery({
   return (
     <RevealSection
       id="gallery"
-      className="sv-night sv-grain relative overflow-hidden py-20 sm:py-28 lg:py-32"
+      className="sv-night sv-grain sv-section relative overflow-hidden"
     >
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <p className="text-[13px] text-white/60">{label}</p>

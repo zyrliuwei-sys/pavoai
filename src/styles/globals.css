@@ -471,6 +471,25 @@
       'kern' 1,
       'liga' 1;
   }
+  /* Section rhythm: one vertical spacing scale for every landing section.
+     .sv-section-cont continues the previous section on the same background,
+     so the gap is not doubled. */
+  .sv-section {
+    padding-block: 4rem;
+  }
+  @media (width >= 40rem) {
+    .sv-section {
+      padding-block: 5rem;
+    }
+  }
+  @media (width >= 64rem) {
+    .sv-section {
+      padding-block: 6rem;
+    }
+  }
+  .sv-section.sv-section-cont {
+    padding-top: 0;
+  }
   .sv-paper {
     background-color: var(--sv-paper);
     color: var(--sv-ink);

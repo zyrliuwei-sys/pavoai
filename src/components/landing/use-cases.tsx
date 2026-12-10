@@ -41,7 +41,7 @@ export function LandingUseCases({
   const cardBase = titleWords.length + 1;
 
   return (
-    <RevealSection id="use-cases" className="sv-night py-20 sm:py-28 lg:py-32">
+    <RevealSection id="use-cases" className="sv-night sv-section">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div>
           <p className="text-[13px] text-white/60">{label}</p>

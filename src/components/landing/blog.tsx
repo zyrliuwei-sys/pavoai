@@ -37,7 +37,7 @@ export function LandingBlog({
   pauseLabel,
 }: LandingBlogProps) {
   return (
-    <RevealSection className="sv-night relative py-20 sm:py-28 lg:py-32">
+    <RevealSection className="sv-night sv-section relative">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div className="flex items-end justify-between gap-6">
           <div>

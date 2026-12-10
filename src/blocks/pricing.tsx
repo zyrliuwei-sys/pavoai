@@ -345,10 +345,7 @@ export function Pricing({
   }, [groups, handleCheckout]);
 
   return (
-    <section
-      id="pricing"
-      className="border-border border-t px-4 py-24 sm:py-32"
-    >
+    <section id="pricing" className="border-border sv-section border-t px-4">
       <div className="mx-auto max-w-5xl">
         <div className="mb-20 text-center">
           <Heading className="font-serif text-4xl font-normal tracking-tight sm:text-5xl">

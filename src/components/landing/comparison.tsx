@@ -42,7 +42,7 @@ export function LandingComparison({
   newWay,
 }: LandingComparisonProps) {
   return (
-    <RevealSection className="sv-paper py-24 sm:py-32 lg:py-36">
+    <RevealSection className="sv-paper sv-section">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div className="sv-rv grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
           <div className="lg:col-span-7">
@@ -56,7 +56,7 @@ export function LandingComparison({
           </p>
         </div>
 
-        <div className="sv-rv mt-14 grid overflow-hidden rounded-[8px] ring-1 ring-stone-300/70 lg:grid-cols-2">
+        <div className="sv-rv mt-12 grid overflow-hidden rounded-[8px] ring-1 ring-stone-300/70 lg:grid-cols-2">
           {/* Planning */}
           <div className="p-8 sm:p-12">
             <p className="sv-eyebrow text-stone-500">{oldWay.kicker}</p>
