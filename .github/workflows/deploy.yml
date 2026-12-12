@@ -33,6 +33,7 @@ jobs:
       DATABASE_PROVIDER: d1
       VITE_APP_URL: https://pavoai.net
       VITE_APP_NAME: PavoAI
+      PLAUSIBLE_SCRIPT_HOSTS: stats.cadcraft.org
       VITE_APP_DESCRIPTION: Free AI video generator and AI short-film studio — text to video, image to video and AI editing with 20+ top models like Veo, Kling and Sora.
       # ci-wrangler.mjs inputs
       ACCOUNT_ID: d7c3d8fa2229ed65b03fd28fc8659989
@@ -67,6 +68,9 @@ jobs:
       - name: Materialize wrangler.jsonc from the committed template
         run: node scripts/ci-wrangler.mjs
 
+      - name: Test analytics deployment configuration
+        run: node --test tests/plausible-deployment.test.mjs
+
       - name: Apply D1 migrations
         run: npx wrangler d1 migrations apply pavoai --remote
 
@@ -78,3 +82,4 @@ jobs:
           sleep 10
           curl -sS --fail -o /dev/null -w "homepage HTTP=%{http_code}\n" https://pavoai.net/
           curl -sS --fail -o /dev/null -w "config   HTTP=%{http_code}\n" https://pavoai.net/api/config/public
+          node scripts/check-plausible.mjs https://pavoai.net stats.cadcraft.org

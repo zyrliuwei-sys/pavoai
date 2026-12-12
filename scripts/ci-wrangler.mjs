@@ -38,6 +38,9 @@ config.vars = {
   DATABASE_PROVIDER: 'd1',
   VITE_APP_URL: process.env.VITE_APP_URL,
   VITE_APP_NAME: process.env.VITE_APP_NAME,
+  ...(process.env.PLAUSIBLE_SCRIPT_HOSTS
+    ? { PLAUSIBLE_SCRIPT_HOSTS: process.env.PLAUSIBLE_SCRIPT_HOSTS }
+    : {}),
   ...(process.env.VITE_APP_DESCRIPTION
     ? { VITE_APP_DESCRIPTION: process.env.VITE_APP_DESCRIPTION }
     : {}),
