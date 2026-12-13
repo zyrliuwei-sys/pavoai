@@ -38,6 +38,8 @@ export interface PaywallDialogProps {
   emailPlaceholder: string;
   email: string;
   onEmailChange: (value: string) => void;
+  /** A free way forward for visitors who are not ready to pay. */
+  freeOption?: { label: string; hint: string; onSelect: () => void };
 }
 
 /**
@@ -59,6 +61,7 @@ export function PaywallDialog({
   emailPlaceholder,
   email,
   onEmailChange,
+  freeOption,
 }: PaywallDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -164,6 +167,22 @@ export function PaywallDialog({
             );
           })}
         </div>
+
+        {freeOption && (
+          <button
+            type="button"
+            disabled={!!processingId}
+            onClick={freeOption.onSelect}
+            className="mt-1 w-full rounded-2xl px-4 py-3 text-center ring-1 ring-white/20 transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--sv-iris-bright)] disabled:opacity-60"
+          >
+            <span className="block text-sm font-semibold text-[var(--sv-iris-bright)]">
+              {freeOption.label}
+            </span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-white/65">
+              {freeOption.hint}
+            </span>
+          </button>
+        )}
 
         <p className="mt-3 text-center text-[11.5px] leading-relaxed text-white/45">
           {note}

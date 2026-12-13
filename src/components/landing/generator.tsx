@@ -140,7 +140,17 @@ export interface LandingGeneratorProps {
   /** Example prompts cycled by the typewriter placeholder. */
   promptExamples: GeneratorPromptExample[];
   examplesLabel: string;
-  examplesDescription: string;
+  /** Shown after an empty Generate click filled in an example prompt. */
+  exampleFilledHint: string;
+  /** One free image preview for visitors without an account. */
+  freeImage: {
+    available: boolean;
+    priceLabel: string;
+    hint: string;
+    action: string;
+  };
+  /** Bumped by the block to move a prompt into image mode. */
+  imageRequest?: { id: number; prompt: string };
   usePromptLabel: string;
   selectedPromptLabel: string;
   generateLabel: string;
@@ -214,6 +224,12 @@ export function parkPendingGen(pending: PendingGeneration) {
   } catch {}
 }
 
+export function clearPendingGen() {
+  try {
+    sessionStorage.removeItem(PENDING_GEN_KEY);
+  } catch {}
+}
+
 export function readPendingGen(): PendingGeneration | null {
   try {
     const raw = sessionStorage.getItem(PENDING_GEN_KEY);
@@ -278,7 +294,9 @@ export function LandingGenerator({
   tabs,
   promptExamples,
   examplesLabel,
-  examplesDescription,
+  exampleFilledHint,
+  freeImage,
+  imageRequest,
   usePromptLabel,
   selectedPromptLabel,
   generateLabel,
@@ -324,6 +342,7 @@ export function LandingGenerator({
   const [result, setResult] = useState<RunResult | null>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [exampleFilled, setExampleFilled] = useState(false);
   const inFlightRef = useRef(false);
   const searchStr = useLocation({ select: (location) => location.searchStr });
 
@@ -473,6 +492,17 @@ export function LandingGenerator({
     // The URL changes drive this effect; tabs carry translated labels.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchStr]);
+
+  // The paywall's "try a free image" choice: same prompt, image mode. The
+  // visitor still presses Generate, so nothing starts without a click.
+  useEffect(() => {
+    if (!imageRequest || inFlightRef.current) return;
+    if (!tabs.some((tab) => tab.id === 'image')) return;
+    switchTab('image');
+    setDraft(imageRequest.prompt);
+    // Each request is handled once, by id.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imageRequest?.id]);
 
   // Stop the demo audio when the generator unmounts.
   useEffect(
@@ -822,9 +852,13 @@ export function LandingGenerator({
   const submit = () => {
     const prompt = (draft ?? '').trim();
     if (!prompt) {
+      // Never a dead click: offer an example, but let the visitor confirm it.
+      setDraft(promptExamples[0]?.prompt ?? '');
+      setExampleFilled(true);
       textareaRef.current?.focus();
       return;
     }
+    setExampleFilled(false);
     setSettingsOpen(false);
     startRun(prompt, activeTab?.id ?? tabs[0]?.id ?? '');
   };
@@ -891,6 +925,7 @@ export function LandingGenerator({
       Math.min(stages.length - 1, Math.floor((progress / 100) * stages.length))
     ] ?? stages[0];
 
+  const showFreePrice = freeImage.available && activeTab?.id === 'image';
   const isAudioResult = result?.tabId === 'audio';
   const resultAspect =
     ASPECT_FRAME[result?.aspectId ?? '16:9'] ?? 'aspect-video';
@@ -904,7 +939,7 @@ export function LandingGenerator({
           e.preventDefault();
           if (phase !== 'rendering') submit();
         }}
-        className="mt-10 w-full max-w-[1040px] rounded-[14px] bg-[var(--sv-night-raised)] p-3 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.7)] ring-1 ring-[var(--sv-iris-bright)]/15 max-sm:rounded-xl sm:p-5"
+        className="mt-7 w-full max-w-[1040px] rounded-[14px] bg-[var(--sv-night-raised)] p-3 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.7)] ring-1 ring-[var(--sv-iris-bright)]/15 max-sm:rounded-xl sm:p-5"
       >
         <fieldset
           disabled={starting || phase === 'rendering'}
@@ -935,10 +970,13 @@ export function LandingGenerator({
           {/* Prompt textarea — Enter generates, Shift+Enter breaks a line */}
           <textarea
             ref={textareaRef}
-            rows={3}
+            rows={2}
             maxLength={2000}
             value={draft ?? ''}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setExampleFilled(false);
+            }}
             onKeyDown={onTextareaKeyDown}
             placeholder={
               activeTab?.id === 'video' && draft === null && typed
@@ -947,7 +985,7 @@ export function LandingGenerator({
             }
             aria-label={activeTab?.placeholder}
             disabled={starting || phase === 'rendering'}
-            className="mt-3 min-h-[92px] w-full resize-none rounded-xl bg-transparent px-2 py-1.5 text-[16.5px] leading-relaxed text-white placeholder:text-white/35 focus:outline-none disabled:opacity-60 max-sm:block max-sm:font-sans max-sm:text-base max-sm:leading-6 max-sm:tracking-normal max-sm:placeholder:text-white/50 max-sm:focus-visible:ring-1 max-sm:focus-visible:ring-[var(--sv-iris)]"
+            className="mt-3 min-h-[64px] w-full resize-none rounded-xl bg-transparent px-2 py-1.5 text-[16.5px] leading-relaxed text-white placeholder:text-white/35 focus:outline-none disabled:opacity-60 max-sm:block max-sm:font-sans max-sm:text-base max-sm:leading-6 max-sm:tracking-normal max-sm:placeholder:text-white/50 max-sm:focus-visible:ring-1 max-sm:focus-visible:ring-[var(--sv-iris)]"
           />
 
           {/* Toolbar: settings + Generate */}
@@ -1142,7 +1180,9 @@ export function LandingGenerator({
             {/* Generate — the panel's primary action, bottom right */}
             {creditCost && (
               <span className="sv-meta ml-auto self-center text-xs text-white/75 max-sm:hidden">
-                {creditCost} {creditLabel}
+                {showFreePrice
+                  ? freeImage.priceLabel
+                  : `${creditCost} ${creditLabel}`}
               </span>
             )}
             <button
@@ -1169,7 +1209,9 @@ export function LandingGenerator({
                   {generateLabel}
                   {creditCost && (
                     <span className="ml-auto text-xs font-medium whitespace-nowrap tabular-nums opacity-80 sm:hidden">
-                      {creditCost} {creditLabel}
+                      {showFreePrice
+                        ? freeImage.priceLabel
+                        : `${creditCost} ${creditLabel}`}
                     </span>
                   )}
                 </>
@@ -1183,6 +1225,29 @@ export function LandingGenerator({
           )}
         </fieldset>
       </form>
+
+      {exampleFilled && phase === 'idle' && (
+        <p
+          role="status"
+          className="mt-3 text-sm leading-relaxed text-[var(--sv-iris-bright)]"
+        >
+          {exampleFilledHint}
+        </p>
+      )}
+
+      {freeImage.available && activeTab?.id === 'video' && phase === 'idle' && (
+        <p className="mt-3 flex flex-wrap items-center justify-center gap-x-2 text-sm leading-relaxed text-white/70">
+          {freeImage.hint}
+          <button
+            type="button"
+            onClick={() => switchTab('image')}
+            disabled={starting}
+            className="inline-flex min-h-11 items-center font-semibold text-[var(--sv-iris-bright)] underline underline-offset-4 sm:min-h-8"
+          >
+            {freeImage.action}
+          </button>
+        </p>
+      )}
 
       {activeTab?.id === 'image' && phase === 'idle' && (
         <p className="mt-3 max-w-[740px] text-sm leading-relaxed text-white/65">
@@ -1448,10 +1513,12 @@ export function LandingGenerator({
 
       <GeneratorGuide
         delivery={delivery}
-        showDelivery={phase === 'idle'}
+        // Delivery advice only matters once there is something to generate.
+        showDelivery={phase === 'idle' && !!draft?.trim()}
         examples={promptExamples}
         title={examplesLabel}
-        description={examplesDescription}
+        playLabel={playLabel}
+        pauseLabel={pauseLabel}
         usePromptLabel={usePromptLabel}
         selectedLabel={selectedPromptLabel}
         capabilities={trust}
@@ -1459,6 +1526,7 @@ export function LandingGenerator({
         disabled={starting || phase === 'rendering'}
         onSelect={(prompt) => {
           setDraft(prompt);
+          setExampleFilled(false);
           textareaRef.current?.focus();
         }}
       />

@@ -17,7 +17,6 @@ export function Header() {
       links={[
         { label: m['lp.nav.video'](), href: '/pavo-ai-video-generator' },
         { label: m['lp.nav.image'](), href: '/?mode=image#generator' },
-        { label: m['lp.nav.tools'](), href: '/#tools' },
         { label: m['lp.nav.models'](), href: '/#whats-new' },
         { label: m['lp.nav.pricing'](), href: '/pricing' },
         { label: m['lp.nav.blog'](), href: '/blog' },

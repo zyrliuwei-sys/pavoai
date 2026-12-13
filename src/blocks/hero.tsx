@@ -13,6 +13,7 @@ import { m } from '@/paraglide/messages.js';
 import { useOperations } from '@/hooks/use-operations';
 import { usePricingCheckout, usePricingGroups } from '@/blocks/pricing';
 import {
+  clearPendingGen,
   parkPendingGen,
   readPendingGen,
   type GenerationSelection,
@@ -34,17 +35,12 @@ function isEmphasized(text: string, phrase: string): boolean {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const MODELS = Object.values(EVO_MODELS).map((model) => model.label);
-
+/** Extra clips under the generator on the video landing page. */
 const TILES = [
-  'user-neon-drive',
-  'user-astronaut',
-  'user-watch',
-  'user-dragon',
-  'user-pixel-run',
   'user-couture',
   'user-sky-train',
   'user-crystal-whale',
+  'user-neon-drive',
 ] as const;
 
 /**
@@ -97,6 +93,12 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   const router = useRouter();
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [priorityIntent, setPriorityIntent] = useState(false);
+  // The video run the paywall interrupted, offered as a free image instead.
+  const [blockedPrompt, setBlockedPrompt] = useState<string | null>(null);
+  const [imageRequest, setImageRequest] = useState<{
+    id: number;
+    prompt: string;
+  }>();
   const [requiredCredits, setRequiredCredits] = useState(0);
   const [processingPlanId, setProcessingPlanId] = useState<string | null>(null);
   // Optional delivery address from the paywall (where results are mailed).
@@ -160,6 +162,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     selection: GenerationSelection
   ) => {
     setPriorityIntent(!!selection.priorityTask);
+    setBlockedPrompt(tabId === 'video' ? prompt : null);
     const model = EVO_MODELS[selection.modelId];
     setRequiredCredits(
       model
@@ -174,6 +177,21 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     parkPendingGen({ prompt, tabId, auto: true, selection });
     setPaywallOpen(true);
     operations.record('paywall_viewed');
+  };
+
+  // Leave the paywall with the same prompt in image mode. The server still
+  // decides whether this visitor's one free preview is available.
+  const tryFreeImage = () => {
+    const prompt = blockedPrompt ?? '';
+    clearPendingGen();
+    setPaywallOpen(false);
+    if (videoOnly) {
+      // Parked, not in the URL: prompts must not reach analytics or logs.
+      parkPendingGen({ prompt, tabId: 'image', auto: false });
+      router.push('/#generator');
+      return;
+    }
+    setImageRequest((previous) => ({ id: (previous?.id ?? 0) + 1, prompt }));
   };
 
   const onPaywallCheckout = async (planId: string) => {
@@ -342,24 +360,36 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           quality: m['works.quality'](),
         }}
         examplesLabel={m['lp.hero.scenes_title']()}
-        examplesDescription={m['lp.hero.scenes_description']()}
+        exampleFilledHint={m['lp.hero.example_filled']()}
+        freeImage={{
+          available: !registered && !videoOnly,
+          priceLabel: m['lp.hero.free_price'](),
+          hint: m['lp.hero.free_hint'](),
+          action: m['lp.hero.free_action'](),
+        }}
+        imageRequest={imageRequest}
         usePromptLabel={m['lp.hero.use_prompt']()}
         selectedPromptLabel={m['lp.hero.prompt_selected']()}
         promptExamples={[
           {
             prompt: m['lp.hero.pe1'](),
             title: m['lp.hero.scene_drive'](),
-            image: landingVideos['user-neon-drive'].poster,
+            video: landingVideos['user-supercar'],
           },
           {
             prompt: m['lp.hero.pe2'](),
             title: m['lp.hero.scene_product'](),
-            image: '/imgs/generated/pavo-guides/product-video-cover.webp',
+            video: landingVideos['user-watch'],
           },
           {
             prompt: m['lp.hero.pe3'](),
             title: m['lp.hero.scene_anime'](),
-            image: '/imgs/generated/pavo-guides/prompt-anime-rooftop.webp',
+            video: landingVideos['user-animated-pets'],
+          },
+          {
+            prompt: m['lp.hero.pe4'](),
+            title: m['lp.hero.scene_space'](),
+            video: landingVideos['user-astronaut'],
           },
         ]}
         trust={
@@ -390,22 +420,33 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         demoNote={m['lp.hero.demo_note']()}
         playLabel={m['lp.hero.play']()}
         pauseLabel={m['lp.hero.pause']()}
-        tiles={(videoOnly ? TILES.slice(0, 4) : TILES).map((slug) => ({
+        tiles={(videoOnly ? TILES : []).map((slug) => ({
           video: landingVideos[slug],
           alt: m['lp.hero.tile_alt'](),
         }))}
-        marquee={{
-          title: videoOnly
-            ? m['video_generator.hero.models_title']()
-            : m['lp.hero.marquee_title'](),
-          models: videoOnly ? VIDEO_MODELS.map((model) => model.label) : MODELS,
-          pauseLabel: m['lp.hero.pause'](),
-        }}
+        marquee={
+          videoOnly
+            ? {
+                title: m['video_generator.hero.models_title'](),
+                models: VIDEO_MODELS.map((model) => model.label),
+                pauseLabel: m['lp.hero.pause'](),
+              }
+            : undefined
+        }
       />
 
       {/* Paywall — opened when generation is blocked by credits/auth. Guests
         pay against their anonymous session; no sign-up required. */}
       <PaywallDialog
+        freeOption={
+          blockedPrompt !== null && !priorityIntent
+            ? {
+                label: m['lp.hero.paywall_free'](),
+                hint: m['lp.hero.paywall_free_hint'](),
+                onSelect: tryFreeImage,
+              }
+            : undefined
+        }
         open={paywallOpen}
         onOpenChange={setPaywallOpen}
         title={

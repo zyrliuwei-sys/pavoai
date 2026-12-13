@@ -4,20 +4,13 @@ import { envConfigs } from '@/config';
 import { publicPageHead } from '@/lib/seo';
 import { m } from '@/paraglide/messages.js';
 import { getLocale, localizeUrl } from '@/paraglide/runtime.js';
-import { Blog } from '@/blocks/blog';
-import { Comparison } from '@/blocks/comparison';
 import { FAQ } from '@/blocks/faq';
 import { Footer } from '@/blocks/footer';
 import { Gallery } from '@/blocks/gallery';
-import { Guide } from '@/blocks/guide';
 import { Header } from '@/blocks/header';
 import { Hero } from '@/blocks/hero';
-import { HowItWorks } from '@/blocks/how-it-works';
 import { Pricing } from '@/blocks/pricing';
-import { Stats } from '@/blocks/stats';
 import { SupportWidget } from '@/blocks/support-widget';
-import { Tools } from '@/blocks/tools';
-import { UseCases } from '@/blocks/use-cases';
 import { WhatsNew } from '@/blocks/whats-new';
 
 /**
@@ -38,17 +31,10 @@ function HomePage() {
       <Header />
       <main>
         <Hero />
-        <WhatsNew />
         <Gallery />
-        <Comparison />
-        <UseCases />
-        <Guide />
-        <Tools />
-        <HowItWorks />
-        <Stats />
+        <WhatsNew />
         <Pricing />
         <FAQ />
-        <Blog />
       </main>
       <Footer />
       <SupportWidget />

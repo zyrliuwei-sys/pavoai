@@ -54,11 +54,11 @@ export function LandingGallery({
           {subtitle}
         </p>
 
-        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-12 columns-2 gap-4 lg:columns-3 [&>*]:mb-4">
+        <div className="sv-rv sv-rv-cards sv-rv-zoom -mx-6 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0">
           {items.map((item, i) => (
             <figure
               key={`${item.video.src}-${i}`}
-              className="sv-hover-lift group relative mb-4 break-inside-avoid overflow-hidden rounded-[16px] ring-1 ring-white/[0.07]"
+              className="sv-hover-lift group relative w-[70%] shrink-0 snap-center overflow-hidden rounded-[16px] ring-1 ring-white/[0.07] sm:w-auto"
               style={{ aspectRatio: aspectRatioCss(item.aspect) }}
             >
               <VideoPreview

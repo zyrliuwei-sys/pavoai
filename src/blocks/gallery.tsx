@@ -7,32 +7,17 @@ const ITEMS = [
   {
     slug: 'user-skate-reel',
     i: 1,
-    aspect: 'aspect-[4/5]',
+    aspect: '4/5',
   },
   {
     slug: 'user-neon-bike',
     i: 2,
-    aspect: 'aspect-[3/4]',
+    aspect: '4/5',
   },
   {
     slug: 'user-dune-wreck',
     i: 3,
-    aspect: '4/3',
-  },
-  {
-    slug: 'user-yarn-cat',
-    i: 4,
-    aspect: '3/4',
-  },
-  {
-    slug: 'user-golden-retriever',
-    i: 5,
-    aspect: 'aspect-[3/4]',
-  },
-  {
-    slug: 'user-lab-tornado',
-    i: 6,
-    aspect: '1/1',
+    aspect: '4/5',
   },
 ] as const;
 

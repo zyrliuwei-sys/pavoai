@@ -32,7 +32,9 @@ export interface LandingHeroProps {
   promptExamples: LandingGeneratorProps['promptExamples'];
   /** Heading and interaction labels for the illustrated prompt picker. */
   examplesLabel: string;
-  examplesDescription: string;
+  exampleFilledHint: string;
+  freeImage: LandingGeneratorProps['freeImage'];
+  imageRequest?: LandingGeneratorProps['imageRequest'];
   usePromptLabel: string;
   selectedPromptLabel: string;
   ctaLabel: string;
@@ -58,7 +60,7 @@ export interface LandingHeroProps {
   playLabel: string;
   pauseLabel: string;
   tiles: HeroTile[];
-  marquee: { title: string; models: string[]; pauseLabel: string };
+  marquee?: { title: string; models: string[]; pauseLabel: string };
 }
 
 /** Entrance stagger for the gallery tiles: continue after the headline words. */
@@ -78,7 +80,9 @@ export function LandingHero({
   tabs,
   promptExamples,
   examplesLabel,
-  examplesDescription,
+  exampleFilledHint,
+  freeImage,
+  imageRequest,
   usePromptLabel,
   selectedPromptLabel,
   ctaLabel,
@@ -104,13 +108,13 @@ export function LandingHero({
 }: LandingHeroProps) {
   const [paused, setPaused] = useState(false);
 
-  const doubledModels = [...marquee.models, ...marquee.models];
+  const doubledModels = marquee ? [...marquee.models, ...marquee.models] : [];
   const tileBase = words.length + TILE_STAGGER_OFFSET;
 
   return (
     <section
       id="generator"
-      className="sv-night sv-grain relative isolate flex min-h-svh flex-col items-center overflow-hidden px-6 pt-28 pb-8 lg:pt-32"
+      className="sv-night sv-grain relative isolate flex flex-col items-center overflow-hidden px-5 pt-24 pb-12 sm:px-6 lg:pt-26 lg:pb-16"
     >
       <div className="relative z-10 mx-auto flex w-full max-w-[1040px] flex-1 flex-col items-center text-center">
         {breadcrumb ? (
@@ -142,7 +146,7 @@ export function LandingHero({
 
         {/* Headline — masked rise, one gate per word. Scale tuned for the
             long category H1 so the generator stays in the first screen. */}
-        <h1 className="sv-display mt-7 max-w-[11.5em] text-[clamp(2.5rem,1.2rem+4.4vw,6rem)] leading-[1.02] text-[var(--sv-night-foreground)]">
+        <h1 className="sv-display mt-4 max-w-[13em] text-[clamp(2.25rem,1.4rem+2.9vw,4.25rem)] leading-[1.02] text-balance text-[var(--sv-night-foreground)]">
           {words.map((word, index) => (
             <Fragment key={`${word.text}-${index}`}>
               <span className="sv-mask">
@@ -161,7 +165,7 @@ export function LandingHero({
         </h1>
 
         {/* Subtitle */}
-        <p className="mt-6 max-w-[600px] text-[15px] leading-[1.75] text-white/60 sm:text-base">
+        <p className="mt-4 max-w-[640px] text-[15px] leading-relaxed text-white/70 sm:text-base">
           {subtitle}
         </p>
 
@@ -173,7 +177,9 @@ export function LandingHero({
           tabs={tabs}
           promptExamples={promptExamples}
           examplesLabel={examplesLabel}
-          examplesDescription={examplesDescription}
+          exampleFilledHint={exampleFilledHint}
+          freeImage={freeImage}
+          imageRequest={imageRequest}
           usePromptLabel={usePromptLabel}
           selectedPromptLabel={selectedPromptLabel}
           generateLabel={ctaLabel}
@@ -197,71 +203,75 @@ export function LandingHero({
         />
 
         {/* Gallery */}
-        <div className="mt-12 grid w-full grid-cols-2 gap-3 sm:grid-cols-4 lg:mt-16 lg:gap-4">
-          {tiles.map((tile, index) => (
-            <div
-              key={`${tile.video.src}-${index}`}
-              className="sv-enter sv-hover-lift relative aspect-video overflow-hidden rounded-[6px] ring-1 ring-white/[0.06] transition-[box-shadow] duration-500 hover:ring-[var(--sv-iris-bright)]/40"
-              style={{ '--i': index + tileBase } as CSSProperties}
-            >
-              <VideoPreview
-                video={tile.video}
-                alt={tile.alt}
-                playLabel={playLabel}
-                pauseLabel={pauseLabel}
-              />
-              <span className="sv-meta absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] font-medium text-white backdrop-blur">
-                <Play size={10} fill="currentColor" aria-hidden />
-                {tile.video.duration}
-              </span>
-            </div>
-          ))}
-        </div>
+        {tiles.length > 0 && (
+          <div className="mt-12 grid w-full grid-cols-2 gap-3 sm:grid-cols-4 lg:mt-16 lg:gap-4">
+            {tiles.map((tile, index) => (
+              <div
+                key={`${tile.video.src}-${index}`}
+                className="sv-enter sv-hover-lift relative aspect-video overflow-hidden rounded-[6px] ring-1 ring-white/[0.06] transition-[box-shadow] duration-500 hover:ring-[var(--sv-iris-bright)]/40"
+                style={{ '--i': index + tileBase } as CSSProperties}
+              >
+                <VideoPreview
+                  video={tile.video}
+                  alt={tile.alt}
+                  playLabel={playLabel}
+                  pauseLabel={pauseLabel}
+                />
+                <span className="sv-meta absolute bottom-2 left-2 flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] font-medium text-white backdrop-blur">
+                  <Play size={10} fill="currentColor" aria-hidden />
+                  {tile.video.duration}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Model marquee — title + track + pause button in one row */}
-        <div className="relative z-10 mt-14 w-full">
-          <div className="flex items-center gap-3">
-            <h2
-              className="shrink-0 text-left text-[12.5px] leading-snug font-medium text-white/60"
-              style={{ width: MARQUEE_TITLE_WIDTH }}
-            >
-              {marquee.title.split('\n').map((line, index) => (
-                <Fragment key={index}>
-                  {index > 0 && <br />}
-                  {line}
-                </Fragment>
-              ))}
-            </h2>
-            <div className="sv-marquee sv-fade-mask-x relative min-w-0 flex-1 overflow-hidden">
-              <div
-                className="sv-marquee-track"
-                style={
-                  {
-                    '--sv-marquee-gap': '56px',
-                    animationPlayState: paused ? 'paused' : undefined,
-                  } as CSSProperties
-                }
+        {marquee && (
+          <div className="relative z-10 mt-14 w-full">
+            <div className="flex items-center gap-3">
+              <h2
+                className="shrink-0 text-left text-[12.5px] leading-snug font-medium text-white/60"
+                style={{ width: MARQUEE_TITLE_WIDTH }}
               >
-                {doubledModels.map((model, index) => (
-                  <span
-                    key={`${model}-${index}`}
-                    className="sv-display flex shrink-0 items-center gap-2 text-[22px] text-white/55 italic"
-                  >
-                    {model}
-                  </span>
+                {marquee.title.split('\n').map((line, index) => (
+                  <Fragment key={index}>
+                    {index > 0 && <br />}
+                    {line}
+                  </Fragment>
                 ))}
+              </h2>
+              <div className="sv-marquee sv-fade-mask-x relative min-w-0 flex-1 overflow-hidden">
+                <div
+                  className="sv-marquee-track"
+                  style={
+                    {
+                      '--sv-marquee-gap': '56px',
+                      animationPlayState: paused ? 'paused' : undefined,
+                    } as CSSProperties
+                  }
+                >
+                  {doubledModels.map((model, index) => (
+                    <span
+                      key={`${model}-${index}`}
+                      className="sv-display flex shrink-0 items-center gap-2 text-[22px] text-white/55 italic"
+                    >
+                      {model}
+                    </span>
+                  ))}
+                </div>
               </div>
+              <button
+                type="button"
+                aria-pressed={paused}
+                onClick={() => setPaused((value) => !value)}
+                className="ml-3 shrink-0 rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/60 hover:text-white"
+              >
+                {paused ? 'Resume' : marquee.pauseLabel}
+              </button>
             </div>
-            <button
-              type="button"
-              aria-pressed={paused}
-              onClick={() => setPaused((value) => !value)}
-              className="ml-3 shrink-0 rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/60 hover:text-white"
-            >
-              {paused ? 'Resume' : marquee.pauseLabel}
-            </button>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );
