@@ -1,3 +1,24 @@
+## 2026-12-13: Bind the generation storage bucket in CI deployments
+
+`scripts/ci-wrangler.mjs` now adds the `WORKS_BUCKET` R2 binding when
+`WORKS_BUCKET_NAME` is set, and the deployment workflow sets it to
+`pavoai-works`. Previously CI dropped the binding on every push, so signed-in
+users could not generate. Projects deploying through CI must create a private
+R2 bucket and set `WORKS_BUCKET_NAME` to its name. The workflow now fails its
+smoke test when the live site reports no storage. No schema changes.
+
+## 2026-12-12 — Preserve self-hosted Plausible in CI deployments
+
+The CI Wrangler configuration generator now passes `PLAUSIBLE_SCRIPT_HOSTS`
+into the Worker's runtime variables. The Pavo deployment workflow sets it to
+`stats.cadcraft.org`. Deploy these two files together: a value set only in the
+gitignored local `wrangler.jsonc` is lost when GitHub Actions regenerates that
+file. Without the host allow-list, the existing script URL stays configured in
+the database but the site refuses to render the tracker. CI now tests the
+materializer before deployment and verifies the live homepage contains the
+configured tracker and its script is reachable afterward. This check makes
+no analytics events. No schema changes.
+
 ## 2026-12-01 — Free image wait and paid priority
 
 Free image previews now wait 120 seconds before provider submission. The

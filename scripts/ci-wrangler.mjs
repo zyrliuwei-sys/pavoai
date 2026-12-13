@@ -38,6 +38,9 @@ config.vars = {
   DATABASE_PROVIDER: 'd1',
   VITE_APP_URL: process.env.VITE_APP_URL,
   VITE_APP_NAME: process.env.VITE_APP_NAME,
+  ...(process.env.PLAUSIBLE_SCRIPT_HOSTS
+    ? { PLAUSIBLE_SCRIPT_HOSTS: process.env.PLAUSIBLE_SCRIPT_HOSTS }
+    : {}),
   ...(process.env.VITE_APP_DESCRIPTION
     ? { VITE_APP_DESCRIPTION: process.env.VITE_APP_DESCRIPTION }
     : {}),
@@ -51,6 +54,14 @@ config.d1_databases = [
     remote: true,
   },
 ];
+// Private R2 bucket for finished generations. Without this binding the site
+// refuses every generation by a signed-in user.
+if (process.env.WORKS_BUCKET_NAME) {
+  config.r2_buckets = [
+    ...(config.r2_buckets || []).filter((b) => b.binding !== 'WORKS_BUCKET'),
+    { binding: 'WORKS_BUCKET', bucket_name: process.env.WORKS_BUCKET_NAME },
+  ];
+}
 if (process.env.CUSTOM_DOMAIN && process.env.CUSTOM_DOMAIN !== 'none') {
   config.routes = [{ pattern: process.env.CUSTOM_DOMAIN, custom_domain: true }];
 }
