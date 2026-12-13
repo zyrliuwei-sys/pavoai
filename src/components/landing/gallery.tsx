@@ -26,7 +26,7 @@ const SHAPES = [
   {
     figure: 'lg:col-span-5',
     frame: 'sv-leaf aspect-[4/5]',
-    button: 'bottom-5 left-5',
+    button: 'right-5 bottom-5',
   },
   {
     figure: 'lg:col-span-4 lg:pt-40',
@@ -91,7 +91,7 @@ export function LandingGallery({
           })}
         </div>
 
-        <div className="mt-8 lg:-mt-12">
+        <div className="mt-8 lg:mt-10">
           <Link
             href={cta.href}
             className="sv-press inline-flex h-12 items-center rounded-full bg-[var(--sv-iris-strong)] px-7 text-[15px] font-semibold text-[var(--sv-cta-fg)] transition-colors hover:bg-[var(--sv-iris-deep)]"
