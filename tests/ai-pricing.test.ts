@@ -61,28 +61,28 @@ test('every model charges 8× the verified base fee for one image or its default
     ['seedream-4', '1K', 180],
     ['seedream-4', '2K', 180],
     ['seedream-4', '4K', 180],
-    ['wan-2-7', '720p', 3200],
-    ['wan-2-7', '1080p', 4800],
-    ['seedance-2-0', '720p', 7960],
-    ['seedance-2-0', '1080p', 19880],
-    ['grok-imagine-video-1-5-lite', '480p', 560],
-    ['grok-imagine-video-1-5-lite', '720p', 840],
-    ['grok-imagine-video-1-5-lite', '1080p', 3920],
-    ['minimax-h3-max-turbo', '480p', 950],
-    ['minimax-h3-max-turbo', '768p', 1520],
-    ['veo-3-1-lite', '720p', 1368],
+    ['wan-2-7', '720p', 5120],
+    ['wan-2-7', '1080p', 7680],
+    ['seedance-2-0', '720p', 12736],
+    ['seedance-2-0', '1080p', 31808],
+    ['grok-imagine-video-1-5-lite', '480p', 896],
+    ['grok-imagine-video-1-5-lite', '720p', 1344],
+    ['grok-imagine-video-1-5-lite', '1080p', 6272],
+    ['minimax-h3-max-turbo', '480p', 1520],
+    ['minimax-h3-max-turbo', '768p', 2432],
+    ['veo-3-1-lite', '720p', 1824],
   ];
   for (const [id, quality, expected] of rates) {
     assert.equal(evoCostCredits(EVO_MODELS[id], quality), expected);
   }
-  assert.equal(evoCostCredits(EVO_MODELS['seedance-2-0'], '720p', true), 6440);
+  assert.equal(evoCostCredits(EVO_MODELS['seedance-2-0'], '720p', true), 10304);
 });
 
 test('unsupported quality and unsupported Fast resolution cannot undercharge', () => {
   const model = EVO_MODELS['seedance-2-0'];
-  assert.equal(evoCostCredits(model, '1080p', true), 19880);
-  assert.equal(evoCostCredits(model, 'untrusted'), 7960);
-  assert.equal(evoCostCredits(model, 'untrusted', true), 6440);
+  assert.equal(evoCostCredits(model, '1080p', true), 31808);
+  assert.equal(evoCostCredits(model, 'untrusted'), 12736);
+  assert.equal(evoCostCredits(model, 'untrusted', true), 10304);
   assert.equal(evoCostCredits(EVO_MODELS['nano-banana-2'], '1k'), 504);
   assert.equal(evoCostCredits(EVO_MODELS['nano-banana-2'], '4k'), 1128);
   assert.equal(generationCredits(22_501), 181);
@@ -91,17 +91,17 @@ test('unsupported quality and unsupported Fast resolution cannot undercharge', (
   }
 });
 
-test('every offered integer duration uses the same per-second rate as the provider', () => {
-  for (const [id, min, rate720, rate1080] of [
-    ['seedance-2-0', 5, 1592, 3976],
-    ['wan-2-7', 5, 640, 960],
+test('8, 10 and 15 seconds are offered at the provider per-second rate; older lengths stay payable', () => {
+  for (const [id, rate720, rate1080] of [
+    ['seedance-2-0', 1592, 3976],
+    ['wan-2-7', 640, 960],
   ] as const) {
     const model = EVO_MODELS[id];
-    assert.deepEqual(
-      evoDurationOptions(model),
-      Array.from({ length: 16 - min }, (_, i) => min + i)
-    );
-    assert.equal(evoDuration(model), 5);
+    assert.deepEqual(evoDurationOptions(model), [8, 10, 15]);
+    assert.equal(evoDuration(model), 8);
+    // A checkout started before the change keeps its quoted length.
+    assert.equal(evoDuration(model, 5), 5);
+    assert.equal(evoCostCredits(model, '720p', false, 5), rate720 * 5);
     for (const duration of evoDurationOptions(model)) {
       assert.equal(evoDuration(model, duration), duration);
       assert.equal(
@@ -123,7 +123,7 @@ test('every offered integer duration uses the same per-second rate as the provid
       1,
       2,
       3,
-      min - 1,
+      4,
       16,
       5.5,
       '10',
@@ -134,11 +134,11 @@ test('every offered integer duration uses the same per-second rate as the provid
     ]) {
       assert.throws(
         () => evoDuration(model, invalid),
-        /duration must be a whole number/
+        /duration must be one of/
       );
       assert.throws(
         () => evoCostCredits(model, '720p', false, invalid as number),
-        /duration must be a whole number/
+        /duration must be one of/
       );
     }
   }
@@ -150,13 +150,13 @@ test('every offered integer duration uses the same per-second rate as the provid
 test('models with their own limits reject or replace what they do not support', () => {
   const veo = EVO_MODELS['veo-3-1-lite'];
   const minimax = EVO_MODELS['minimax-h3-max-turbo'];
-  assert.deepEqual(evoDurationOptions(veo), [6, 8]);
-  assert.equal(evoDuration(veo), 6);
+  assert.deepEqual(evoDurationOptions(veo), [8]);
+  assert.equal(evoDuration(veo), 8);
   assert.equal(evoCostCredits(veo, '720p', false, 8), 1824);
-  for (const invalid of [4, 5, 7, 15, '6', null, NaN])
-    assert.throws(() => evoDuration(veo, invalid), /must be one of: 6, 8/);
+  for (const invalid of [4, 5, 7, 10, 15, '8', null, NaN])
+    assert.throws(() => evoDuration(veo, invalid), /must be one of: 8 seconds/);
   // An unknown resolution is charged and requested at the model's default.
-  assert.equal(evoCostCredits(minimax, '1080p'), 1520);
+  assert.equal(evoCostCredits(minimax, '1080p'), 2432);
   assert.equal(evoAspect(veo, '1:1'), '16:9');
   assert.equal(evoAspect(veo, '9:16'), '9:16');
   assert.equal(evoAspect(minimax, '1:1'), '1:1');
@@ -204,21 +204,21 @@ test('the new models send only parameters their provider accepts', async () => {
         prompt,
         aspect_ratio: '1:1',
         quality: '1080p',
-        duration: 5,
+        duration: 8,
       },
       {
         model: 'minimax-h3-max-turbo-text-to-video',
         prompt,
         aspect_ratio: '1:1',
         quality: '768p',
-        duration: 5,
+        duration: 8,
       },
       {
         model: 'veo-3.1-lite-generate-preview',
         prompt,
         aspect_ratio: '16:9',
         quality: '720p',
-        duration: 6,
+        duration: 8,
         generate_audio: false,
         n: 1,
       },
@@ -248,16 +248,16 @@ test('plans grant 1,000 credits per dollar; larger one-time packs add bonus cred
   assert.deepEqual(
     packs.map((p) => [p.priceInCents, p.credits]),
     [
-      [990, 9900],
-      [1990, 24000],
-      [2990, 40000],
-      [7990, 120000],
+      [990, 13000],
+      [1990, 38500],
+      [2990, 64000],
+      [7990, 192000],
     ]
   );
   for (const [i, pack] of packs.entries()) {
-    // Spending every credit must leave at least 80% after the upstream cost.
+    // Spending every credit must leave at least 69% after the upstream cost.
     const upstreamUsd = pack.credits / AI_CREDITS_PER_USD / AI_PRICE_MULTIPLIER;
-    assert.ok(upstreamUsd <= (pack.priceInCents / 100) * 0.2);
+    assert.ok(upstreamUsd <= (pack.priceInCents / 100) * 0.31);
     if (i)
       assert.ok(
         pack.priceInCents / pack.credits <
@@ -275,7 +275,7 @@ test('plans grant 1,000 credits per dollar; larger one-time packs add bonus cred
   }
 });
 
-test('upstream requests match the quoted route, quality and selected duration; omitted duration stays five seconds', async () => {
+test('upstream requests match the quoted route, quality and selected duration; omitted duration uses the default', async () => {
   const originalFetch = globalThis.fetch;
   const requests: Record<string, unknown>[] = [];
   globalThis.fetch = async (_url, init) => {
@@ -305,7 +305,7 @@ test('upstream requests match the quoted route, quality and selected duration; o
     assert.equal(requests[1].quality, '1080p');
     assert.equal(requests[2].model, 'wan2.7-text-to-video');
     for (const request of requests.slice(0, 3))
-      assert.equal(request.duration, 5);
+      assert.equal(request.duration, 8);
     assert.equal(requests[3].n, 1);
     assert.equal(requests[3].quality, '4K');
     assert.equal(requests[3].prompt_priority, 'fast');
@@ -399,15 +399,15 @@ test('concurrent generations cannot spend the same package balance twice; a fail
   assert.equal(await getBalance(userId), budget);
 });
 
-test('advertised video counts use the default model, 5s at 720p', () => {
+test('advertised video counts use the default model, shortest clip at 720p', () => {
   const offer = defaultVideoOffer();
   assert.deepEqual(offer, {
     label: 'Seedance 2.0',
     quality: '720p',
-    duration: 5,
-    credits: 7960,
+    duration: 8,
+    credits: 12736,
   });
-  // The English hero line says "one 5-second video" in words.
+  // The English hero line says "video", so the smallest pack must fund one.
   const packs = CREDIT_PACK_TIERS.map(
     (tier) => pricingCatalog[`${tier}_lifetime`]
   );

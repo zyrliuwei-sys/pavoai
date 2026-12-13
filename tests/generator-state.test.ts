@@ -59,7 +59,7 @@ test('reject corrupt or incompatible persisted input', () => {
   }
 });
 
-test('checkout recovery preserves selected video duration and defaults older drafts to five seconds', () => {
+test('checkout recovery preserves selected video duration and defaults older drafts to eight seconds', () => {
   for (const [modelId, duration] of [
     ['seedance-2-0', 15],
     ['wan-2-7', 5],
@@ -83,7 +83,7 @@ test('checkout recovery preserves selected video duration and defaults older dra
       parsePendingGeneration(
         JSON.stringify({ ...draft, tabId: 'video', selection: legacySelection })
       )?.selection?.duration,
-      5
+      8
     );
   }
 });

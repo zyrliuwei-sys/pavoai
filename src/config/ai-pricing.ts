@@ -5,7 +5,14 @@
  */
 export const AI_PRICE_MULTIPLIER = 8;
 export const AI_CREDITS_PER_USD = 1000;
-export const AI_VIDEO_DURATION_SECONDS = 5;
+export const AI_VIDEO_DURATION_SECONDS = 8;
+
+/** The three lengths on offer. The others were sold until 2026-12-13 and stay
+ * valid so a checkout started before then still gets the clip it was quoted. */
+const VIDEO_DURATION = {
+  options: [AI_VIDEO_DURATION_SECONDS, 10, 15],
+  legacy: [5, 6, 7, 9, 11, 12, 13, 14],
+};
 
 const EVO_ASPECTS = ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3', '21:9'];
 
@@ -33,10 +40,8 @@ export interface EvoModel {
   fastPromptPriority?: boolean;
   qualities: string[];
   defaultQuality: string;
-  /** Integer seconds offered by Pavo (within provider limits, standard and Fast). */
-  videoDuration?:
-    | { min: number; max: number; default: number }
-    | { values: readonly number[]; default: number };
+  /** Seconds on offer, default first, and older lengths still accepted. */
+  videoDuration?: { options: readonly number[]; legacy: readonly number[] };
   /** Omit when every ratio in EVO_ASPECTS is accepted. */
   aspects?: readonly string[];
   /** Set only for models that bill sound separately. */
@@ -74,7 +79,7 @@ export const EVO_MODELS: Record<string, EvoModel> = {
     model: 'wan2.7-text-to-video',
     qualities: ['720p', '1080p'],
     defaultQuality: '720p',
-    videoDuration: { min: 5, max: 15, default: AI_VIDEO_DURATION_SECONDS },
+    videoDuration: VIDEO_DURATION,
     upstreamCostMicros: {
       '720p': 80_000,
       '1080p': 120_000,
@@ -87,7 +92,7 @@ export const EVO_MODELS: Record<string, EvoModel> = {
     fastModel: 'seedance-2.0-fast-text-to-video',
     qualities: ['720p', '1080p'],
     defaultQuality: '720p',
-    videoDuration: { min: 5, max: 15, default: AI_VIDEO_DURATION_SECONDS },
+    videoDuration: VIDEO_DURATION,
     upstreamCostMicros: {
       '720p': 199_000,
       '1080p': 497_000,
@@ -102,7 +107,7 @@ export const EVO_MODELS: Record<string, EvoModel> = {
     model: 'grok-imagine-video-1.5-lite',
     qualities: ['480p', '720p', '1080p'],
     defaultQuality: '720p',
-    videoDuration: { min: 5, max: 15, default: AI_VIDEO_DURATION_SECONDS },
+    videoDuration: VIDEO_DURATION,
     aspects: ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3'],
     upstreamCostMicros: { '480p': 14_000, '720p': 21_000, '1080p': 98_000 },
   },
@@ -112,7 +117,7 @@ export const EVO_MODELS: Record<string, EvoModel> = {
     model: 'minimax-h3-max-turbo-text-to-video',
     qualities: ['480p', '768p'],
     defaultQuality: '768p',
-    videoDuration: { min: 5, max: 15, default: AI_VIDEO_DURATION_SECONDS },
+    videoDuration: VIDEO_DURATION,
     aspects: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
     upstreamCostMicros: { '480p': 23_750, '768p': 38_000 },
   },
@@ -122,8 +127,8 @@ export const EVO_MODELS: Record<string, EvoModel> = {
     model: 'veo-3.1-lite-generate-preview',
     qualities: ['720p'],
     defaultQuality: '720p',
-    // The provider also takes 4s; Pavo offers no clip under five seconds.
-    videoDuration: { values: [6, 8], default: 6 },
+    // The provider stops at eight seconds.
+    videoDuration: { options: [8], legacy: [6] },
     aspects: ['16:9', '9:16'],
     // Sound costs more per second; the rate below is the silent one.
     generateAudio: false,
@@ -131,8 +136,8 @@ export const EVO_MODELS: Record<string, EvoModel> = {
   },
 };
 
-/** Undefined uses the model default (five seconds for older clients/drafts).
- * Explicit invalid values must fail before any charge or provider request. */
+/** Undefined uses the model default. Explicit invalid values must fail before
+ * any charge or provider request. */
 export function evoDuration(
   model: EvoModel,
   duration?: unknown
@@ -140,41 +145,26 @@ export function evoDuration(
   if (model.kind !== 'video') return undefined;
   const range = model.videoDuration;
   if (!range) throw new Error('Video duration is not configured');
-  if (duration === undefined) return range.default;
-  if ('values' in range) {
-    if (typeof duration !== 'number' || !range.values.includes(duration))
-      throw new Error(
-        `Video duration must be one of: ${range.values.join(', ')} seconds`
-      );
-    return duration;
-  }
+  if (duration === undefined) return range.options[0];
   if (
     typeof duration !== 'number' ||
-    !Number.isSafeInteger(duration) ||
-    duration < range.min ||
-    duration > range.max
+    !(range.options.includes(duration) || range.legacy.includes(duration))
   )
     throw new Error(
-      `Video duration must be a whole number from ${range.min} to ${range.max} seconds`
+      `Video duration must be one of: ${range.options.join(', ')} seconds`
     );
   return duration;
 }
 
 export function evoDurationOptions(model: EvoModel): readonly number[] {
-  const range = model.videoDuration;
-  if (model.kind !== 'video' || !range) return [];
-  if ('values' in range) return range.values;
-  return Array.from(
-    { length: range.max - range.min + 1 },
-    (_, i) => range.min + i
-  );
+  return (model.kind === 'video' && model.videoDuration?.options) || [];
 }
 
 /** The model the generator opens on. */
 export const DEFAULT_VIDEO_MODEL = 'seedance-2-0';
 
 /**
- * A five-second 720p clip with the default model: what a new buyer gets without
+ * The shortest 720p clip with the default model: what a new buyer gets without
  * changing a setting. Every video count on the site divides by it, so a pack
  * never promises more clips than the generator delivers as it opens.
  */

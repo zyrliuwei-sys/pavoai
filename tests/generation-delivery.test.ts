@@ -255,7 +255,7 @@ test('registered results survive provider expiry; list and downloads enforce own
   assert.equal(body.code, 0);
   const id = body.data.taskId;
   await processGeneration(id);
-  assert.equal(await getBalance('member'), 6800);
+  assert.equal(await getBalance('member'), 4880);
   const list = await (await works({ request: request('/api/works') })).json();
   assert.equal(list.data.items[0].status, 'success');
   assert.equal(list.data.items[0].id, id);
@@ -444,7 +444,7 @@ test('video API charges and submits the selected duration, including Fast and le
     ['seedance-2-0', 10, true, '1080p', 39760],
     ['wan-2-7', 5, false, '720p', 3200],
     ['wan-2-7', 15, false, '1080p', 14400],
-    ['wan-2-7', undefined, false, '720p', 3200],
+    ['wan-2-7', undefined, false, '720p', 5120],
   ] as const) {
     const id = `duration-${model}-${duration}-${quality}`;
     await freshUser(id, true, 50000);
@@ -464,8 +464,8 @@ test('video API charges and submits the selected duration, including Fast and le
     assert.equal(await getBalance(id), 50000 - charge);
     const task = (await findTask(body.data.taskId))!;
     assert.equal(task.costCredits, charge);
-    assert.equal(JSON.parse(task.options!).duration, duration ?? 5);
-    assert.equal(providerRequests.at(-1)!.duration, duration ?? 5);
+    assert.equal(JSON.parse(task.options!).duration, duration ?? 8);
+    assert.equal(providerRequests.at(-1)!.duration, duration ?? 8);
     assert.equal(providerRequests.at(-1)!.quality, quality);
     assert.equal(providerRequests.at(-1)!.aspect_ratio, '9:16');
     if (model === 'seedance-2-0')
@@ -542,16 +542,16 @@ test('storage failures retry without refunding successful generation', async () 
   };
   await processGeneration(id);
   assert.equal((await findTask(id))!.status, 'success');
-  assert.equal(await getBalance('retry-member'), 6800);
+  assert.equal(await getBalance('retry-member'), 4880);
   (globalThis as any).__CF_ENV__.WORKS_BUCKET = bucket;
   await attachTaskInfo(id, { retryAt: 0 });
   await processGeneration(id);
   assert.equal((await findTask(id))!.scene, 'generation_delivered');
-  assert.equal(await getBalance('retry-member'), 6800);
+  assert.equal(await getBalance('retry-member'), 4880);
   // A stale failed response cannot undo a stored success or refund it.
   await updateTask({ taskId: id, status: AITaskStatus.FAILED });
   assert.equal((await findTask(id))!.status, 'success');
-  assert.equal(await getBalance('retry-member'), 6800);
+  assert.equal(await getBalance('retry-member'), 4880);
 });
 
 test('concurrent provider failure processing returns the charge exactly once', async () => {
@@ -603,7 +603,7 @@ test('a failed credit restoration rolls back the failed task state in the same b
   );
   await assert.rejects(updateTask({ taskId: id, status: AITaskStatus.FAILED }));
   assert.equal((await findTask(id))!.status, 'pending');
-  assert.equal(await getBalance('rollback-member'), 6800);
+  assert.equal(await getBalance('rollback-member'), 4880);
   await testDdl('DROP TRIGGER fail_test_refund');
   await updateTask({ taskId: id, status: AITaskStatus.FAILED });
   assert.equal(await getBalance('rollback-member'), 10000);

@@ -67,8 +67,8 @@ examples where the headline price is rounded. No paid generation was run.
 - Veo: 4, 6 or 8 seconds, 16:9 or 9:16 only. Sound is on by default upstream
   and costs more ($0.0475/second), so Pavo always sends `generate_audio: false`.
   Pavo offers 6 and 8 seconds to keep its five-second product minimum.
-- Price cards and the hero count clips with a 720p five-second video on
-  the default model (`defaultVideoOffer()`), Seedance 2.0 at 7,960 credits.
+- Price cards and the hero count clips with a 720p eight-second video on
+  the default model (`defaultVideoOffer()`), Seedance 2.0 at 12,736 credits.
 
 ## Duration support — verified 2026-11-07
 
@@ -76,8 +76,9 @@ examples where the headline price is rounded. No paid generation was run.
   [Provider API reference](https://github.com/Evolink-AI/Seedance-2.0-Gateway-Service/blob/main/docs/text-to-video.md).
 - Wan 2.7 text-to-video: integer seconds **2–15**, default **5**.
   [Provider model playground](https://evolink.ai/zh/wan-2-7).
-- Pavo offers **5–15 seconds** for both models, with a product minimum of five
-  seconds even where a provider accepts shorter clips. The UI options, quote,
+- Since 2026-12-13 Pavo offers **8, 10 or 15 seconds** (default 8) on every
+  model except Veo, which offers 8. Other lengths from 5 seconds are no longer
+  shown but still validate, for checkouts started earlier. The UI options, quote,
   server validation and provider request share these product catalog limits. Durations written in a prompt do not override the setting.
   Unsupported explicit durations fail before any credit charge or provider call.
   Image generation continues to charge per image.
@@ -89,10 +90,10 @@ credits / 8,000 is the most a pack can cost in USD, whichever model is used.
 
 | Pack       |  Price | Credits | Default clips | Max upstream cost | Left after upstream |
 | ---------- | -----: | ------: | ------------: | ----------------: | ------------------: |
-| Starter    |  $9.90 |   9,900 |             1 |             $1.24 |               $8.66 |
-| Plus       | $19.90 |  24,000 |             3 |             $3.00 |              $16.90 |
-| Pro        | $29.90 |  40,000 |             5 |             $5.00 |              $24.90 |
-| Enterprise | $79.90 | 120,000 |            15 |            $15.00 |              $64.90 |
+| Starter    |  $9.90 |  13,000 |             1 |             $1.63 |               $8.27 |
+| Plus       | $19.90 |  38,500 |             3 |             $4.81 |              $15.09 |
+| Pro        | $29.90 |  64,000 |             5 |             $8.00 |              $21.90 |
+| Enterprise | $79.90 | 192,000 |            15 |            $24.00 |              $55.90 |
 
 Payment fees, refunds, tax, hosting and ads are not deducted. The largest pack
 also has to fund the most expensive clip (Seedance 1080p, 15s: 59,640 credits).
@@ -104,7 +105,7 @@ and shows no end date. Pavo keeps charging from the regular $0.161/second, so
 the end of the promotion cannot cut the margin.
 
 Usage counts on cards are alternatives, not cumulative entitlements:
-720p 5-second clips with the default model, rounded down. The generation paywall only shows
+720p 8-second clips with the default model, rounded down. The generation paywall only shows
 packages that can fund the selected request. The selected model, resolution
 and Fast mode, along with duration, survive the checkout redirect. Per-model rate tables are kept
 in this internal research note and are not displayed on the website.

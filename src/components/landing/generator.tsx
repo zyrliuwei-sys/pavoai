@@ -11,7 +11,6 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
-  Clock3,
   FastForward,
   Loader2,
   Palette,
@@ -472,12 +471,12 @@ export function LandingGenerator({
     activeCatalogModel &&
     (activeCatalogModel.fastPromptPriority ||
       evoUsesFastModel(activeCatalogModel, activeQualityId, true));
-  const durationOptions = activeCatalogModel
-    ? evoDurationOptions(activeCatalogModel)
-    : [];
   const activeDuration = activeCatalogModel
     ? evoDuration(activeCatalogModel, durationByModel[activeModelId])
     : undefined;
+  const durationOptions = activeCatalogModel
+    ? evoDurationOptions(activeCatalogModel)
+    : [];
 
   useEffect(() => {
     mountedRef.current = true;
@@ -510,7 +509,13 @@ export function LandingGenerator({
         [pending.tabId]: pending.selection!.aspect,
       }));
       setFastOn(pending.selection.fast);
-      if (pending.selection.duration !== undefined)
+      // A length no longer on offer still runs after checkout (below), but the
+      // control falls back to the default.
+      if (
+        evoDurationOptions(EVO_MODELS[pending.selection.modelId]).includes(
+          pending.selection.duration!
+        )
+      )
         setDurationByModel((value) => ({
           ...value,
           [pending.selection!.modelId]: pending.selection!.duration!,
@@ -1021,31 +1026,25 @@ export function LandingGenerator({
               )}
 
               {durationOptions.length > 0 && (
-                <label className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sv-ink)]/[0.06] px-2.5 text-[12px] text-[var(--sv-soft)] ring-1 ring-[var(--sv-line)] max-sm:min-h-11 max-sm:rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-sm max-sm:text-[var(--sv-ink)] max-sm:ring-0">
-                  <Clock3 size={13} className="max-sm:size-4" aria-hidden />
-                  {durationLabel}
-                  <select
-                    aria-label={durationLabel}
-                    value={activeDuration}
-                    onChange={(event) =>
-                      setDurationByModel((previous) => ({
-                        ...previous,
-                        [activeModelId]: Number(event.target.value),
+                <div className="max-sm:grid max-sm:gap-1.5 sm:contents">
+                  <span className="text-left text-xs font-medium text-[var(--sv-soft)] sm:hidden">
+                    {durationLabel}
+                  </span>
+                  <ChipGroup
+                    label={durationLabel}
+                    options={durationOptions.map((seconds) => ({
+                      id: String(seconds),
+                      label: `${seconds}s`,
+                    }))}
+                    value={String(activeDuration)}
+                    onChange={(id) =>
+                      setDurationByModel((prev) => ({
+                        ...prev,
+                        [activeModelId]: Number(id),
                       }))
                     }
-                    className="h-full cursor-pointer rounded bg-transparent pl-1 text-[var(--sv-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--sv-iris)] max-sm:flex-1 max-sm:text-right max-sm:text-base"
-                  >
-                    {durationOptions.map((seconds) => (
-                      <option
-                        key={seconds}
-                        value={seconds}
-                        className="bg-[var(--sv-card)]"
-                      >
-                        {seconds}s
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  />
+                </div>
               )}
 
               {/* Preserve the original copy for the style control. */}

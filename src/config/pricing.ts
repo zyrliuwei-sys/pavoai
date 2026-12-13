@@ -149,7 +149,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 990,
     currency: 'usd',
-    credits: purchasedCredits(990),
+    credits: 13_000,
     creditsValidDays: 0,
   },
   plus_lifetime: {
@@ -161,7 +161,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 1990,
     currency: 'usd',
-    credits: 24_000,
+    credits: 38_500,
     creditsValidDays: 0,
   },
   pro_lifetime: {
@@ -173,7 +173,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 2990,
     currency: 'usd',
-    credits: 40_000,
+    credits: 64_000,
     creditsValidDays: 0,
   },
   enterprise_lifetime: {
@@ -185,7 +185,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 7990,
     currency: 'usd',
-    credits: 120_000,
+    credits: 192_000,
     creditsValidDays: 0,
   },
 
@@ -227,7 +227,7 @@ export function getPricingProduct(productId: string): PricingProduct | null {
 /** The one-time packs, cheapest first. */
 export const CREDIT_PACK_TIERS = ['starter', 'plus', 'pro', 'enterprise'];
 
-/** Five-second clips the credits pay for at the default settings. */
+/** Clips the credits pay for at the default settings. */
 export function advertisedVideos(product: PricingProduct): number {
   return Math.floor(product.credits / defaultVideoOffer().credits);
 }

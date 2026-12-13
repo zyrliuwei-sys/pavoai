@@ -214,8 +214,8 @@ test('first-purchase credit pack callback retries grant permanent credits once w
     .from(credit)
     .where(eq(credit.orderNo, orderNo));
   assert.equal(grants.length, 1);
-  assert.equal(grants[0].credits, 9900);
-  assert.equal(grants[0].remainingCredits, 9900);
+  assert.equal(grants[0].credits, 13000);
+  assert.equal(grants[0].remainingCredits, 13000);
   assert.equal(grants[0].expiresAt, null);
   assert.deepEqual(await db().select().from(subscription), subscriptionsBefore);
 });
