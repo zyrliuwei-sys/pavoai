@@ -28,7 +28,7 @@ export function LandingHowItWorks({
   pauseLabel,
 }: LandingHowItWorksProps) {
   return (
-    <RevealSection className="sv-paper sv-section sv-section-cont">
+    <RevealSection id="how-it-works" className="sv-paper sv-section">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div className="sv-rv text-center">
           <p className="sv-eyebrow text-[var(--sv-iris)]">{label}</p>
@@ -42,10 +42,13 @@ export function LandingHowItWorks({
           ) : null}
         </div>
 
-        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-12 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-8 grid gap-5 sm:mt-12 sm:grid-cols-2 sm:gap-10 lg:grid-cols-4 lg:gap-8">
           {steps.map((step, index) => (
-            <div key={step.title}>
-              <div className="relative aspect-video overflow-hidden rounded-[6px] bg-[var(--sv-night)]">
+            <div
+              key={step.title}
+              className="grid grid-cols-[112px_1fr] gap-x-4 sm:block"
+            >
+              <div className="relative row-span-2 aspect-[4/3] self-start overflow-hidden rounded-[6px] bg-[var(--sv-night)] sm:aspect-video">
                 <VideoPreview
                   video={step.video}
                   alt={step.title}
@@ -53,7 +56,7 @@ export function LandingHowItWorks({
                   pauseLabel={pauseLabel}
                 />
               </div>
-              <div className="mt-6 flex items-baseline gap-3 border-t border-stone-300/70 pt-4">
+              <div className="flex items-baseline gap-3 sm:mt-6 sm:border-t sm:border-stone-300/70 sm:pt-4">
                 <span className="sv-display text-[20px] text-[var(--sv-iris)] italic">
                   {index + 1}
                 </span>
@@ -61,7 +64,7 @@ export function LandingHowItWorks({
                   {step.title}
                 </h3>
               </div>
-              <p className="mt-2 pl-[22px] text-[13.5px] leading-[1.7] text-stone-600">
+              <p className="mt-1 text-[13.5px] leading-[1.7] text-stone-600 sm:mt-2 sm:pl-[22px]">
                 {step.description}
               </p>
             </div>

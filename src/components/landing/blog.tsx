@@ -37,7 +37,7 @@ export function LandingBlog({
   pauseLabel,
 }: LandingBlogProps) {
   return (
-    <RevealSection className="sv-night sv-section relative">
+    <RevealSection id="blog" className="sv-night sv-section relative">
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div className="flex items-end justify-between gap-6">
           <div>
@@ -49,18 +49,18 @@ export function LandingBlog({
           {link && (
             <Link
               href={link.href}
-              className="text-sm font-medium text-[var(--sv-iris-bright)] transition hover:underline"
+              className="shrink-0 text-sm font-medium whitespace-nowrap text-[var(--sv-iris-bright)] transition hover:underline"
             >
               {link.label}
             </Link>
           )}
         </div>
 
-        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="sv-rv sv-rv-cards sv-rv-zoom -mx-6 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
           {posts.map((post, i) => (
             <article
               key={post.title}
-              className="sv-enter sv-hover-lift group relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-[16px] ring-1 ring-white/[0.07]"
+              className="sv-enter sv-hover-lift group relative flex min-h-[340px] w-[78%] shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[16px] ring-1 ring-white/[0.07] sm:w-auto"
               style={{ '--i': i } as CSSProperties}
             >
               <VideoPreview

@@ -41,7 +41,10 @@ export function LandingUseCases({
   const cardBase = titleWords.length + 1;
 
   return (
-    <RevealSection id="use-cases" className="sv-night sv-section">
+    <RevealSection
+      id="use-cases"
+      className="sv-night sv-section sv-section-cont"
+    >
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <div>
           <p className="text-[13px] text-white/60">{label}</p>
@@ -65,13 +68,13 @@ export function LandingUseCases({
           </p>
         </div>
 
-        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="sv-rv sv-rv-cards sv-rv-zoom -mx-6 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4">
           {cases.map((card, index) => {
             const Icon = card.icon;
             return (
               <article
                 key={card.title}
-                className="sv-enter sv-hover-lift sv-press group relative block overflow-hidden rounded-[16px] bg-[#0a0e15] ring-1 ring-white/[0.07]"
+                className="sv-enter sv-hover-lift sv-press group relative block w-[78%] shrink-0 snap-center overflow-hidden rounded-[16px] bg-[#0a0e15] ring-1 ring-white/[0.07] sm:w-auto"
                 style={{ '--i': cardBase + index } as CSSProperties}
               >
                 <div className="relative aspect-[4/3] overflow-hidden rounded-t-[16px] bg-black/40">

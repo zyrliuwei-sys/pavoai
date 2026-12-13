@@ -30,7 +30,10 @@ export function LandingWhatsNew({
   cards,
 }: LandingWhatsNewProps) {
   return (
-    <RevealSection id="whats-new" className="sv-paper sv-section">
+    <RevealSection
+      id="whats-new"
+      className="sv-paper sv-section sv-section-cont"
+    >
       <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
         <header className="flex items-end justify-between gap-4">
           <div>
@@ -42,7 +45,7 @@ export function LandingWhatsNew({
           {link ? (
             <Link
               href={link.href}
-              className="text-sm font-medium text-[var(--sv-iris)] hover:underline"
+              className="shrink-0 text-sm font-medium whitespace-nowrap text-[var(--sv-iris)] hover:underline"
             >
               {link.label}
             </Link>
