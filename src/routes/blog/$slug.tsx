@@ -211,7 +211,7 @@ function BlogPostPage() {
   return (
     <div className="bg-background text-foreground flex min-h-screen flex-col">
       <Header />
-      <main className="flex-1 px-6 py-12 md:px-8 md:py-16">
+      <main className="flex-1 px-6 pt-28 pb-14 md:px-8 md:pt-32">
         {post.preview && (
           <PreviewBanner
             info={post.previewInfo}
@@ -234,7 +234,7 @@ function BlogPostPage() {
                 {m['blog.sponsored']()}
               </span>
             )}
-            <h1 className="text-foreground text-3xl font-semibold tracking-tight md:text-4xl">
+            <h1 className="sv-display text-foreground text-[clamp(1.6rem,1.2rem+1.6vw,2.5rem)] leading-[1.18]">
               {post.title}
             </h1>
             <div className="text-muted-foreground mt-4 flex items-center gap-4 text-sm">
@@ -271,7 +271,7 @@ function BlogPostPage() {
             <img
               src={post.image}
               alt={post.imageAlt ?? post.title}
-              className="border-border mb-8 w-full rounded-2xl border object-cover"
+              className="mb-8 w-full rounded-[28px] object-cover"
             />
           )}
 

@@ -81,7 +81,8 @@ function AuthCallbackPage() {
   }, [isPending, session?.user, configQuery.isSuccess, configQuery.data]);
 
   return (
-    <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-3 p-6">
+    <div className="bg-background relative isolate flex min-h-svh flex-col items-center justify-center gap-3 overflow-hidden p-6">
+      <div aria-hidden className="sv-dome -z-10" />
       {error ? (
         <p className="text-destructive text-sm">{error}</p>
       ) : (

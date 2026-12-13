@@ -1,7 +1,7 @@
-import type { CSSProperties } from 'react';
 import { ArrowRight } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
+import { cn } from '@/lib/utils';
 import { RevealSection } from '@/components/landing/reveal';
 import {
   VideoPreview,
@@ -11,92 +11,104 @@ import {
 export interface BlogCardItem {
   title: string;
   excerpt: string;
-  category: string;
   date: string;
   video: PreviewVideo;
   href: string;
 }
 
 export interface LandingBlogProps {
-  label: string;
   title: string;
   link?: { label: string; href: string };
   posts: BlogCardItem[];
-  readLabel: string;
   playLabel: string;
   pauseLabel: string;
 }
 
+/** One lead story, then the rest as compact rows beside it. */
 export function LandingBlog({
-  label,
   title,
   link,
   posts,
-  readLabel,
   playLabel,
   pauseLabel,
 }: LandingBlogProps) {
   return (
-    <RevealSection id="blog" className="sv-night sv-section relative">
-      <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
-        <div className="flex items-end justify-between gap-6">
-          <div>
-            <p className="text-[13px] text-white/60">{label}</p>
-            <h2 className="sv-display mt-3 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-none">
-              {title}
-            </h2>
-          </div>
-          {link && (
-            <Link
-              href={link.href}
-              className="shrink-0 text-sm font-medium whitespace-nowrap text-[var(--sv-iris-bright)] transition hover:underline"
-            >
-              {link.label}
-            </Link>
-          )}
+    <RevealSection id="blog" className="sv-section sv-section-cont">
+      <div className="mx-auto w-full max-w-[1180px] px-5 sm:px-8">
+        <h2 className="sv-display max-w-[18ch] text-[clamp(1.75rem,1.2rem+2.4vw,3.25rem)] leading-[1.12]">
+          {title}
+        </h2>
+
+        <div className="sv-rv sv-rv-cards mt-8 grid gap-6 lg:mt-12 lg:grid-cols-12 lg:grid-rows-2 lg:gap-x-12 lg:gap-y-8">
+          {posts.map((post, i) => {
+            const lead = i === 0;
+            return (
+              <article
+                key={post.title}
+                className={cn(
+                  lead
+                    ? 'lg:col-span-7 lg:row-span-2'
+                    : 'grid grid-cols-[120px_1fr] items-center gap-5 sm:grid-cols-[180px_1fr] lg:col-span-5'
+                )}
+              >
+                <div
+                  className={cn(
+                    'relative overflow-hidden bg-[var(--sv-night)]',
+                    lead
+                      ? 'sv-leaf aspect-[16/10]'
+                      : 'aspect-square rounded-full'
+                  )}
+                >
+                  <VideoPreview
+                    video={post.video}
+                    alt={post.title}
+                    playLabel={playLabel}
+                    pauseLabel={pauseLabel}
+                    buttonClassName={
+                      lead
+                        ? 'bottom-5 left-5'
+                        : 'bottom-2 left-1/2 -translate-x-1/2'
+                    }
+                  />
+                </div>
+                <Link
+                  href={post.href}
+                  className={cn('group block', lead && 'mt-5')}
+                >
+                  <time className="text-[13px] text-[var(--sv-soft)]">
+                    {post.date}
+                  </time>
+                  <h3
+                    className={cn(
+                      'mt-1 leading-snug font-semibold group-hover:text-[var(--sv-iris)]',
+                      lead ? 'text-xl lg:text-[26px]' : 'text-[16px] lg:text-lg'
+                    )}
+                  >
+                    {post.title}
+                  </h3>
+                  <p
+                    className={cn(
+                      'mt-2 max-w-[56ch] text-[14px] leading-relaxed text-[var(--sv-soft)]',
+                      !lead && 'max-sm:hidden'
+                    )}
+                  >
+                    {post.excerpt}
+                  </p>
+                </Link>
+              </article>
+            );
+          })}
         </div>
 
-        <div className="sv-rv sv-rv-cards sv-rv-zoom -mx-6 mt-8 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6 sm:mx-0 sm:mt-10 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-3">
-          {posts.map((post, i) => (
-            <article
-              key={post.title}
-              className="sv-enter sv-hover-lift group relative flex min-h-[340px] w-[78%] shrink-0 snap-center flex-col justify-end overflow-hidden rounded-[16px] ring-1 ring-white/[0.07] sm:w-auto"
-              style={{ '--i': i } as CSSProperties}
-            >
-              <VideoPreview
-                video={post.video}
-                alt={post.title}
-                playLabel={playLabel}
-                pauseLabel={pauseLabel}
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
-              <Link
-                href={post.href}
-                className="relative p-5 focus-visible:outline-2 focus-visible:outline-white"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/80 backdrop-blur">
-                    {post.category}
-                  </span>
-                  <span className="text-[11px] text-white/60">{post.date}</span>
-                </div>
-                <h3 className="mt-3 line-clamp-2 text-[17px] leading-snug font-semibold text-white">
-                  {post.title}
-                </h3>
-                <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-white/60">
-                  {post.excerpt}
-                </p>
-                <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-[var(--sv-iris-bright)]">
-                  {readLabel}
-                  <ArrowRight
-                    size={14}
-                    className="transition-transform group-hover:translate-x-0.5"
-                  />
-                </span>
-              </Link>
-            </article>
-          ))}
-        </div>
+        {link && (
+          <Link
+            href={link.href}
+            className="mt-8 inline-flex h-12 items-center gap-2 rounded-full bg-[var(--sv-ink)] px-6 text-[15px] font-semibold text-[var(--sv-paper)] transition-opacity hover:opacity-85"
+          >
+            {link.label}
+            <ArrowRight size={16} aria-hidden />
+          </Link>
+        )}
       </div>
     </RevealSection>
   );

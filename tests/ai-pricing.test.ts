@@ -13,6 +13,7 @@ import {
   evoDuration,
   evoDurationOptions,
   generationCredits,
+  lowestVideoOffer,
   purchasedCredits,
 } from '../src/config/ai-pricing';
 import { pricingCatalog } from '../src/config/pricing';
@@ -283,4 +284,14 @@ test('concurrent generations cannot spend the same package balance twice; a fail
     updateTask({ taskId: tasks[0].id, status: AITaskStatus.FAILED }),
   ]);
   assert.equal(await getBalance(userId), budget);
+});
+
+test('the lowest advertised price is the cheapest video we really charge', () => {
+  const offer = lowestVideoOffer();
+  assert.deepEqual(offer, {
+    label: 'Wan 2.7',
+    quality: '720p',
+    duration: 5,
+    credits: 3200,
+  });
 });

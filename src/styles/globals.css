@@ -3,18 +3,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Font families: Pavo AI brand stack ("screening room").
-   display: Cormorant Garamond (Latin) / Songti-class serif (CJK), used sparingly
-   body:    Inter Tight / PingFang
-   mono:    IBM Plex Mono, timecodes & camera metadata only */
+/* Font families: Pavo AI "open plumage" stack.
+   display: Unbounded (Latin, round and wide) / heavy system sans (CJK)
+   body:    Onest / PingFang */
 :root {
   --font-sans:
-    'Inter Tight Variable', 'Inter Tight', 'Noto Sans SC', 'PingFang SC',
-    'Microsoft YaHei', sans-serif;
+    'Onest Variable', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei',
+    sans-serif;
   --font-serif-display:
-    'Cormorant Garamond', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC',
-    'STSong', serif;
-  --font-mono-display: 'IBM Plex Mono', 'SF Mono', ui-monospace, monospace;
+    'Unbounded Variable', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei',
+    sans-serif;
+  --font-mono-display: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 
 @theme inline {
@@ -58,87 +57,83 @@
     var(--font-sans), -apple-system, 'system-ui', 'Segoe UI', Helvetica, Arial,
     sans-serif;
   --font-mono: var(--font-mono-display);
-  /* CJK serif glyphs use locally-installed fonts — a Chinese serif webfont
-     ships 300+ @font-face subsets (~100KB render-blocking CSS on every page)
-     and is not worth it for headings. */
-  --font-serif:
-    var(--font-serif-display), ui-serif, Georgia, Cambria, 'Times New Roman',
-    'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'SimSun', Times, serif;
+  /* `font-serif` is the display slot across the app: same face as headings. */
+  --font-serif: var(--font-serif-display);
 }
 
 @layer base {
-  /* Pavo AI brand palette — "night stage / paper spec".
-     Iris: desaturated peacock teal, the single programmatic accent.
-     Gold: warm feather-eye highlight, reserved for live markers only. */
+  /* Pavo AI brand palette: "open plumage".
+     Cool mist page, petrol ink, cobalt for every primary action. Peacock
+     turquoise only ever sits on ink or cobalt. */
   :root {
-    --background: oklch(0.967 0.008 85);
-    --foreground: oklch(0.2 0.008 70);
-    --card: oklch(0.985 0.005 85);
-    --card-foreground: oklch(0.2 0.008 70);
-    --popover: oklch(0.985 0.005 85);
-    --popover-foreground: oklch(0.2 0.008 70);
-    --primary: oklch(0.22 0.008 70);
-    --primary-foreground: oklch(0.96 0.01 85);
-    --secondary: oklch(0.93 0.01 85);
-    --secondary-foreground: oklch(0.2 0.008 70);
-    --muted: oklch(0.93 0.01 85);
-    --muted-foreground: oklch(0.48 0.012 70);
-    --accent: oklch(0.92 0.025 80);
-    --accent-foreground: oklch(0.32 0.04 70);
-    --destructive: oklch(0.55 0.19 28);
-    --destructive-foreground: oklch(0.55 0.19 28);
-    --border: oklch(0.88 0.01 80);
-    --input: oklch(0.88 0.01 80);
-    --ring: oklch(0.62 0.07 80);
-    --chart-1: oklch(0.62 0.07 80);
-    --chart-2: oklch(0.45 0.02 70);
-    --chart-3: oklch(0.78 0.06 85);
-    --chart-4: oklch(0.35 0.01 70);
-    --chart-5: oklch(0.55 0.08 50);
-    --radius: 0.5rem;
-    --sidebar: oklch(0.95 0.009 85);
-    --sidebar-foreground: oklch(0.2 0.008 70);
-    --sidebar-primary: oklch(0.22 0.008 70);
-    --sidebar-primary-foreground: oklch(0.96 0.01 85);
-    --sidebar-accent: oklch(0.92 0.012 85);
-    --sidebar-accent-foreground: oklch(0.2 0.008 70);
-    --sidebar-border: oklch(0.88 0.01 80);
-    --sidebar-ring: oklch(0.62 0.07 80);
+    --background: oklch(0.962 0.008 205);
+    --foreground: oklch(0.25 0.04 215);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.25 0.04 215);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.25 0.04 215);
+    --primary: oklch(0.44 0.22 267);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.92 0.016 200);
+    --secondary-foreground: oklch(0.25 0.04 215);
+    --muted: oklch(0.925 0.014 200);
+    --muted-foreground: oklch(0.47 0.03 215);
+    --accent: oklch(0.92 0.035 268);
+    --accent-foreground: oklch(0.25 0.04 215);
+    --destructive: oklch(0.55 0.2 25);
+    --destructive-foreground: oklch(0.55 0.2 25);
+    --border: oklch(0.875 0.016 205);
+    --input: oklch(0.875 0.016 205);
+    --ring: oklch(0.44 0.22 267);
+    --chart-1: oklch(0.44 0.22 267);
+    --chart-2: oklch(0.72 0.11 185);
+    --chart-3: oklch(0.42 0.06 215);
+    --chart-4: oklch(0.72 0.13 266);
+    --chart-5: oklch(0.85 0.07 185);
+    --radius: 0.875rem;
+    --sidebar: oklch(1 0 0);
+    --sidebar-foreground: oklch(0.25 0.04 215);
+    --sidebar-primary: oklch(0.44 0.22 267);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent: oklch(0.92 0.035 268);
+    --sidebar-accent-foreground: oklch(0.25 0.04 215);
+    --sidebar-border: oklch(0.875 0.016 205);
+    --sidebar-ring: oklch(0.44 0.22 267);
   }
 
   .dark {
-    --background: oklch(0.17 0.004 70);
-    --foreground: oklch(0.93 0.012 85);
-    --card: oklch(0.2 0.004 70);
-    --card-foreground: oklch(0.93 0.012 85);
-    --popover: oklch(0.2 0.004 70);
-    --popover-foreground: oklch(0.93 0.012 85);
-    --primary: oklch(0.79 0.06 82);
-    --primary-foreground: oklch(0.18 0.006 70);
-    --secondary: oklch(0.235 0.005 70);
-    --secondary-foreground: oklch(0.93 0.012 85);
-    --muted: oklch(0.235 0.005 70);
-    --muted-foreground: oklch(0.7 0.012 80);
-    --accent: oklch(0.25 0.008 75);
-    --accent-foreground: oklch(0.93 0.012 85);
-    --destructive: oklch(0.62 0.19 28);
-    --destructive-foreground: oklch(0.62 0.19 28);
-    --border: oklch(0.28 0.006 70);
-    --input: oklch(0.28 0.006 70);
-    --ring: oklch(0.79 0.06 82);
-    --chart-1: oklch(0.79 0.06 82);
-    --chart-2: oklch(0.6 0.02 75);
-    --chart-3: oklch(0.86 0.04 85);
-    --chart-4: oklch(0.45 0.01 70);
-    --chart-5: oklch(0.65 0.08 50);
-    --sidebar: oklch(0.19 0.004 70);
-    --sidebar-foreground: oklch(0.93 0.012 85);
-    --sidebar-primary: oklch(0.79 0.06 82);
-    --sidebar-primary-foreground: oklch(0.18 0.006 70);
-    --sidebar-accent: oklch(0.25 0.006 70);
-    --sidebar-accent-foreground: oklch(0.93 0.012 85);
-    --sidebar-border: oklch(0.28 0.006 70);
-    --sidebar-ring: oklch(0.79 0.06 82);
+    --background: oklch(0.205 0.03 215);
+    --foreground: oklch(0.95 0.012 195);
+    --card: oklch(0.255 0.035 215);
+    --card-foreground: oklch(0.95 0.012 195);
+    --popover: oklch(0.265 0.035 215);
+    --popover-foreground: oklch(0.95 0.012 195);
+    --primary: oklch(0.53 0.235 266);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.31 0.036 215);
+    --secondary-foreground: oklch(0.95 0.012 195);
+    --muted: oklch(0.3 0.035 215);
+    --muted-foreground: oklch(0.76 0.025 200);
+    --accent: oklch(0.33 0.07 265);
+    --accent-foreground: oklch(0.95 0.012 195);
+    --destructive: oklch(0.68 0.18 25);
+    --destructive-foreground: oklch(0.68 0.18 25);
+    --border: oklch(0.35 0.034 215);
+    --input: oklch(0.35 0.034 215);
+    --ring: oklch(0.72 0.13 266);
+    --chart-1: oklch(0.65 0.18 266);
+    --chart-2: oklch(0.72 0.11 185);
+    --chart-3: oklch(0.42 0.06 215);
+    --chart-4: oklch(0.72 0.13 266);
+    --chart-5: oklch(0.85 0.07 185);
+    --sidebar: oklch(0.23 0.033 215);
+    --sidebar-foreground: oklch(0.95 0.012 195);
+    --sidebar-primary: oklch(0.53 0.235 266);
+    --sidebar-primary-foreground: oklch(1 0 0);
+    --sidebar-accent: oklch(0.33 0.07 265);
+    --sidebar-accent-foreground: oklch(0.95 0.012 195);
+    --sidebar-border: oklch(0.35 0.034 215);
+    --sidebar-ring: oklch(0.72 0.13 266);
   }
 }
 
@@ -437,23 +432,42 @@
 }
 
 /* ---------------------------------------------------------------------------
- * Pavo AI landing design system: "screening room".
- * Warm charcoal night sections alternate with ivory paper sections.
- * One accent: champagne brass, used for hairlines, emphasis and the CTA.
+ * Pavo AI landing design system: "open plumage".
+ * Pavo is the peacock. Clips fan out around the generator like a tail, and
+ * the same rounded feather, disc and pill shapes carry through the page.
+ * Shape rule: media is a feather/disc/leaf, panels are 28px, controls are pills.
  * ------------------------------------------------------------------------- */
 :root {
-  --sv-night: #141312;
-  --sv-night-raised: #1b1a18;
-  --sv-night-foreground: #efeae1;
-  --sv-night-muted: rgba(239, 234, 225, 0.62);
-  --sv-paper: #f5f1ea;
-  --sv-ink: #1c1a17;
-  --sv-iris: #8c6f42; /* brass: accent on paper, text-safe */
-  --sv-iris-strong: #d6c29a; /* CTA fill (dark text) */
-  --sv-iris-deep: #c4ad80; /* CTA hover */
-  --sv-iris-bright: #d6c29a; /* champagne accent on night */
-  --sv-cta-fg: #1a1814;
-  --sv-gold: #d6c29a;
+  --sv-paper: #edf4f5;
+  --sv-card: #ffffff;
+  --sv-ink: #08262e;
+  --sv-soft: #48616a;
+  --sv-line: rgba(8, 38, 46, 0.14);
+  --sv-tint: #cfe8e5;
+  --sv-tint-2: #d9e0ff;
+  --sv-night: #08262e;
+  --sv-night-raised: #0e3540;
+  --sv-night-foreground: #ecf6f5;
+  --sv-night-muted: rgba(236, 246, 245, 0.68);
+  --sv-iris: #2236c9; /* accent text on the page */
+  --sv-iris-strong: #2138cc; /* CTA fill */
+  --sv-iris-deep: #14238f; /* CTA hover */
+  --sv-iris-bright: #7ce9d8; /* turquoise accent on ink and cobalt */
+  --sv-cta-fg: #ffffff;
+  --sv-gold: #7ce9d8;
+}
+.dark {
+  --sv-paper: #071d23;
+  --sv-card: #0f323b;
+  --sv-ink: #ecf6f5;
+  --sv-soft: #a5bfc2;
+  --sv-line: rgba(236, 246, 245, 0.16);
+  --sv-tint: #11414a;
+  --sv-tint-2: #1c2a6b;
+  --sv-night: #04161b;
+  --sv-iris: #9fb0ff;
+  --sv-iris-strong: #3450ec;
+  --sv-iris-deep: #2740d0;
 }
 
 @layer utilities {
@@ -462,11 +476,12 @@
     color: var(--sv-night-foreground);
   }
 
-  /* Display face: Cormorant Garamond (Latin) / Song serif (CJK). */
+  /* Display face: Unbounded (Latin) / heavy system sans (CJK). */
   .sv-display {
     font-family: var(--font-serif-display);
-    font-weight: 500;
-    letter-spacing: -0.015em;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
     font-feature-settings:
       'kern' 1,
       'liga' 1;
@@ -504,9 +519,124 @@
 
   /* Camera-report metadata: timecodes, resolutions, model tags. */
   .sv-meta {
-    font-family: var(--font-mono-display);
     font-feature-settings: 'tnum' 1;
-    letter-spacing: 0.02em;
+  }
+
+  /* ---- Curved wall ------------------------------------------------------- */
+
+  /* Panels stand on the inside of a cylinder. --k is the signed position from
+     the front panel, --n its distance from it. */
+  .sv-wall {
+    --w: clamp(124px, 15.5vw, 290px);
+    position: relative;
+    width: 0;
+    height: clamp(210px, 29svh, 280px);
+    perspective: 900px;
+    perspective-origin: 50% 42%;
+  }
+  @media (width >= 40rem) {
+    .sv-wall {
+      --w: clamp(150px, 15.5vw, 290px);
+      height: clamp(240px, 40svh, 500px);
+    }
+  }
+  .sv-wall-panel {
+    position: absolute;
+    top: 0;
+    left: calc(var(--w) / -2);
+    width: var(--w);
+    height: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--sv-night);
+    backface-visibility: hidden;
+    transform: translateZ(calc(var(--w) * 3.1)) rotateY(calc(var(--k) * -18deg))
+      translateZ(calc(var(--w) * -3.2));
+    transition: transform 1s var(--sv-ease);
+    animation: sv-wall-open 1.4s var(--sv-ease) backwards;
+  }
+  .sv-wall-panel[data-wraps='true'] {
+    transition: none;
+  }
+  .sv-wall-panel > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    border-radius: inherit;
+    object-fit: cover;
+    transition: scale 0.8s var(--sv-ease);
+  }
+  .sv-wall-panel:hover > * {
+    scale: 1.05;
+  }
+  .sv-wall-panel:focus-visible {
+    outline: 3px solid var(--sv-iris-bright);
+    outline-offset: 4px;
+  }
+  .sv-wall-panel:disabled {
+    cursor: wait;
+  }
+
+  /* ---- Deep space --------------------------------------------------------- */
+
+  /* Every large blue surface: near-black blue, lit from one edge like the
+     atmosphere of a planet, with stars and film grain on top.
+     --glow moves the light. */
+  .sv-space,
+  .sv-dome {
+    --glow: 50% 112%;
+    background-color: #070c33;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .86 0 0 0 0 1 1.1 1.1 0 0 -.85'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),
+      radial-gradient(circle at 18% 24%, #fff 0 0.7px, transparent 1.3px),
+      radial-gradient(circle at 71% 12%, #cfd9ff 0 0.9px, transparent 1.5px),
+      radial-gradient(circle at 46% 63%, #fff 0 0.6px, transparent 1.2px),
+      radial-gradient(circle at 88% 78%, #b9f3ea 0 0.8px, transparent 1.4px),
+      radial-gradient(
+        95% 78% at var(--glow),
+        #4766ff 0%,
+        #2a41d8 24%,
+        #18279a 48%,
+        transparent 78%
+      ),
+      radial-gradient(70% 60% at 12% 0%, #2a1f86 0%, transparent 70%),
+      linear-gradient(170deg, #050824 0%, #0c1450 60%, #111c6e 100%);
+    background-size:
+      240px 240px,
+      310px 270px,
+      430px 350px,
+      370px 410px,
+      530px 470px,
+      auto,
+      auto,
+      auto;
+  }
+
+  /* A cobalt dome that stands behind the account forms. */
+  .sv-dome {
+    position: absolute;
+    top: 124px;
+    bottom: 0;
+    left: 50%;
+    width: max(100%, 860px);
+    transform: translateX(-50%);
+    border-radius: 50% 50% 0 0 / 420px 420px 0 0;
+  }
+  @media (width >= 64rem) {
+    .sv-dome {
+      top: 180px;
+      width: 1180px;
+    }
+  }
+
+  /* Leaf: two opposite round corners. */
+  .sv-leaf {
+    border-radius: 0 42% 0 42% / 0 34% 0 34%;
+  }
+  .sv-swap {
+    animation: sv-swap 0.6s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   /* Letterbox frame: hairline iris gate above widescreen media. */
@@ -519,10 +649,10 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    box-shadow: inset 0 0 0 1px rgba(214, 194, 154, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(124, 233, 216, 0.14);
     background: linear-gradient(
       180deg,
-      rgba(214, 194, 154, 0.06),
+      rgba(124, 233, 216, 0.06),
       transparent 18%
     );
   }
@@ -578,7 +708,7 @@
     height: 6px;
     border-radius: 9999px;
     background: var(--sv-gold);
-    box-shadow: 0 0 0 0 rgba(212, 169, 78, 0.55);
+    box-shadow: 0 0 0 0 rgba(124, 233, 216, 0.55);
     animation: sv-live 2s ease-in-out infinite;
   }
 
@@ -704,7 +834,7 @@
     background: linear-gradient(
       115deg,
       transparent 42%,
-      rgba(214, 194, 154, 0.14) 50%,
+      rgba(124, 233, 216, 0.14) 50%,
       transparent 58%
     );
     animation: sv-scan 2.4s var(--sv-ease) infinite;
@@ -715,7 +845,7 @@
     inset: 0;
     background: radial-gradient(
       60% 50% at 50% 50%,
-      rgba(214, 194, 154, 0.06),
+      rgba(124, 233, 216, 0.06),
       transparent 70%
     );
     animation: sv-scan-glow 2.8s ease-in-out infinite;
@@ -757,7 +887,7 @@
   outline-offset: 2px;
 }
 html {
-  scrollbar-color: rgba(140, 125, 100, 0.4) transparent;
+  scrollbar-color: rgba(72, 97, 106, 0.4) transparent;
   scroll-behavior: smooth;
 }
 ::-webkit-scrollbar {
@@ -774,11 +904,13 @@ html {
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(214, 194, 154, 0.45);
+  background: rgba(124, 233, 216, 0.45);
   background-clip: content-box;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sv-wall-panel,
+  .sv-swap,
   .sv-enter,
   .sv-marquee-track,
   .sv-live,
@@ -808,8 +940,27 @@ html {
     transform: none;
     transition: none;
   }
-  .sv-underline {
+  .sv-underline,
+  .sv-wall-panel,
+  .sv-wall-panel > * {
     transition: none;
+  }
+}
+
+@keyframes sv-wall-open {
+  from {
+    opacity: 0;
+    transform: translateZ(calc(var(--w) * 3.1)) rotateY(0deg)
+      translateZ(calc(var(--w) * -3.6));
+  }
+}
+
+@keyframes sv-swap {
+  from {
+    clip-path: circle(0% at 50% 100%);
+  }
+  to {
+    clip-path: circle(150% at 50% 100%);
   }
 }
 
@@ -852,11 +1003,11 @@ html {
   0%,
   100% {
     opacity: 1;
-    box-shadow: 0 0 0 0 rgba(212, 169, 78, 0.45);
+    box-shadow: 0 0 0 0 rgba(124, 233, 216, 0.45);
   }
   50% {
     opacity: 0.6;
-    box-shadow: 0 0 0 5px rgba(212, 169, 78, 0);
+    box-shadow: 0 0 0 5px rgba(124, 233, 216, 0);
   }
 }
 

@@ -10,7 +10,7 @@ const STATIC_PAGES: { path: string; title: string; description: string }[] = [
   {
     path: '/pavo-ai-video-generator',
     title: `${envConfigs.app_name} Video Generator`,
-    description: 'Text-to-video studio with Seedance 2.0 and Wan 2.7',
+    description: 'Generate, preview and download videos from text prompts.',
   },
   { path: '/blog', title: 'Blog', description: 'Blog posts and articles' },
 ];

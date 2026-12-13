@@ -19,28 +19,22 @@ import {
 } from '@/core/ai/evolink';
 import { getAuth, getEmailProvider } from '@/core/auth';
 import { worksBucket } from '@/core/storage/works';
-import { FREE_IMAGE_WAIT_MS } from '@/config/generation-queue';
 import {
   AITaskStatus,
   attachTaskInfo,
   createTask,
   findTask,
-  ImagePreviewUsedError,
   updateTask,
 } from '@/modules/ai-tasks/service';
 import { getAllConfigs } from '@/modules/config/service';
-import { getBalance } from '@/modules/credits/service';
 import { generationDelivery } from '@/lib/generation-delivery';
 import { enforceMinIntervalRateLimit } from '@/lib/rate-limit';
 import { respData, respErr, respJson } from '@/lib/resp';
 import { getLocale } from '@/paraglide/runtime.js';
 
 /**
- * Landing-page generator backed by EvoLink. Video generation and full-size
- * downloads are paid features. A user may create one image-only preview when
- * their balance is empty; preview tasks are temporary and never receive a
- * download URL. Paid tasks consume credits when created and auto-revoke them
- * if the provider fails.
+ * Landing-page generator backed by EvoLink. Video only, always paid: tasks
+ * consume credits when created and auto-revoke them if the provider fails.
  */
 
 const PROMPT_MAX = 2000;
@@ -101,7 +95,8 @@ async function POST({ request }: { request: Request }) {
     const entry = Object.hasOwn(EVO_MODELS, String(body.model))
       ? EVO_MODELS[String(body.model)]
       : undefined;
-    if (!entry) return respErr('Unknown model');
+    // Image models remain in the catalog for old results only.
+    if (entry?.kind !== 'video') return respErr('Unknown model');
 
     const aspect = EVO_ASPECTS.includes(String(body.aspect))
       ? String(body.aspect)
@@ -117,11 +112,7 @@ async function POST({ request }: { request: Request }) {
       });
     }
 
-    const previewRequested = body.preview === true && entry.kind === 'image';
-    const hasCredits = previewRequested ? (await getBalance(userId)) > 0 : true;
-    const previewOnly = previewRequested && !hasCredits;
-    const requestedDelivery = generationDelivery(anonymous, email);
-    const delivery = previewOnly ? 'temporary' : requestedDelivery;
+    const delivery = generationDelivery(anonymous, email);
     const allConfigs = await getAllConfigs();
     if (delivery !== 'temporary' && !worksBucket())
       return respErr(
@@ -131,13 +122,15 @@ async function POST({ request }: { request: Request }) {
       return respErr(
         'Email delivery is temporarily unavailable. Clear the email to download on this page, or try again later.'
       );
-    const access = anonymous || previewOnly ? newGenerationAccess() : '';
+    const access = anonymous ? newGenerationAccess() : '';
 
     const configs = await readEvoConfigs();
-    if (!configs.apiKey) return respErr('EvoLink API key is not configured');
+    if (!configs.apiKey)
+      return respErr(
+        'Video generation is temporarily unavailable. Please try again later.'
+      );
 
-    // Charge credits atomically with the task row. An empty-balance image may
-    // claim the one-time preview slot instead.
+    // Charge credits atomically with the task row.
     let task;
     try {
       task = await createTask({
@@ -146,47 +139,24 @@ async function POST({ request }: { request: Request }) {
         provider: 'evolink',
         model: entry.model,
         prompt,
-        costCredits: previewOnly
-          ? 0
-          : evoCostCredits(entry, quality, fast, duration),
-        scene: previewOnly ? 'image_preview' : 'generation_delivery_pending',
-        previewOnly,
-        initialTaskInfo: previewOnly
-          ? {
-              queuedModelId: String(body.model),
-              queueUntil: Date.now() + FREE_IMAGE_WAIT_MS,
-            }
-          : undefined,
+        costCredits: evoCostCredits(entry, quality, fast, duration),
+        scene: 'generation_delivery_pending',
         options: {
           duration,
           quality,
           aspect,
           fast,
           delivery,
-          previewOnly,
           email: email || undefined,
           locale: getLocale(),
           accessHash: access ? accessHash(access) : undefined,
         },
       });
     } catch (error: any) {
-      if (error instanceof ImagePreviewUsedError)
-        return respJson(
-          402,
-          'Image preview already used — top up to generate another'
-        );
       if (String(error?.message || '').includes('Insufficient credits'))
         return respJson(402, 'Insufficient credits — top up to generate');
       throw error;
     }
-
-    // Free previews are submitted only after their disclosed waiting period.
-    if (previewOnly)
-      return respData({
-        taskId: task.id,
-        access,
-        ...generationStatus(task, access),
-      });
 
     // Create the upstream task; on failure revoke the charge.
     try {

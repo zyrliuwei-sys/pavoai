@@ -51,7 +51,7 @@ export function LandingComparison({
               {title}
             </h2>
           </div>
-          <p className="max-w-[44ch] text-[15px] leading-[1.75] text-stone-600 lg:col-span-5 lg:pb-2">
+          <p className="max-w-[44ch] text-[15px] leading-[1.75] text-[var(--sv-soft)] lg:col-span-5 lg:pb-2">
             {subtitle}
           </p>
         </div>
@@ -59,18 +59,18 @@ export function LandingComparison({
         <div className="sv-rv mt-12 grid overflow-hidden rounded-[8px] ring-1 ring-stone-300/70 lg:grid-cols-2">
           {/* Planning */}
           <div className="p-8 sm:p-12">
-            <p className="sv-eyebrow text-stone-500">{oldWay.kicker}</p>
+            <p className="sv-eyebrow text-[var(--sv-soft)]">{oldWay.kicker}</p>
             <h3 className="sv-display mt-4 text-[30px] leading-tight text-[var(--sv-ink)]">
               {oldWay.heading}
             </h3>
-            <p className="mt-3 max-w-[40ch] text-[14px] leading-[1.7] text-stone-600">
+            <p className="mt-3 max-w-[40ch] text-[14px] leading-[1.7] text-[var(--sv-soft)]">
               {oldWay.note}
             </p>
-            <ol className="mt-10 border-t border-stone-300/70">
+            <ol className="mt-10 border-t border-[var(--sv-line)]">
               {oldWay.items.map((item, index) => (
                 <li
                   key={item.name}
-                  className="flex items-baseline gap-5 border-b border-stone-300/70 py-4"
+                  className="flex items-baseline gap-5 border-b border-[var(--sv-line)] py-4"
                 >
                   <span className="sv-display w-6 shrink-0 text-[20px] text-[var(--sv-iris)] italic">
                     {index + 1}
@@ -78,7 +78,7 @@ export function LandingComparison({
                   <span className="flex-1 text-[15px] text-[var(--sv-ink)]">
                     {item.name}
                   </span>
-                  <span className="text-[12px] tracking-wide text-stone-500">
+                  <span className="text-[12px] tracking-wide text-[var(--sv-soft)]">
                     {item.category}
                   </span>
                 </li>

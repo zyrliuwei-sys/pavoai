@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { RevealSection } from '@/components/landing/reveal';
 import {
   VideoPreview,
@@ -11,64 +12,57 @@ export interface StepData {
 }
 
 export interface LandingHowItWorksProps {
-  label: string;
   title: string;
-  subtitle?: string;
   steps: StepData[];
   playLabel: string;
   pauseLabel: string;
 }
 
+/** Each step hangs a little lower than the last, so the row reads as a path. */
+const DROPS = ['', 'lg:mt-14', 'lg:mt-28', 'lg:mt-42'];
+
 export function LandingHowItWorks({
-  label,
   title,
-  subtitle,
   steps,
   playLabel,
   pauseLabel,
 }: LandingHowItWorksProps) {
   return (
-    <RevealSection id="how-it-works" className="sv-paper sv-section">
-      <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
-        <div className="sv-rv text-center">
-          <p className="sv-eyebrow text-[var(--sv-iris)]">{label}</p>
-          <h2 className="sv-display mt-5 text-[clamp(2.2rem,1.3rem+2.6vw,4rem)] leading-[1.04] text-[var(--sv-ink)]">
+    <RevealSection id="how-it-works" className="px-3 sm:px-5">
+      <div className="mx-auto max-w-[1400px] rounded-[40px] bg-[var(--sv-tint)] px-5 py-14 sm:px-10 lg:py-20">
+        <div className="mx-auto max-w-[1180px]">
+          <h2 className="sv-display text-[clamp(1.75rem,1.2rem+2.4vw,3.25rem)] leading-[1.12] lg:absolute lg:max-w-[14ch]">
             {title}
           </h2>
-          {subtitle ? (
-            <p className="mx-auto mt-4 max-w-[560px] text-[15px] leading-relaxed text-stone-500">
-              {subtitle}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="sv-rv sv-rv-cards sv-rv-zoom mt-8 grid gap-5 sm:mt-12 sm:grid-cols-2 sm:gap-10 lg:grid-cols-4 lg:gap-8">
-          {steps.map((step, index) => (
-            <div
-              key={step.title}
-              className="grid grid-cols-[112px_1fr] gap-x-4 sm:block"
-            >
-              <div className="relative row-span-2 aspect-[4/3] self-start overflow-hidden rounded-[6px] bg-[var(--sv-night)] sm:aspect-video">
-                <VideoPreview
-                  video={step.video}
-                  alt={step.title}
-                  playLabel={playLabel}
-                  pauseLabel={pauseLabel}
-                />
-              </div>
-              <div className="flex items-baseline gap-3 sm:mt-6 sm:border-t sm:border-stone-300/70 sm:pt-4">
-                <span className="sv-display text-[20px] text-[var(--sv-iris)] italic">
-                  {index + 1}
-                </span>
-                <h3 className="text-[15px] font-medium text-[var(--sv-ink)]">
-                  {step.title}
-                </h3>
-              </div>
-              <p className="mt-1 text-[13.5px] leading-[1.7] text-stone-600 sm:mt-2 sm:pl-[22px]">
-                {step.description}
-              </p>
-            </div>
-          ))}
+          <ol className="sv-rv sv-rv-cards mt-8 grid gap-6 sm:grid-cols-2 lg:mt-0 lg:grid-cols-4 lg:gap-5 lg:pt-32">
+            {steps.map((step, index) => (
+              <li
+                key={step.title}
+                className={cn(
+                  'grid grid-cols-[104px_1fr] items-center gap-x-5 lg:block',
+                  DROPS[index]
+                )}
+              >
+                <div className="relative aspect-square overflow-hidden rounded-full bg-[var(--sv-night)] lg:w-[88%]">
+                  <VideoPreview
+                    video={step.video}
+                    alt={step.title}
+                    playLabel={playLabel}
+                    pauseLabel={pauseLabel}
+                    buttonClassName="bottom-2 left-1/2 -translate-x-1/2 lg:bottom-5"
+                  />
+                </div>
+                <div className="lg:mt-5">
+                  <h3 className="text-[17px] leading-snug font-semibold lg:text-xl">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1.5 max-w-[30ch] text-[14px] leading-relaxed text-[var(--sv-ink)]/75">
+                    {step.description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
     </RevealSection>

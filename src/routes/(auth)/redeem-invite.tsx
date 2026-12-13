@@ -95,16 +95,18 @@ function RedeemInvitePage() {
 
   if (isPending || checking) {
     return (
-      <div className="bg-muted flex min-h-svh items-center justify-center">
+      <div className="bg-background relative isolate flex min-h-svh items-center justify-center overflow-hidden">
+        <div aria-hidden className="sv-dome -z-10" />
         <div className="border-primary size-6 animate-spin rounded-full border-2 border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="bg-muted flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">
+    <div className="bg-background relative isolate flex min-h-svh flex-col items-center justify-center gap-6 overflow-hidden p-6 md:p-10">
+      <div aria-hidden className="sv-dome -z-10" />
       <div className="flex w-full max-w-sm flex-col gap-6">
-        <span className="self-center font-serif text-lg tracking-[0.01em]">
+        <span className="sv-display self-center text-lg text-white">
           {envConfigs.app_name}
         </span>
         <Card>

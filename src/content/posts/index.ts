@@ -13,7 +13,7 @@ import { baseLocale } from '@/paraglide/runtime.js';
  * local posts via the pure helpers below.
  */
 export const BLOG_POST_SLUGS = [
-  'veo-3-1-vs-kling-3-0',
+  'video-modes-and-resolution',
   'how-to-write-cinematic-video-prompts',
   'ugc-ads-with-ai-prompts',
 ] as const;

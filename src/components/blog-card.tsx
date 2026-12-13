@@ -27,7 +27,7 @@ export function BlogCard({
   return (
     <Link
       href={href}
-      className="group border-border bg-card hover:border-foreground/20 relative flex flex-col overflow-hidden rounded-2xl border transition-all hover:shadow-sm"
+      className="group bg-card relative flex flex-col overflow-hidden rounded-[28px] transition-transform duration-300 hover:-translate-y-1"
     >
       {image && (
         <img

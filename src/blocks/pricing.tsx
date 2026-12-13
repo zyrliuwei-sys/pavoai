@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Film, Image, Sparkles } from 'lucide-react';
+import { Film, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
@@ -11,6 +11,7 @@ import { ApiError, apiPost } from '@/lib/api-client';
 import { paymentProviderSupportsCurrency } from '@/lib/payment-currency';
 import { getPricingDisplayAmounts } from '@/lib/pricing-display';
 import { currentPathWithQuery } from '@/lib/redirect';
+import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
 import { useOperations } from '@/hooks/use-operations';
@@ -93,9 +94,6 @@ export function usePricingGroups(): PricingGroup[] {
       });
       const amounts = getPricingDisplayAmounts(product);
       const checkoutPrice = money.format(amounts.checkoutPriceInCents / 100);
-      const images = Math.floor(
-        product.credits / evoCostCredits(EVO_MODELS['seedream-4'], '2K')
-      );
       const videos = Math.floor(
         product.credits / evoCostCredits(EVO_MODELS['wan-2-7'], '720p')
       );
@@ -123,12 +121,6 @@ export function usePricingGroups(): PricingGroup[] {
           ...(group.key === 'lifetime'
             ? [m['landing.pricing.credits_never_expire']()]
             : []),
-          {
-            icon: Image,
-            label: m['landing.pricing.feature_images']({
-              count: number.format(images),
-            }),
-          },
           {
             icon: Film,
             label: m['landing.pricing.feature_videos']({
@@ -344,6 +336,8 @@ export function Pricing({
   headingLevel = 2,
 }: { title?: string; headingLevel?: 1 | 2 } = {}) {
   const groups = usePricingGroups();
+  // Keep the full set for customers returning to an already started checkout.
+  const visibleGroups = groups.filter((group) => group.key !== 'yearly');
   const operations = useOperations();
   const { handleCheckout, providerModal } = usePricingCheckout();
   const resumedCheckout = useRef(false);
@@ -373,18 +367,24 @@ export function Pricing({
   }, [groups, handleCheckout]);
 
   return (
-    <section id="pricing" className="border-border sv-section border-t px-4">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-20 text-center">
-          <Heading className="font-serif text-4xl font-normal tracking-tight sm:text-5xl">
+    <section
+      id="pricing"
+      className={cn(
+        'sv-section px-5 sm:px-8',
+        headingLevel === 1 ? 'pt-28! lg:pt-36!' : 'sv-section-cont'
+      )}
+    >
+      <div className="mx-auto max-w-[1116px]">
+        <div className="mb-8">
+          <Heading className="sv-display text-[clamp(1.75rem,1.2rem+2.4vw,3.25rem)] leading-[1.12]">
             {title ?? m['landing.pricing.title']()}
           </Heading>
-          <p className="mt-5 opacity-75">
+          <p className="text-muted-foreground mt-3 text-[15px]">
             {m['landing.pricing.description']()}
           </p>
         </div>
         <PricingTable
-          groups={groups}
+          groups={visibleGroups}
           onCheckout={handleCheckout}
           initialGroup={
             operations.data?.enabled ? operations.data.defaultGroup : 'lifetime'
@@ -395,7 +395,7 @@ export function Pricing({
               : undefined
           }
         />
-        <p className="text-muted-foreground mt-5 text-center text-sm">
+        <p className="text-muted-foreground mt-6 text-sm">
           {m['landing.pricing.usage_note']()}
         </p>
       </div>

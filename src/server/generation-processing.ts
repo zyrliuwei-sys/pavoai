@@ -3,12 +3,7 @@ import {
   newGenerationAccess,
 } from '@/server/generation-access';
 
-import {
-  EVO_MODELS,
-  evoCostCredits,
-  evoCreateTask,
-  evoQueryTask,
-} from '@/core/ai/evolink';
+import { EVO_MODELS, evoCreateTask, evoQueryTask } from '@/core/ai/evolink';
 import { getEmailProvider } from '@/core/auth';
 import { storeWork } from '@/core/storage/works';
 import { envConfigs } from '@/config';
@@ -51,6 +46,7 @@ export async function processGeneration(taskId: string) {
       return;
     }
     if (task.status !== AITaskStatus.SUCCESS) {
+      // Only free image previews queued before images were removed land here.
       if (!info.evoTaskId && info.queuedModelId) {
         // A worker can stop after dispatch began but before its provider id
         // was saved. Fail/refund an abandoned claim rather than submit again.
@@ -204,15 +200,11 @@ export function generationStatus(
   const info = jsonObject(task.taskInfo);
   const options = deliveryOptions(task.options);
   const previewOnly = jsonObject(task.options).previewOnly === true;
-  const saved = jsonObject(task.options);
   const queued =
     task.status === AITaskStatus.PENDING &&
     !!info.queuedModelId &&
     !info.evoTaskId &&
     !info.submissionStartedAt;
-  const model = Object.hasOwn(EVO_MODELS, info.queuedModelId || '')
-    ? EVO_MODELS[info.queuedModelId]
-    : undefined;
   const ready =
     task.status === AITaskStatus.SUCCESS &&
     (options.delivery === 'temporary' || !!info.storageKey);
@@ -224,7 +216,6 @@ export function generationStatus(
     downloadUrl.searchParams.set('access', access);
   if (previewOnly) downloadUrl.searchParams.set('preview', '1');
   const relative = downloadUrl.pathname + downloadUrl.search;
-  const video = task.mediaType === 'video';
   return {
     status:
       task.status === AITaskStatus.FAILED
@@ -235,18 +226,9 @@ export function generationStatus(
             ? 'completed'
             : 'processing',
     progress: ready ? 100 : Math.min(95, Number(info.progress || 0)),
-    url:
-      ready && !video
-        ? `${relative}${downloadUrl.search ? '&' : '?'}inline=1`
-        : '',
+    url: ready ? `${relative}${downloadUrl.search ? '&' : '?'}inline=1` : '',
     downloadUrl: ready && !previewOnly ? relative : '',
     previewOnly,
-    queueUntil: queued ? Number(info.queueUntil || 0) : 0,
-    canUpgrade: queued && previewOnly,
-    priorityCredits:
-      queued && model
-        ? evoCostCredits(model, saved.quality, saved.fast === true)
-        : 0,
     delivery: options.delivery,
     emailSent: !!info.emailSentAt,
     error:

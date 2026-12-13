@@ -1,11 +1,4 @@
-import {
-  Github,
-  MessagesSquare,
-  Sparkles,
-  Twitter,
-  Wallet,
-  Youtube,
-} from 'lucide-react';
+import { Github, Twitter, Youtube } from 'lucide-react';
 
 import { envConfigs } from '@/config';
 import { m } from '@/paraglide/messages.js';
@@ -31,23 +24,6 @@ export function Footer() {
       logoSrc={envConfigs.app_logo}
       tagline={m['lp.footer.tagline']()}
       description={m['lp.footer.desc']()}
-      features={[
-        {
-          title: m['lp.footer.f1'](),
-          description: m['lp.footer.f1d'](),
-          icon: Wallet,
-        },
-        {
-          title: m['lp.footer.f2'](),
-          description: m['lp.footer.f2d'](),
-          icon: Sparkles,
-        },
-        {
-          title: m['lp.footer.f3'](),
-          description: m['lp.footer.f3d'](),
-          icon: MessagesSquare,
-        },
-      ]}
       columns={[
         {
           title: m['lp.footer.col1'](),
@@ -55,31 +31,13 @@ export function Footer() {
             { label: m['lp.footer.l11'](), href: '/pavo-ai-video-generator' },
             {
               label: m['lp.footer.l12'](),
-              href: '/?mode=video&model=seedance-2-0#generator',
+              href: '/?mode=video&preset=standard#generator',
             },
             {
               label: m['lp.footer.l13'](),
-              href: '/?mode=video&model=wan-2-7#generator',
+              href: '/?mode=video&preset=economy#generator',
             },
             { label: m['lp.footer.l14'](), href: '/settings/works' },
-          ],
-        },
-        {
-          title: m['lp.footer.col2'](),
-          links: [
-            { label: m['lp.footer.l21'](), href: '/?mode=image#generator' },
-            {
-              label: m['lp.footer.l22'](),
-              href: '/?mode=image&model=nano-banana-2#generator',
-            },
-            {
-              label: m['lp.footer.l23'](),
-              href: '/?mode=image&model=seedream-4#generator',
-            },
-            {
-              label: m['lp.footer.l24'](),
-              href: '/blog/how-to-write-cinematic-video-prompts',
-            },
           ],
         },
         {
@@ -111,7 +69,6 @@ export function Footer() {
         { icon: Github, href: 'https://github.com', label: 'GitHub' },
       ]}
       copyright={`© ${year} ${m['lp.footer.copyright']()}`}
-      bottomLinks={legal}
     />
   );
 }

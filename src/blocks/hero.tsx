@@ -3,17 +3,20 @@ import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
-import { useRouter } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
-import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
-import { FREE_IMAGE_WAIT_SECONDS } from '@/config/generation-queue';
+import {
+  EVO_MODELS,
+  evoCostCredits,
+  lowestVideoOffer,
+  purchasedCredits,
+} from '@/config/ai-pricing';
 import { landingVideos } from '@/config/landing-media';
+import { pricingCatalog } from '@/config/pricing';
 import { apiGet } from '@/lib/api-client';
 import { m } from '@/paraglide/messages.js';
 import { useOperations } from '@/hooks/use-operations';
 import { usePricingCheckout, usePricingGroups } from '@/blocks/pricing';
 import {
-  clearPendingGen,
   parkPendingGen,
   readPendingGen,
   type GenerationSelection,
@@ -39,50 +42,85 @@ function isEmphasized(text: string, phrase: string): boolean {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Extra clips under the generator on the video landing page. */
-const TILES = [
-  'user-couture',
-  'user-sky-train',
-  'user-crystal-whale',
-  'user-neon-drive',
+/** Panels of the opening wall. The first one faces the visitor. */
+const SCENES = [
+  {
+    slug: 'user-astronaut',
+    prompt: m['lp.hero.pe4'],
+    title: m['lp.hero.scene_space'],
+  },
+  {
+    slug: 'user-dune-wreck',
+    prompt: m['lp.hero.pe9'],
+    title: m['lp.hero.scene_desert'],
+  },
+  {
+    slug: 'user-crystal-whale',
+    prompt: m['lp.hero.pe5'],
+    title: m['lp.hero.scene_whale'],
+  },
+  {
+    slug: 'user-sky-train',
+    prompt: m['lp.hero.pe8'],
+    title: m['lp.hero.scene_train'],
+  },
+  {
+    slug: 'user-supercar',
+    prompt: m['lp.hero.pe1'],
+    title: m['lp.hero.scene_drive'],
+  },
+  {
+    slug: 'user-pixel-run',
+    prompt: m['lp.hero.pe7'],
+    title: m['lp.hero.scene_pixel'],
+  },
+  {
+    slug: 'user-golden-retriever',
+    prompt: m['lp.hero.pe6'],
+    title: m['lp.hero.scene_dog'],
+  },
+  {
+    slug: 'user-watch',
+    prompt: m['lp.hero.pe2'],
+    title: m['lp.hero.scene_product'],
+  },
+  {
+    slug: 'user-animated-pets',
+    prompt: m['lp.hero.pe3'],
+    title: m['lp.hero.scene_anime'],
+  },
 ] as const;
 
-/**
- * Composer toolbar options per mode. Model ids are the EvoLink catalog keys
- * the /api/ai/generate route validates against — only wired models are
- * listed, so every dropdown entry really generates.
- */
-const VIDEO_MODELS = [
-  { id: 'seedance-2-0', label: 'Seedance 2.0' },
-  { id: 'wan-2-7', label: 'Wan 2.7' },
-];
-const IMAGE_MODELS = [
-  { id: 'nano-banana-2', label: 'Nano Banana 2' },
-  { id: 'seedream-4', label: 'Seedream 4' },
-];
 const VIDEO_ASPECTS = [
   { id: '16:9', label: '16:9' },
   { id: '9:16', label: '9:16' },
   { id: '1:1', label: '1:1' },
 ];
-const IMAGE_ASPECTS = [
-  { id: '1:1', label: '1:1' },
-  { id: '16:9', label: '16:9' },
-  { id: '9:16', label: '9:16' },
-];
 const VIDEO_QUALITIES = [
   { id: '720p', label: '720p' },
   { id: '1080p', label: '1080p' },
 ];
-const IMAGE_QUALITIES = [
-  { id: '1K', label: '1K' },
-  { id: '2K', label: '2K' },
-  { id: '4K', label: '4K' },
-];
+const usd = (amount: number) =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    currencyDisplay: 'narrowSymbol',
+  }).format(amount);
+
+/** The smallest purchase on the price list, and the clips it covers at most. */
+const lowest = lowestVideoOffer();
+const LOWEST_PACK_CENTS = Math.min(
+  ...['starter', 'pro', 'enterprise'].map(
+    (tier) => pricingCatalog[`${tier}_lifetime`].priceInCents
+  )
+);
+const LOWEST_PACK_CLIPS = Math.floor(
+  purchasedCredits(LOWEST_PACK_CENTS) / lowest.credits
+);
 
 /**
  * Hero — the Pavo AI opening section: headline and the interactive generator
- * (mode tabs, prompt bar, in-place render preview) over video tiles.
+ * (prompt bar, in-place render preview) in front of a curved wall of clips.
  */
 export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   const operations = useOperations();
@@ -91,18 +129,9 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   const availability = useQuery({
     queryKey: ['generation-availability', session?.user?.id ?? 'visitor'],
     queryFn: () =>
-      apiGet<{ storage: boolean; email: boolean; freePreview: boolean }>(
-        '/api/ai/availability'
-      ),
+      apiGet<{ storage: boolean; email: boolean }>('/api/ai/availability'),
     staleTime: 30_000,
   });
-  // Visitors get one free image; the server knows who has used theirs.
-  const freePreview = availability.data?.freePreview ?? !registered;
-  const onTrack: typeof operations.record = (kind, detail) => {
-    operations.record(kind, detail);
-    if (kind === 'generation_completed') void availability.refetch();
-  };
-  const router = useRouter();
 
   // Back from a payment page without paying: the prompt is restored by the
   // generator, so say so instead of leaving the visitor guessing.
@@ -114,13 +143,6 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     window.history.replaceState(window.history.state, '', url);
   }, []);
   const [paywallOpen, setPaywallOpen] = useState(false);
-  const [priorityIntent, setPriorityIntent] = useState(false);
-  // The video run the paywall interrupted, offered as a free image instead.
-  const [blockedPrompt, setBlockedPrompt] = useState<string | null>(null);
-  const [imageRequest, setImageRequest] = useState<{
-    id: number;
-    prompt: string;
-  }>();
   const [requiredCredits, setRequiredCredits] = useState(0);
   const [processingProvider, setProcessingProvider] =
     useState<PaymentProvider | null>(null);
@@ -137,9 +159,8 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     redirect: '/?checkout=returned#generator',
   });
 
-  // Brand-new visitors can claim one image preview. Video generation still
-  // goes straight to the paywall because it always consumes credits. An
-  // anonymous session is opened silently so both paths remain attributable.
+  // Brand-new visitors have no credits, so they go straight to the paywall.
+  // An anonymous session is opened silently so the visit stays attributable.
   const onFirstGenerate = async (
     prompt: string,
     tabId: string,
@@ -168,13 +189,12 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
       return 'blocked';
     }
     if (fresh.data?.user) {
-      if (tabId === 'image' || !fresh.data.user.isAnonymous) return 'run';
+      if (!fresh.data.user.isAnonymous) return 'run';
       openPaywall(prompt, tabId, selection);
       return 'blocked';
     }
     const { error } = await authClient.signIn.anonymous();
     if (error) return 'run'; // let the API path handle it (401 → paywall)
-    if (tabId === 'image') return 'run';
     openPaywall(prompt, tabId, selection);
     return 'blocked';
   };
@@ -186,8 +206,6 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     tabId: string,
     selection: GenerationSelection
   ) => {
-    setPriorityIntent(!!selection.priorityTask);
-    setBlockedPrompt(tabId === 'video' ? prompt : null);
     const model = EVO_MODELS[selection.modelId];
     setRequiredCredits(
       model
@@ -205,22 +223,6 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
       mode: tabId,
       model: selection.modelId,
     });
-  };
-
-  // Leave the paywall with the same prompt in image mode. The server still
-  // decides whether this visitor's one free preview is available.
-  const tryFreeImage = () => {
-    operations.record('free_image_chosen', { from: 'paywall' });
-    const prompt = blockedPrompt ?? '';
-    clearPendingGen();
-    setPaywallOpen(false);
-    if (videoOnly) {
-      // Parked, not in the URL: prompts must not reach analytics or logs.
-      parkPendingGen({ prompt, tabId: 'image', auto: false });
-      router.push('/#generator');
-      return;
-    }
-    setImageRequest((previous) => ({ id: (previous?.id ?? 0) + 1, prompt }));
   };
 
   const onPaywallCheckout = async (
@@ -278,37 +280,6 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   return (
     <>
       <LandingHero
-        watermark={{
-          text: new URL(envConfigs.app_url).host.replace(/^www\./, ''),
-          labels: {
-            title: m['works.watermark.title'](),
-            description: m['works.watermark.description'](),
-            badge: m['works.watermark.badge'](),
-            free: m['works.watermark.free'](),
-            freeHint: m['works.watermark.free_hint'](),
-            upgrade: m['works.watermark.upgrade'](),
-            upgradeHint: m['works.watermark.upgrade_hint'](),
-            failed: m['works.watermark.failed'](),
-            close: m['works.watermark.close'](),
-          },
-        }}
-        imageQueue={{
-          freeHint: m['generation_queue.free_hint']({
-            seconds: FREE_IMAGE_WAIT_SECONDS,
-          }),
-          title: m['generation_queue.title'](),
-          countdown: (seconds) => m['generation_queue.countdown']({ seconds }),
-          upgrade: (credits) =>
-            m['generation_queue.upgrade']({
-              credits: credits.toLocaleString(),
-            }),
-          upgradeHint: m['generation_queue.upgrade_hint'](),
-          renderingHint: m['generation_queue.rendering_hint']({
-            seconds: FREE_IMAGE_WAIT_SECONDS,
-          }),
-          buyCredits: m['generation_queue.buy_credits'](),
-          alreadyStarted: m['generation_queue.already_started'](),
-        }}
         breadcrumb={
           videoOnly
             ? {
@@ -338,48 +309,45 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           accountResult: m['works.account_result'](),
           emailResult: m['works.email_result'](),
           temporaryResult: m['works.temporary_result'](),
-          previewResult: m['works.preview_result'](),
-          videoResult: m['works.video_result'](),
-          previewDownloadLabel: m['works.preview_download'](),
           retryLabel: m['works.retrying'](),
           worksLabel: m['works.title'](),
         }}
-        eyebrow={
-          videoOnly
-            ? m['video_generator.hero.eyebrow']()
-            : m['lp.hero.eyebrow']()
-        }
         words={words}
         subtitle={
           videoOnly
             ? m['video_generator.hero.description']()
             : m['lp.hero.subtitle']()
         }
-        onTrack={onTrack}
+        onTrack={operations.record}
         tabs={[
           {
             id: 'video',
             label: m['lp.hero.tab_video'](),
             placeholder: m['lp.hero.placeholder_video'](),
-            models: VIDEO_MODELS,
+            models: [
+              {
+                id: 'seedance-2-0',
+                preset: 'standard',
+                label: m['lp.new.c1_title'](),
+              },
+              {
+                id: 'wan-2-7',
+                preset: 'economy',
+                label: m['lp.new.c2_title'](),
+              },
+            ],
             aspects: VIDEO_ASPECTS,
             qualities: VIDEO_QUALITIES,
           },
-          {
-            id: 'image',
-            label: m['lp.hero.tab_image'](),
-            placeholder: m['lp.hero.placeholder_image'](),
-            models: IMAGE_MODELS,
-            aspects: IMAGE_ASPECTS,
-            qualities: IMAGE_QUALITIES,
-          },
-        ].filter((tab) => !videoOnly || tab.id === 'video')}
+        ]}
         onFirstGenerate={onFirstGenerate}
         onPaywall={openPaywall}
-        ctaLabel={m['lp.hero.cta']()}
-        creditLabel={m['works.credits']()}
+        generateLabel={m['lp.hero.cta']()}
+        priceNote={m['lp.hero.price_note']({
+          count: LOWEST_PACK_CLIPS,
+          pack: usd(LOWEST_PACK_CENTS / 100),
+        })}
         durationLabel={m['lp.gen.duration']()}
-        durationHint={m['lp.gen.duration_hint']()}
         settingsLabels={{
           toggle: m['common.nav.settings'](),
           aspect: m['works.aspect_ratio'](),
@@ -387,51 +355,12 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         }}
         examplesLabel={m['lp.hero.scenes_title']()}
         exampleFilledHint={m['lp.hero.example_filled']()}
-        freeImage={{
-          available: freePreview && !videoOnly,
-          priceLabel: m['lp.hero.free_price'](),
-          hint: m['lp.hero.free_hint'](),
-          action: m['lp.hero.free_action'](),
-        }}
-        imageRequest={imageRequest}
         usePromptLabel={m['lp.hero.use_prompt']()}
-        selectedPromptLabel={m['lp.hero.prompt_selected']()}
-        promptExamples={[
-          {
-            prompt: m['lp.hero.pe1'](),
-            title: m['lp.hero.scene_drive'](),
-            video: landingVideos['user-supercar'],
-          },
-          {
-            prompt: m['lp.hero.pe2'](),
-            title: m['lp.hero.scene_product'](),
-            video: landingVideos['user-watch'],
-          },
-          {
-            prompt: m['lp.hero.pe3'](),
-            title: m['lp.hero.scene_anime'](),
-            video: landingVideos['user-animated-pets'],
-          },
-          {
-            prompt: m['lp.hero.pe4'](),
-            title: m['lp.hero.scene_space'](),
-            video: landingVideos['user-astronaut'],
-          },
-        ]}
-        trust={
-          videoOnly
-            ? [
-                m['video_generator.hero.trust_models'](),
-                m['video_generator.hero.trust_resolution'](),
-                m['video_generator.hero.trust_credits'](),
-              ]
-            : [
-                m['lp.hero.trust_1'](),
-                m['lp.hero.trust_2'](),
-                m['lp.hero.trust_3'](),
-                m['lp.hero.trust_4'](),
-              ]
-        }
+        promptExamples={SCENES.map(({ slug, prompt, title }) => ({
+          prompt: prompt(),
+          title: title(),
+          video: landingVideos[slug],
+        }))}
         styleLabel={m['lp.hero.style']()}
         fastLabel={m['lp.hero.fast']()}
         stages={[
@@ -446,33 +375,11 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         demoNote={m['lp.hero.demo_note']()}
         playLabel={m['lp.hero.play']()}
         pauseLabel={m['lp.hero.pause']()}
-        tiles={(videoOnly ? TILES : []).map((slug) => ({
-          video: landingVideos[slug],
-          alt: m['lp.hero.tile_alt'](),
-        }))}
-        marquee={
-          videoOnly
-            ? {
-                title: m['video_generator.hero.models_title'](),
-                models: VIDEO_MODELS.map((model) => model.label),
-                pauseLabel: m['lp.hero.pause'](),
-              }
-            : undefined
-        }
       />
 
       {/* Paywall — opened when generation is blocked by credits/auth. Guests
         pay against their anonymous session; no sign-up required. */}
       <PaywallDialog
-        freeOption={
-          blockedPrompt !== null && !priorityIntent && freePreview
-            ? {
-                label: m['lp.hero.paywall_free'](),
-                hint: m['lp.hero.paywall_free_hint'](),
-                onSelect: tryFreeImage,
-              }
-            : undefined
-        }
         open={paywallOpen}
         onOpenChange={(open) => {
           setPaywallOpen(open);
@@ -490,16 +397,8 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         }
         payWithLabel={(provider) => m['lp.hero.paywall_pay_with']({ provider })}
         onPlanSelect={(plan) => operations.record('plan_selected', { plan })}
-        title={
-          priorityIntent
-            ? m['generation_queue.paywall_title']()
-            : m['landing.pricing.buy_lifetime']()
-        }
-        description={
-          priorityIntent
-            ? m['generation_queue.paywall_description']()
-            : m['landing.pricing.one_time_payment']()
-        }
+        title={m['landing.pricing.buy_lifetime']()}
+        description={m['landing.pricing.one_time_payment']()}
         note={
           registered
             ? m['works.account_hint']()

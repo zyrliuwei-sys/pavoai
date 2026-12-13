@@ -1,3 +1,11 @@
+## 2026-12-13 — Public video terminology
+
+Public pages now describe Standard and Economy video without naming external
+services. Update any local `VITE_APP_DESCRIPTION` overrides to match the example
+when deploying. Existing generator links still work. The previous comparison
+article redirects to `/blog/video-modes-and-resolution` in the same language.
+No model IDs, credit rates or database records change.
+
 ## 2026-12-13: Visitor behavior tracking (schema change)
 
 New table `ops_action` (migration `drizzle/0003_ops_action.sql`, additive only)

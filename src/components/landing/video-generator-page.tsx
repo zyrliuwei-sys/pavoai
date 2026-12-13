@@ -16,7 +16,6 @@ export interface VideoGeneratorDetailsProps {
   playLabel: string;
   pauseLabel: string;
   overview: {
-    label: string;
     title: string;
     description: string;
     video: PreviewVideo;
@@ -25,22 +24,19 @@ export interface VideoGeneratorDetailsProps {
     specs: { label: string; value: string }[];
   };
   examples: {
-    label: string;
     title: string;
     description: string;
     usePromptLabel: string;
     items: { title: string; prompt: string; video: PreviewVideo }[];
   };
   workflow: {
-    label: string;
     title: string;
     steps: { title: string; description: string }[];
   };
 }
 
 const headingClass =
-  'sv-display text-[clamp(2.2rem,1.3rem+2.8vw,4rem)] leading-[1.04]';
-const labelClass = 'text-sm font-medium tracking-wide text-[var(--sv-iris)]';
+  'sv-display text-[clamp(1.75rem,1.2rem+2.4vw,3.25rem)] leading-[1.12]';
 
 /** Product-specific content, using the same media and typography as the studio. */
 export function VideoGeneratorDetails({
@@ -59,15 +55,14 @@ export function VideoGeneratorDetails({
         <div className="mx-auto max-w-[1240px]">
           <div className="grid gap-10 lg:grid-cols-2 lg:gap-20">
             <div>
-              <p className={labelClass}>{overview.label}</p>
-              <h2 id="video-overview-title" className={`mt-4 ${headingClass}`}>
+              <h2 id="video-overview-title" className={headingClass}>
                 {overview.title}
               </h2>
-              <p className="mt-6 max-w-[55ch] text-base leading-relaxed text-stone-600">
+              <p className="mt-6 max-w-[55ch] text-base leading-relaxed text-[var(--sv-soft)]">
                 {overview.description}
               </p>
               <figure className="mt-8">
-                <div className="sv-frame relative aspect-video overflow-hidden rounded-2xl bg-stone-950">
+                <div className="sv-leaf relative aspect-video overflow-hidden bg-[var(--sv-night)]">
                   <VideoPreview
                     video={overview.video}
                     alt={overview.caption}
@@ -75,12 +70,12 @@ export function VideoGeneratorDetails({
                     pauseLabel={pauseLabel}
                   />
                 </div>
-                <figcaption className="mt-3 text-sm leading-relaxed text-stone-500">
+                <figcaption className="mt-3 text-sm leading-relaxed text-[var(--sv-soft)]">
                   {overview.caption}
                 </figcaption>
               </figure>
             </div>
-            <div className="divide-y divide-stone-200 border-y border-stone-200 lg:self-end">
+            <div className="divide-y divide-[var(--sv-line)] border-y border-[var(--sv-line)] lg:self-end">
               {overview.features.map(({ icon: Icon, title, description }) => (
                 <article key={title} className="flex gap-5 py-7 sm:py-9">
                   <Icon
@@ -92,7 +87,7 @@ export function VideoGeneratorDetails({
                     <h3 className="text-xl font-semibold tracking-tight">
                       {title}
                     </h3>
-                    <p className="mt-3 text-base leading-relaxed text-stone-600">
+                    <p className="mt-3 text-base leading-relaxed text-[var(--sv-soft)]">
                       {description}
                     </p>
                   </div>
@@ -100,10 +95,10 @@ export function VideoGeneratorDetails({
               ))}
             </div>
           </div>
-          <dl className="mt-12 grid gap-6 border-t border-stone-200 pt-8 sm:grid-cols-3 sm:gap-10">
+          <dl className="mt-12 grid gap-6 border-t border-[var(--sv-line)] pt-8 sm:grid-cols-3 sm:gap-10">
             {overview.specs.map((spec) => (
               <div key={spec.label}>
-                <dt className="text-sm text-stone-500">{spec.label}</dt>
+                <dt className="text-sm text-[var(--sv-soft)]">{spec.label}</dt>
                 <dd className="mt-2 text-lg font-semibold tracking-tight">
                   {spec.value}
                 </dd>
@@ -120,21 +115,18 @@ export function VideoGeneratorDetails({
         <div className="mx-auto max-w-[1240px]">
           <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-20">
             <div>
-              <p className="text-sm font-medium tracking-wide text-[var(--sv-iris-bright)]">
-                {examples.label}
-              </p>
-              <h2 id="video-examples-title" className={`mt-4 ${headingClass}`}>
+              <h2 id="video-examples-title" className={headingClass}>
                 {examples.title}
               </h2>
             </div>
-            <p className="max-w-[52ch] text-base leading-relaxed text-white/65">
+            <p className="max-w-[52ch] text-base leading-relaxed text-white/80">
               {examples.description}
             </p>
           </div>
           <div className="mt-12 grid gap-10 md:grid-cols-3 md:gap-6">
             {examples.items.map((example) => (
               <article key={example.title} className="flex min-w-0 flex-col">
-                <div className="sv-frame relative aspect-video overflow-hidden rounded-2xl bg-black">
+                <div className="relative aspect-video overflow-hidden rounded-[28px] bg-[var(--sv-night)]">
                   <VideoPreview
                     video={example.video}
                     alt={example.title}
@@ -145,7 +137,7 @@ export function VideoGeneratorDetails({
                 <h3 className="mt-5 text-xl font-semibold tracking-tight">
                   {example.title}
                 </h3>
-                <p className="mt-3 flex-1 text-base leading-relaxed text-white/65">
+                <p className="mt-3 flex-1 text-base leading-relaxed text-white/80">
                   {example.prompt}
                 </p>
                 <Link
@@ -166,23 +158,25 @@ export function VideoGeneratorDetails({
         className="sv-paper sv-section px-6 sm:px-8"
       >
         <div className="mx-auto max-w-[1240px]">
-          <p className={labelClass}>{workflow.label}</p>
           <h2
             id="video-workflow-title"
-            className={`mt-4 max-w-[24ch] ${headingClass}`}
+            className={`max-w-[24ch] ${headingClass}`}
           >
             {workflow.title}
           </h2>
           <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
             {workflow.steps.map((step, index) => (
-              <li key={step.title} className="border-t border-stone-300 pt-6">
+              <li
+                key={step.title}
+                className="border-t border-[var(--sv-line)] pt-6"
+              >
                 <span className="sv-meta text-sm text-[var(--sv-iris)]">
                   {index + 1}
                 </span>
                 <h3 className="mt-3 text-xl font-semibold tracking-tight">
                   {step.title}
                 </h3>
-                <p className="mt-3 text-base leading-relaxed text-stone-600">
+                <p className="mt-3 text-base leading-relaxed text-[var(--sv-soft)]">
                   {step.description}
                 </p>
               </li>
@@ -212,22 +206,22 @@ export function VideoGeneratorCTA({
   worksLabel,
 }: VideoGeneratorCTAProps) {
   return (
-    <section className="sv-night sv-section border-b border-white/10 px-6 text-center sm:px-8">
+    <section className="sv-section px-6 text-center sm:px-8">
       <div className="mx-auto max-w-[800px]">
         <h2 className={headingClass}>{title}</h2>
-        <p className="mx-auto mt-5 max-w-[52ch] text-base leading-relaxed text-white/65">
+        <p className="mx-auto mt-5 max-w-[52ch] text-base leading-relaxed text-[var(--sv-soft)]">
           {description}
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
             href="#generator"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--sv-iris-strong)] px-7 text-base font-semibold text-[var(--sv-cta-fg)] transition-colors hover:bg-[var(--sv-iris-deep)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--sv-iris-strong)] px-7 text-base font-semibold text-[var(--sv-cta-fg)] transition-colors hover:bg-[var(--sv-iris-deep)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--sv-iris)]"
           >
             {generateLabel}
           </Link>
           <Link
             href="/pricing"
-            className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/25 px-7 text-base font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[var(--sv-ink)]/[0.08] px-7 text-base font-semibold text-[var(--sv-ink)] transition-colors hover:bg-[var(--sv-ink)]/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--sv-iris)]"
           >
             {pricingLabel}
           </Link>
@@ -243,7 +237,7 @@ export function VideoGeneratorCTA({
             <Link
               key={link.href}
               href={link.href}
-              className="inline-flex min-h-11 items-center text-sm text-white/70 underline underline-offset-4 transition-colors hover:text-white"
+              className="inline-flex min-h-11 items-center text-sm text-[var(--sv-soft)] underline underline-offset-4 transition-colors hover:text-[var(--sv-ink)]"
             >
               {link.label}
             </Link>

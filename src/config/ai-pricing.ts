@@ -38,6 +38,10 @@ export interface EvoModel {
   fastUpstreamCostMicros?: Record<string, number>;
 }
 
+/**
+ * Only video models can be generated. The image entries stay so images made
+ * before the feature was removed keep their names and can still finish.
+ */
 export const EVO_MODELS: Record<string, EvoModel> = {
   'nano-banana-2': {
     label: 'Nano Banana 2',
@@ -103,7 +107,7 @@ export function evoDuration(
     duration > range.max
   )
     throw new Error(
-      `${model.label} duration must be a whole number from ${range.min} to ${range.max} seconds`
+      `Video duration must be a whole number from ${range.min} to ${range.max} seconds`
     );
   return duration;
 }
@@ -115,6 +119,24 @@ export function evoDurationOptions(model: EvoModel): number[] {
     { length: range.max - range.min + 1 },
     (_, i) => range.min + i
   );
+}
+
+/** The cheapest clip on offer, quoted to visitors before they generate. */
+export function lowestVideoOffer() {
+  const offers = Object.values(EVO_MODELS)
+    .filter((model) => model.kind === 'video')
+    .flatMap((model) =>
+      model.qualities.map((quality) => {
+        const duration = model.videoDuration!.min;
+        return {
+          label: model.label,
+          quality,
+          duration,
+          credits: evoCostCredits(model, quality, false, duration),
+        };
+      })
+    );
+  return offers.reduce((a, b) => (b.credits < a.credits ? b : a));
 }
 
 /** Toolbar chips use lowercase ids; upstream image resolutions use uppercase. */

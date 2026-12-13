@@ -7,17 +7,14 @@ const ITEMS = [
   {
     slug: 'user-skate-reel',
     i: 1,
-    aspect: '4/5',
   },
   {
     slug: 'user-neon-bike',
     i: 2,
-    aspect: '4/5',
   },
   {
     slug: 'user-dune-wreck',
     i: 3,
-    aspect: '4/5',
   },
 ] as const;
 
@@ -27,17 +24,14 @@ const ITEMS = [
 export function Gallery() {
   return (
     <LandingGallery
-      label={m['lp.gal.label']()}
       title={m['lp.gal.title']()}
       subtitle={m['lp.gal.sub']()}
       playLabel={m['lp.hero.play']()}
       pauseLabel={m['lp.hero.pause']()}
-      items={ITEMS.map(({ slug, i, aspect }) => ({
+      items={ITEMS.map(({ slug, i }) => ({
         video: landingVideos[slug],
         alt: tDynamic(`lp.gal.g${i}`),
         caption: tDynamic(`lp.gal.g${i}`),
-        tag: tDynamic(`lp.gal.g${i}m`),
-        aspect,
       }))}
       cta={{ label: m['lp.gal.cta'](), href: '/#generator' }}
     />

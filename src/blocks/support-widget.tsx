@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { LifeBuoy, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -35,6 +35,10 @@ export function SupportWidget() {
   const queryClient = useQueryClient();
   const { data: session, isPending } = useSession();
   const [open, setOpen] = useState(false);
+  // The switch can already be cached while this still hydrates; the server
+  // never renders the button, so the first client render must not either.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [attachments, setAttachments] = useState<string[]>([]);
@@ -67,7 +71,7 @@ export function SupportWidget() {
   }
 
   // Hidden while tickets are switched off (and until that is known).
-  if (!features.loaded || !features.tickets) return null;
+  if (!mounted || !features.loaded || !features.tickets) return null;
 
   return (
     <>

@@ -19,8 +19,6 @@ export interface LandingNavProps {
   signInLabel: string;
   signInHref: string;
   menuLabel: string;
-  /** Transparent chrome is only readable above the homepage's dark hero. */
-  overlay?: boolean;
   localeSelector?: ReactNode;
   /** Optional primary CTA pill; omit when the page has its own entry point. */
   ctaLabel?: string;
@@ -34,12 +32,10 @@ export function LandingNav({
   signInLabel,
   signInHref,
   menuLabel,
-  overlay = false,
   localeSelector,
   ctaLabel,
   ctaHref,
 }: LandingNavProps) {
-  const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   // Hide on scroll down, reveal on scroll up (not while the menu is open).
   const [hidden, setHidden] = useState(false);
@@ -50,7 +46,6 @@ export function LandingNav({
     let lastY = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      setScrolled(y > 8);
       setHidden(y > lastY + 4 && y > 160);
       lastY = y;
     };
@@ -62,14 +57,11 @@ export function LandingNav({
   return (
     <header
       className={cn(
-        'fixed inset-x-0 top-0 z-50 border-b transition-all duration-300',
-        scrolled || !overlay
-          ? 'border-white/[0.08] bg-[var(--sv-night)]/80 backdrop-blur-md'
-          : 'border-transparent',
-        hidden && !open && '-translate-y-full'
+        'pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
+        hidden && !open && '-translate-y-[140%]'
       )}
     >
-      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between px-6 sm:px-8 lg:h-[72px]">
+      <div className="pointer-events-auto mx-auto flex h-14 max-w-[1040px] items-center justify-between rounded-full bg-[var(--sv-card)]/90 pr-2 pl-4 text-[var(--sv-ink)] shadow-[0_10px_30px_-14px_rgba(8,38,46,0.45)] backdrop-blur-md">
         {/* Brand */}
         <Link
           href="/"
@@ -81,11 +73,9 @@ export function LandingNav({
             alt=""
             width={28}
             height={28}
-            className="h-7 w-7 rounded-[7px]"
+            className="h-8 w-8 rounded-[9px]"
           />
-          <span className="text-[15px] font-semibold text-white">
-            {appName}
-          </span>
+          <span className="sv-display text-[14px]">{appName}</span>
         </Link>
 
         {/* Desktop links */}
@@ -94,7 +84,7 @@ export function LandingNav({
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-full px-3.5 py-2 text-sm font-medium text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="rounded-full px-3.5 py-2 text-sm font-medium text-[var(--sv-soft)] transition-colors hover:bg-[var(--sv-ink)]/[0.07] hover:text-[var(--sv-ink)]"
             >
               {link.label}
               {link.badge ? (
@@ -108,30 +98,33 @@ export function LandingNav({
         </nav>
 
         {/* Desktop actions */}
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
+          {/* Stays in the bar on phones too, not buried in the menu. */}
           {localeSelector}
-          {user ? (
-            <SiteUserMenu
-              name={user.name || 'User'}
-              email={user.email}
-              image={user.image}
-            />
-          ) : (
-            <Link
-              href={signInHref}
-              className="sv-underline px-3 text-sm font-medium text-white/70 transition-colors hover:text-white"
-            >
-              {signInLabel}
-            </Link>
-          )}
-          {ctaLabel && ctaHref ? (
-            <Link
-              href={ctaHref}
-              className="sv-press inline-flex h-10 items-center rounded-full bg-[var(--sv-iris-strong)] px-4 text-[13.5px] font-semibold text-[var(--sv-cta-fg)] transition hover:bg-[var(--sv-iris-deep)]"
-            >
-              {ctaLabel}
-            </Link>
-          ) : null}
+          <div className="hidden items-center gap-1 lg:flex">
+            {user ? (
+              <SiteUserMenu
+                name={user.name || 'User'}
+                email={user.email}
+                image={user.image}
+              />
+            ) : (
+              <Link
+                href={signInHref}
+                className="sv-underline px-3 text-sm font-medium text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)]"
+              >
+                {signInLabel}
+              </Link>
+            )}
+            {ctaLabel && ctaHref ? (
+              <Link
+                href={ctaHref}
+                className="sv-press inline-flex h-10 items-center rounded-full bg-[var(--sv-iris-strong)] px-4 text-[13.5px] font-semibold text-[var(--sv-cta-fg)] transition hover:bg-[var(--sv-iris-deep)]"
+              >
+                {ctaLabel}
+              </Link>
+            ) : null}
+          </div>
         </div>
 
         {/* Mobile toggle */}
@@ -140,7 +133,7 @@ export function LandingNav({
           aria-expanded={open}
           aria-label={menuLabel}
           onClick={() => setOpen((v) => !v)}
-          className="flex h-10 w-10 items-center justify-center rounded-full text-white/80 transition-colors hover:bg-white/[0.06] lg:hidden"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--sv-ink)] transition-colors hover:bg-[var(--sv-ink)]/[0.07] lg:hidden"
         >
           {open ? (
             <X aria-hidden className="h-5 w-5" />
@@ -160,14 +153,14 @@ export function LandingNav({
         )}
       >
         <div className="overflow-hidden">
-          <div className="border-b border-white/[0.08] bg-[var(--sv-night)] px-6 py-4">
+          <div className="pointer-events-auto mx-auto mt-2 max-w-[1040px] rounded-[28px] bg-[var(--sv-card)] p-4 text-[var(--sv-ink)]">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
               {links.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setOpen(false)}
-                  className="rounded-xl px-3.5 py-2.5 text-[15px] font-medium text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white"
+                  className="rounded-xl px-3.5 py-2.5 text-[15px] font-medium text-[var(--sv-soft)] transition-colors hover:bg-[var(--sv-ink)]/[0.07] hover:text-[var(--sv-ink)]"
                 >
                   {link.label}
                   {link.badge ? (
@@ -180,7 +173,6 @@ export function LandingNav({
               ))}
             </nav>
             <div className="mt-3 flex flex-col gap-2">
-              {localeSelector}
               {user ? (
                 <SiteUserMenu
                   name={user.name || 'User'}
@@ -191,7 +183,7 @@ export function LandingNav({
                 <Link
                   href={signInHref}
                   onClick={() => setOpen(false)}
-                  className="flex h-10 items-center justify-center rounded-full text-sm font-medium text-white/70 transition-colors hover:text-white"
+                  className="flex h-10 items-center justify-center rounded-full text-sm font-medium text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)]"
                 >
                   {signInLabel}
                 </Link>

@@ -15,6 +15,8 @@ interface VideoPreviewProps {
   playLabel: string;
   pauseLabel: string;
   className?: string;
+  /** Moves the play button when the frame has no usable top-right corner. */
+  buttonClassName?: string;
 }
 
 /** Load nearby clips, play visible clips, and keep a real frame as the poster. */
@@ -24,6 +26,7 @@ export function VideoPreview({
   playLabel,
   pauseLabel,
   className,
+  buttonClassName,
 }: VideoPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -131,7 +134,10 @@ export function VideoPreview({
             onClick={togglePlayback}
             aria-label={`${playing ? pauseLabel : playLabel}: ${alt}`}
             title={playing ? pauseLabel : playLabel}
-            className="absolute top-2 right-2 z-20 flex size-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className={cn(
+              'absolute z-20 flex size-9 items-center justify-center rounded-full bg-white/90 text-[#08262e] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
+              buttonClassName ?? 'top-3 right-3'
+            )}
           >
             {playing ? (
               <Pause size={13} fill="currentColor" aria-hidden />

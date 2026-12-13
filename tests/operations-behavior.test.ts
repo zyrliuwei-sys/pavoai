@@ -50,7 +50,6 @@ const {
 } = await import('../src/config/db/schema');
 const behavior = await import('../src/modules/operations/behavior');
 const ops = await import('../src/modules/operations/service');
-const { hasFreePreview } = await import('../src/modules/ai-tasks/service');
 
 await db()
   .insert(user)
@@ -273,26 +272,6 @@ test('the queue waits for a visitor, then sends in order without query strings',
   queue.setState('off');
   queue.push({ kind: 'page_view', path: '/' });
   assert.equal(queue.size(), 0);
-});
-
-test('the free preview is offered until it is used', async () => {
-  assert.equal(await hasFreePreview('buyer'), true);
-  const task = {
-    userId: 'buyer',
-    mediaType: 'image',
-    provider: 'evolink',
-    model: 'm',
-    prompt: 'p',
-    scene: 'image_preview',
-  };
-  await db()
-    .insert(aiTask)
-    .values({ ...task, id: 't1', status: 'failed' });
-  assert.equal(await hasFreePreview('buyer'), true);
-  await db()
-    .insert(aiTask)
-    .values({ ...task, id: 't2', status: 'success' });
-  assert.equal(await hasFreePreview('buyer'), false);
 });
 
 test('every step and action has a label in both languages', async () => {

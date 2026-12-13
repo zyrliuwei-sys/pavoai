@@ -6,16 +6,14 @@ import {
   eq,
   inArray,
   isNull,
-  ne,
   or,
   sql,
 } from 'drizzle-orm';
 
 import { db } from '@/core/db';
 import { atomic, AtomicGuardError, guard } from '@/core/db/atomic';
-import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
-import { aiTask, user } from '@/config/db/schema';
-import { getBalance, planConsume, planRevoke } from '@/modules/credits/service';
+import { aiTask } from '@/config/db/schema';
+import { planConsume, planRevoke } from '@/modules/credits/service';
 import { jsonObject } from '@/lib/generation-delivery';
 import { getUuid } from '@/lib/hash';
 
@@ -25,13 +23,6 @@ export enum AITaskStatus {
   SUCCESS = 'success',
   FAILED = 'failed',
   CANCELED = 'canceled',
-}
-
-export class ImagePreviewUsedError extends Error {
-  constructor() {
-    super('Image preview already used');
-    this.name = 'ImagePreviewUsedError';
-  }
 }
 
 /**
@@ -46,12 +37,10 @@ export async function createTask(params: {
   costCredits?: number;
   options?: any;
   scene?: string;
-  previewOnly?: boolean;
   initialTaskInfo?: Record<string, unknown>;
 }): Promise<any> {
   const { userId, mediaType, provider, model, prompt, costCredits, options } =
     params;
-  const previewOnly = params.previewOnly === true;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     const taskData: typeof aiTask.$inferInsert = {
@@ -93,27 +82,10 @@ export async function createTask(params: {
 
     try {
       await atomic((q) => [
-        previewOnly &&
-          guard({
-            table: user,
-            column: 'id',
-            where: eq(user.id, userId),
-            require: sql`not exists (
-              select 1
-              from ${aiTask}
-              where ${aiTask.userId} = ${userId}
-                and ${aiTask.scene} = 'image_preview'
-                and ${aiTask.status} <> 'failed'
-                and ${aiTask.deletedAt} is null
-            )`,
-            message: 'Image preview already used',
-          }),
         q.insert(aiTask).values(taskData),
         ...(plan ? plan.steps(q) : []),
       ]);
     } catch (error) {
-      if (previewOnly && error instanceof AtomicGuardError)
-        throw new ImagePreviewUsedError();
       // A concurrent spend drained the grants we planned on: re-plan.
       if (error instanceof AtomicGuardError) continue;
       throw error;
@@ -127,24 +99,6 @@ export async function createTask(params: {
     return task;
   }
   throw new Error('Insufficient credits');
-}
-
-/** Whether this user's next image can be the one free preview. */
-export async function hasFreePreview(userId: string) {
-  if ((await getBalance(userId)) > 0) return false;
-  const [used] = await db()
-    .select({ id: aiTask.id })
-    .from(aiTask)
-    .where(
-      and(
-        eq(aiTask.userId, userId),
-        eq(aiTask.scene, 'image_preview'),
-        ne(aiTask.status, 'failed'),
-        isNull(aiTask.deletedAt)
-      )
-    )
-    .limit(1);
-  return !used;
 }
 
 /**
@@ -234,101 +188,6 @@ export async function findTask(taskId: string) {
     .where(and(eq(aiTask.id, taskId), isNull(aiTask.deletedAt)))
     .limit(1);
   return result;
-}
-
-/** Upgrade the existing queued image atomically, charging at most once. */
-export async function upgradeQueuedImage(params: {
-  taskId: string;
-  userId: string;
-  delivery: 'account' | 'email' | 'temporary';
-  email?: string;
-}) {
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const task = await findTask(params.taskId);
-    if (!task || task.userId !== params.userId || task.mediaType !== 'image')
-      throw new Error('Image not found');
-    const info = jsonObject(task.taskInfo);
-    const options = jsonObject(task.options);
-    // Repeated upgrade requests return the original charge, including after
-    // dispatch. A provider failure follows the existing refund flow.
-    if (info.priorityUpgradedAt && task.costCredits > 0) return task;
-    if (
-      task.status !== AITaskStatus.PENDING ||
-      task.scene !== 'image_preview' ||
-      options.previewOnly !== true ||
-      info.evoTaskId ||
-      info.submissionStartedAt ||
-      !info.queuedModelId
-    )
-      throw new Error('Image generation has already started');
-    const model = Object.hasOwn(EVO_MODELS, info.queuedModelId)
-      ? EVO_MODELS[info.queuedModelId]
-      : undefined;
-    if (!model || model.kind !== 'image' || model.model !== task.model)
-      throw new Error('Invalid queued image');
-    const cost = evoCostCredits(model, options.quality, options.fast === true);
-    const plan = await planConsume({
-      userId: params.userId,
-      credits: cost,
-      scene: 'ai_task',
-      description: 'Image priority generation',
-      metadata: JSON.stringify({ taskId: task.id }),
-    });
-    if (!plan) throw new Error('Insufficient credits');
-    // The unique transaction number survives status edits and backs the row
-    // claim with a database uniqueness constraint.
-    plan.consumedCredit.transactionNo = `image_priority_${task.id}`;
-    try {
-      await atomic((q) => [
-        guard({
-          table: aiTask,
-          column: 'userId',
-          where: eq(aiTask.id, task.id),
-          require: and(
-            eq(aiTask.userId, params.userId),
-            eq(aiTask.status, AITaskStatus.PENDING),
-            eq(aiTask.scene, 'image_preview'),
-            eq(aiTask.costCredits, 0),
-            isNull(aiTask.deletedAt),
-            task.taskInfo === null
-              ? isNull(aiTask.taskInfo)
-              : eq(aiTask.taskInfo, task.taskInfo),
-            task.options === null
-              ? isNull(aiTask.options)
-              : eq(aiTask.options, task.options)
-          )!,
-          message: 'Queued image changed',
-        }),
-        q
-          .update(aiTask)
-          .set({
-            costCredits: cost,
-            scene: 'generation_delivery_pending',
-            options: JSON.stringify({
-              ...options,
-              previewOnly: false,
-              delivery: params.delivery,
-              email: params.email || undefined,
-            }),
-            taskInfo: JSON.stringify({
-              ...info,
-              queueUntil: 0,
-              leaseId: '',
-              leaseUntil: 0,
-              priorityUpgradedAt: Date.now(),
-              creditId: plan.consumedCredit.id,
-            }),
-          })
-          .where(eq(aiTask.id, task.id)),
-        ...plan.steps(q),
-      ]);
-      return (await findTask(task.id))!;
-    } catch (error) {
-      if (error instanceof AtomicGuardError) continue;
-      throw error;
-    }
-  }
-  throw new Error('Queued image changed; retry shortly');
 }
 
 /**

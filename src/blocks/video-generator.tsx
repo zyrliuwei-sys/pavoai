@@ -46,7 +46,6 @@ export function VideoGeneratorContent() {
         playLabel={m['lp.hero.play']()}
         pauseLabel={m['lp.hero.pause']()}
         overview={{
-          label: m['video_generator.overview.label'](),
           title: m['video_generator.overview.title'](),
           description: m['video_generator.overview.description'](),
           video: landingVideos['user-sky-train'],
@@ -84,7 +83,6 @@ export function VideoGeneratorContent() {
           ],
         }}
         examples={{
-          label: m['video_generator.examples.label'](),
           title: m['video_generator.examples.title'](),
           description: m['video_generator.examples.description'](),
           usePromptLabel: m['video_generator.examples.use_prompt'](),
@@ -107,7 +105,6 @@ export function VideoGeneratorContent() {
           ],
         }}
         workflow={{
-          label: m['video_generator.workflow.label'](),
           title: m['video_generator.workflow.title'](),
           steps: [
             {
@@ -126,7 +123,6 @@ export function VideoGeneratorContent() {
         }}
       />
       <LandingFaq
-        label={m['video_generator.faq.label']()}
         title={m['video_generator.faq.title']()}
         items={videoGeneratorFaqs()}
       />

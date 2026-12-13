@@ -39,24 +39,24 @@ export function LandingGuide({
           <h2 className="sv-display max-w-[22ch] text-[clamp(1.8rem,1rem+2.2vw,3.4rem)] leading-[1.06] text-[var(--sv-ink)]">
             {title}
           </h2>
-          <p className="max-w-[52ch] self-end text-[15px] leading-relaxed text-stone-600">
+          <p className="max-w-[52ch] self-end text-[15px] leading-relaxed text-[var(--sv-soft)]">
             {intro}
           </p>
         </div>
 
-        <div className="sv-rv sv-rv-cards mt-12 grid gap-x-14 gap-y-10 border-t border-stone-300/70 pt-10 md:grid-cols-2">
+        <div className="sv-rv sv-rv-cards mt-12 grid gap-x-14 gap-y-10 border-t border-[var(--sv-line)] pt-10 md:grid-cols-2">
           {blocks.map((block, index) => (
             <article
               key={block.title}
-              className="border-t border-stone-300/70 pt-6 md:border-0 md:pt-0"
+              className="border-t border-[var(--sv-line)] pt-6 md:border-0 md:pt-0"
             >
-              <span className="sv-meta text-[11px] font-medium text-stone-400">
+              <span className="sv-meta text-[11px] font-medium text-[var(--sv-soft)]">
                 {String(index + 1).padStart(2, '0')}
               </span>
-              <h3 className="mt-2 text-[17px] font-semibold tracking-[-0.01em] text-stone-950">
+              <h3 className="mt-2 text-[17px] font-semibold tracking-[-0.01em] text-[var(--sv-ink)]">
                 {block.title}
               </h3>
-              <p className="mt-2.5 max-w-[58ch] text-[14px] leading-[1.75] text-stone-600">
+              <p className="mt-2.5 max-w-[58ch] text-[14px] leading-[1.75] text-[var(--sv-soft)]">
                 {block.body}
               </p>
             </article>
@@ -66,11 +66,11 @@ export function LandingGuide({
         <nav
           id="pavo-ai-guides"
           aria-labelledby="pavo-ai-guides-title"
-          className="mt-12 scroll-mt-24 border-t border-stone-300/70 pt-6"
+          className="mt-12 scroll-mt-24 border-t border-[var(--sv-line)] pt-6"
         >
           <h3
             id="pavo-ai-guides-title"
-            className="text-base font-semibold text-stone-950"
+            className="text-base font-semibold text-[var(--sv-ink)]"
           >
             {linksTitle}
           </h3>

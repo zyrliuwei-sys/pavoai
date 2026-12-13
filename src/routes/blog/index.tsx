@@ -39,13 +39,13 @@ function BlogPage() {
   return (
     <div className="bg-background text-foreground flex min-h-screen flex-col">
       <Header />
-      <main className="flex-1 px-4 py-16 sm:py-24">
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-16 text-center">
-            <h1 className="font-serif text-4xl font-normal tracking-tight sm:text-5xl">
+      <main className="flex-1 px-5 pt-28 pb-16 sm:px-8 lg:pt-36">
+        <div className="mx-auto max-w-[1180px]">
+          <div className="mb-10">
+            <h1 className="sv-display text-[clamp(2rem,1.2rem+3.4vw,4rem)] leading-[1.1]">
               {m['blog.title']()}
             </h1>
-            <p className="text-muted-foreground mx-auto mt-5 max-w-lg">
+            <p className="text-muted-foreground mt-4 max-w-lg">
               {m['blog.description']()}
             </p>
             {guestPostsOpen && (

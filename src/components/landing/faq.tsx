@@ -12,51 +12,33 @@ export interface FaqItem {
 }
 
 export interface LandingFaqProps {
-  label: string;
   title: string;
   items: FaqItem[];
 }
 
-function FaqColumn({ items, offset }: { items: FaqItem[]; offset: number }) {
+export function LandingFaq({ title, items }: LandingFaqProps) {
   return (
-    <Accordion>
-      {items.map((item, i) => (
-        <AccordionItem
-          key={item.q}
-          value={`f-${offset + i}`}
-          className="border-b border-stone-200"
-        >
-          <AccordionTrigger className="py-4 text-left text-[15px] font-semibold text-stone-950 hover:no-underline">
-            {item.q}
-          </AccordionTrigger>
-          <AccordionContent className="pb-5 text-[13.5px] leading-relaxed text-stone-500">
-            {item.a}
-          </AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
-  );
-}
-
-export function LandingFaq({ label, title, items }: LandingFaqProps) {
-  const midpoint = Math.ceil(items.length / 2);
-  const left = items.slice(0, midpoint);
-  const right = items.slice(midpoint);
-
-  return (
-    <RevealSection id="faq" className="sv-paper sv-section">
-      <div className="mx-auto w-full max-w-[1240px] px-6 sm:px-8">
-        <div className="sv-rv text-center">
-          <p className="text-[13px] text-stone-500">{label}</p>
-          <h2 className="sv-display mt-2 text-[clamp(2rem,1.1rem+2.6vw,4.2rem)] leading-[1.02] text-[var(--sv-ink)]">
-            {title}
-          </h2>
-        </div>
-
-        <div className="mt-10 grid gap-x-10 lg:grid-cols-2">
-          <FaqColumn items={left} offset={0} />
-          <FaqColumn items={right} offset={midpoint} />
-        </div>
+    <RevealSection id="faq" className="sv-section">
+      <div className="mx-auto grid w-full max-w-[1180px] gap-8 px-5 sm:px-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16">
+        <h2 className="sv-display text-[clamp(1.75rem,1.2rem+2.4vw,3.25rem)] leading-[1.12] lg:sticky lg:top-28 lg:self-start">
+          {title}
+        </h2>
+        <Accordion className="flex flex-col gap-2">
+          {items.map((item, i) => (
+            <AccordionItem
+              key={item.q}
+              value={`f-${i}`}
+              className="rounded-[28px] border-0 bg-[var(--sv-card)] px-6 transition-colors"
+            >
+              <AccordionTrigger className="py-5 text-left text-[16px] font-semibold text-[var(--sv-ink)] hover:no-underline">
+                {item.q}
+              </AccordionTrigger>
+              <AccordionContent className="max-w-[64ch] pb-6 text-[15px] leading-relaxed text-[var(--sv-soft)]">
+                {item.a}
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </div>
     </RevealSection>
   );

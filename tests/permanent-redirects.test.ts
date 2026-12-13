@@ -10,8 +10,8 @@ import { permanentRedirectResponse } from '../src/lib/permanent-redirect';
 const origin = 'https://pavoai.net';
 const entries = Object.entries(PERMANENT_REDIRECTS);
 
-test('all eight retired URLs return empty 301 responses for GET and HEAD', async () => {
-  assert.equal(entries.length, 8);
+test('all retired URLs return empty 301 responses for GET and HEAD', async () => {
+  assert.equal(entries.length, 10);
   for (const [path, destination] of entries) {
     for (const method of ['GET', 'HEAD']) {
       const response = permanentRedirectResponse(
@@ -29,7 +29,11 @@ test('all eight retired URLs return empty 301 responses for GET and HEAD', async
 test('the URL language controls the destination regardless of cookies or headers', () => {
   for (const [path, destination] of entries) {
     const chinese = path.startsWith('/zh/');
-    assert.equal(destination, chinese ? '/zh/' : '/');
+    const prefix = chinese ? '/zh' : '';
+    const target = path.endsWith('/veo-3-1-vs-kling-3-0')
+      ? '/blog/video-modes-and-resolution'
+      : '/';
+    assert.equal(destination, prefix + target);
     for (const locale of ['en', 'zh']) {
       const response = permanentRedirectResponse(
         new Request(origin + path, {
@@ -62,7 +66,7 @@ test('trailing slashes and queries keep the same fixed destination', () => {
 
 test('active articles, homepages, blog lists and unrelated paths are untouched', () => {
   const active = [
-    'veo-3-1-vs-kling-3-0',
+    'video-modes-and-resolution',
     'how-to-write-cinematic-video-prompts',
     'ugc-ads-with-ai-prompts',
   ];

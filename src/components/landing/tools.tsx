@@ -62,12 +62,12 @@ export function LandingTools({
             aria-hidden
             className="mt-7 block h-px w-12 bg-[var(--sv-iris)]/50"
           />
-          <p className="mt-7 max-w-[34ch] text-[15px] leading-[1.75] text-stone-600">
+          <p className="mt-7 max-w-[34ch] text-[15px] leading-[1.75] text-[var(--sv-soft)]">
             {subtitle}
           </p>
 
           {tabs.length > 1 ? (
-            <div className="mt-8 flex gap-6 border-b border-stone-300/70">
+            <div className="mt-8 flex gap-6 border-b border-[var(--sv-line)]">
               {tabs.map((tab) => {
                 const isActive = tab.id === activeTab?.id;
                 return (
@@ -80,7 +80,7 @@ export function LandingTools({
                       '-mb-px border-b pb-3 text-sm transition-colors',
                       isActive
                         ? 'border-[var(--sv-ink)] text-[var(--sv-ink)]'
-                        : 'border-transparent text-stone-500 hover:text-stone-800'
+                        : 'border-transparent text-[var(--sv-soft)] hover:text-[var(--sv-ink)]'
                     )}
                   >
                     {tab.label}
@@ -116,19 +116,21 @@ export function LandingTools({
                 ) : null}
               </div>
 
-              <p className="sv-eyebrow mt-6 text-stone-500">{tool.category}</p>
+              <p className="sv-eyebrow mt-6 text-[var(--sv-soft)]">
+                {tool.category}
+              </p>
               <h3 className="sv-display mt-2 text-[30px] leading-tight text-[var(--sv-ink)]">
                 {tool.title}
               </h3>
-              <p className="mt-3 text-[14px] leading-[1.7] text-stone-600">
+              <p className="mt-3 text-[14px] leading-[1.7] text-[var(--sv-soft)]">
                 {tool.description}
               </p>
 
-              <ul className="mt-5 divide-y divide-stone-300/60 border-t border-stone-300/60">
+              <ul className="mt-5 divide-y divide-[var(--sv-line)] border-t border-[var(--sv-line)]">
                 {tool.features.map((feature) => (
                   <li
                     key={feature}
-                    className="py-2.5 text-[13px] text-stone-700"
+                    className="py-2.5 text-[13px] text-[var(--sv-soft)]"
                   >
                     {feature}
                   </li>
@@ -145,13 +147,13 @@ export function LandingTools({
                     <ArrowUpRight size={15} aria-hidden />
                   </Link>
                 ) : (
-                  <span className="text-[13.5px] text-stone-400">
+                  <span className="text-[13.5px] text-[var(--sv-soft)]">
                     {tool.openLabel}
                   </span>
                 )}
                 <Link
                   href={tool.guideHref}
-                  className="text-[13px] text-stone-500 transition-colors hover:text-stone-800"
+                  className="text-[13px] text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)]"
                 >
                   {tool.guideLabel}
                 </Link>

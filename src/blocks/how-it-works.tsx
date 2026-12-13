@@ -8,7 +8,6 @@ import { LandingHowItWorks } from '@/components/landing/how-it-works';
 export function HowItWorks() {
   return (
     <LandingHowItWorks
-      label={m['lp.how.label']()}
       title={m['lp.how.title']()}
       playLabel={m['lp.hero.play']()}
       pauseLabel={m['lp.hero.pause']()}

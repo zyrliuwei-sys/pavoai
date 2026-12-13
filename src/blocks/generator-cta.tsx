@@ -8,7 +8,7 @@ export function GeneratorCta({ className }: { className?: string }) {
   return (
     <aside
       className={cn(
-        'border-border bg-card flex flex-col items-start justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center sm:p-6',
+        'flex flex-col items-start justify-between gap-4 rounded-[28px] bg-[var(--sv-tint)] p-5 sm:flex-row sm:items-center sm:p-6',
         className
       )}
     >
@@ -16,11 +16,17 @@ export function GeneratorCta({ className }: { className?: string }) {
         <p className="text-foreground text-lg font-semibold">
           {m['lp.cta.title']()}
         </p>
-        <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+        <p className="text-foreground/75 mt-1 text-sm leading-relaxed">
           {m['lp.cta.body']()}
         </p>
       </div>
-      <Link href="/" className={cn(buttonVariants({ size: 'lg' }), 'shrink-0')}>
+      <Link
+        href="/"
+        className={cn(
+          buttonVariants({ size: 'lg' }),
+          'shrink-0 rounded-full px-5'
+        )}
+      >
         {m['lp.cta.button']()}
       </Link>
     </aside>

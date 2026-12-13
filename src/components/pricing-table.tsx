@@ -158,8 +158,8 @@ export function PricingTable({
     <div ref={root} className="space-y-10">
       {/* Group tabs — pill toggle */}
       {groups.length > 1 && (
-        <div className="flex justify-center">
-          <div className="border-border bg-muted inline-flex items-center rounded-full border p-1">
+        <div className="flex">
+          <div className="bg-card inline-flex items-center rounded-full p-1">
             {groups.map((group) => (
               <button
                 key={group.key}
@@ -170,10 +170,10 @@ export function PricingTable({
                   setActiveGroup(group.key);
                 }}
                 className={cn(
-                  'focus-visible:ring-ring focus-visible:ring-offset-muted rounded-full px-5 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                  'focus-visible:ring-ring focus-visible:ring-offset-muted min-h-10 rounded-full px-5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
                   activeGroup === group.key
-                    ? 'bg-background text-foreground shadow-sm'
-                    : 'text-foreground/80 hover:bg-background/60 hover:text-foreground'
+                    ? 'bg-foreground text-background'
+                    : 'text-foreground/80 hover:text-foreground'
                 )}
               >
                 {group.label}
@@ -186,66 +186,59 @@ export function PricingTable({
       {/* Plans grid */}
       <div
         className={cn(
-          'mx-auto grid gap-6',
+          'grid items-start gap-4',
           currentGroup?.plans.length === 2
-            ? 'max-w-3xl sm:grid-cols-2'
+            ? 'max-w-4xl sm:grid-cols-2'
             : currentGroup?.plans.length === 3
-              ? 'max-w-5xl sm:grid-cols-2 lg:grid-cols-3'
-              : 'max-w-6xl sm:grid-cols-2 lg:grid-cols-4'
+              ? 'sm:grid-cols-2 lg:grid-cols-3'
+              : 'sm:grid-cols-2 lg:grid-cols-4'
         )}
       >
         {currentGroup?.plans.map((plan) => (
           <div
             key={plan.id}
             className={cn(
-              'border-border relative flex flex-col rounded-2xl border p-8 transition-all',
+              'relative flex h-full flex-col rounded-[28px] p-7',
               plan.featured
-                ? 'bg-card ring-foreground/10 shadow-md ring-1'
-                : 'bg-background hover:border-foreground/30'
+                ? 'sv-space text-white'
+                : 'bg-card text-card-foreground'
             )}
           >
             {/* Plan name */}
             {plan.name && (
-              <p className="text-foreground mb-2 text-sm font-medium">
-                {plan.name}
-              </p>
+              <p className="mb-3 text-base font-semibold">{plan.name}</p>
             )}
 
             {/* Price */}
             <div className="mb-2 flex items-baseline gap-1">
-              <span className="text-foreground font-serif text-5xl tracking-tight">
+              <span className="sv-display text-[clamp(2rem,1.6rem+1vw,2.75rem)] leading-none">
                 {plan.price}
               </span>
               {plan.interval && (
-                <span className="text-muted-foreground text-sm">
-                  /{plan.interval}
-                </span>
+                <span className="text-sm opacity-80">/{plan.interval}</span>
               )}
             </div>
             {plan.originalPrice && (
-              <span className="text-muted-foreground mb-1 text-sm line-through">
+              <span className="mb-1 text-sm line-through opacity-80">
                 {plan.originalPrice}
               </span>
             )}
             {plan.billingNote && (
-              <p className="text-muted-foreground mb-4 text-sm">
-                {plan.billingNote}
-              </p>
+              <p className="mb-4 text-sm opacity-80">{plan.billingNote}</p>
             )}
 
             {/* Description */}
             {plan.description && (
-              <p className="text-muted-foreground mb-8 text-sm">
-                {plan.description}
-              </p>
+              <p className="mb-8 text-sm opacity-80">{plan.description}</p>
             )}
 
             {/* CTA — full-width pill */}
             <Button
-              variant={plan.featured ? 'default' : 'outline'}
+              variant={plan.featured ? 'secondary' : 'default'}
               className={cn(
-                'h-10 w-full rounded-full text-sm font-medium',
-                !plan.featured && 'text-foreground'
+                'mt-auto h-12 w-full rounded-full text-[15px] font-semibold',
+                plan.featured &&
+                  'bg-white text-[#08262e] hover:bg-[#d9e0ff] hover:text-[#08262e]'
               )}
               onClick={() => handleCheckout(plan)}
               disabled={loadingId !== null}
@@ -263,8 +256,8 @@ export function PricingTable({
                 const label = isObj ? feature.label : feature;
                 return (
                   <li key={i} className="flex items-center gap-2.5 text-sm">
-                    <Icon className="text-muted-foreground size-4 shrink-0" />
-                    <span className="text-foreground/90">{label}</span>
+                    <Icon className="size-4 shrink-0 opacity-80" />
+                    <span className="opacity-95">{label}</span>
                   </li>
                 );
               })}

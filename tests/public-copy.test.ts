@@ -11,7 +11,7 @@ const withoutPriceAmounts = (value: unknown) =>
   String(value).replace(/\$\d+(?:\.\d{1,2})?/g, '$PRICE');
 
 for (const locale of ['en', 'zh']) {
-  test(`${locale}: preserve the approved connected-model wording, allowing price amounts to change`, () => {
+  test(`${locale}: preserve public video copy, allowing price amounts to change`, () => {
     const messages = JSON.parse(
       readFileSync(
         new URL(`../messages/${locale}.json`, import.meta.url),
@@ -29,13 +29,14 @@ for (const locale of ['en', 'zh']) {
     }
     const addedPublicCopy = Object.keys(messages).filter(
       (key) =>
-        /^(lp\.|blog\.|common\.metadata\.)/.test(key) &&
-        !(key in baseline.messages[locale])
+        /^(lp\.|blog\.|common\.metadata\.|landing\.pricing\.|video_generator\.)/.test(
+          key
+        ) && !(key in baseline.messages[locale])
     );
     assert.deepEqual(
       addedPublicCopy,
       [],
-      'Do not add public wording outside the approved pricing changes'
+      'Review new public copy and update the copy fixture'
     );
   });
 }

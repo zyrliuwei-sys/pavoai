@@ -44,8 +44,6 @@ export interface PaywallDialogProps<Provider extends string> {
   emailPlaceholder: string;
   email: string;
   onEmailChange: (value: string) => void;
-  /** A free way forward for visitors who are not ready to pay. */
-  freeOption?: { label: string; hint: string; onSelect: () => void };
 }
 
 /**
@@ -71,14 +69,13 @@ export function PaywallDialog<Provider extends string>({
   emailPlaceholder,
   email,
   onEmailChange,
-  freeOption,
 }: PaywallDialogProps<Provider>) {
   const [chosenId, setChosenId] = useState('');
   // Cheapest pack that covers this generation unless the visitor picks another.
   const chosen = plans.find((plan) => plan.id === chosenId) ?? plans[0];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/10 bg-[#1b1a18] sm:max-w-md">
+      <DialogContent className="border-white/10 bg-[var(--sv-night)] sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-white">
             <Sparkles
@@ -201,22 +198,6 @@ export function PaywallDialog<Provider extends string>({
               </button>
             ))}
           </div>
-        )}
-
-        {freeOption && (
-          <button
-            type="button"
-            disabled={!!processingProvider}
-            onClick={freeOption.onSelect}
-            className="mt-1 w-full rounded-2xl px-4 py-3 text-center ring-1 ring-white/20 transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--sv-iris-bright)] disabled:opacity-60"
-          >
-            <span className="block text-sm font-semibold text-[var(--sv-iris-bright)]">
-              {freeOption.label}
-            </span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-white/65">
-              {freeOption.hint}
-            </span>
-          </button>
         )}
 
         <p className="mt-3 text-center text-[11.5px] leading-relaxed text-white/45">

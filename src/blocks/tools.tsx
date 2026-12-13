@@ -1,4 +1,4 @@
-import { Clapperboard, Image as ImageIcon } from 'lucide-react';
+import { Clapperboard } from 'lucide-react';
 
 import { tDynamic } from '@/core/i18n/dynamic';
 import { landingVideos } from '@/config/landing-media';
@@ -6,10 +6,7 @@ import { m } from '@/paraglide/messages.js';
 import { LandingTools } from '@/components/landing/tools';
 
 /** [toolIndex, icon, categoryKey] — categories come from the tab label. */
-const GENERATE = [
-  [1, Clapperboard],
-  [2, ImageIcon],
-] as const;
+const GENERATE = [[1, Clapperboard]] as const;
 
 function tool(
   [i, icon]: readonly [number, typeof Clapperboard],
@@ -23,19 +20,15 @@ function tool(
     features: [1, 2, 3].map((f) => tDynamic(`lp.tools.t${i}f${f}`)),
     openLabel: m['lp.tools.open'](),
     guideLabel: m['lp.tools.guide'](),
-    href: i === 2 ? '/?mode=image#generator' : '/pavo-ai-video-generator',
+    href: '/pavo-ai-video-generator',
     guideHref: '/blog/how-to-write-cinematic-video-prompts',
-    available: i <= 2,
-    video: i === 1 ? landingVideos['user-couture'] : undefined,
-    image:
-      i === 2
-        ? '/imgs/generated/pavo-guides/prompt-anime-rooftop.webp'
-        : undefined,
+    available: true,
+    video: landingVideos['user-couture'],
   };
 }
 
 /**
- * The two connected generation modes.
+ * The connected generation mode.
  */
 export function Tools() {
   return (

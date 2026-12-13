@@ -34,7 +34,7 @@ jobs:
       VITE_APP_URL: https://pavoai.net
       VITE_APP_NAME: PavoAI
       PLAUSIBLE_SCRIPT_HOSTS: stats.cadcraft.org
-      VITE_APP_DESCRIPTION: Free AI video generator and AI short-film studio — text to video, image to video and AI editing with 20+ top models like Veo, Kling and Sora.
+      VITE_APP_DESCRIPTION: Pavo AI — generate videos from text, then preview and download them in your browser.
       # ci-wrangler.mjs inputs
       ACCOUNT_ID: d7c3d8fa2229ed65b03fd28fc8659989
       WORKER_NAME: pavoai

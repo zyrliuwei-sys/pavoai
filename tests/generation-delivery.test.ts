@@ -73,25 +73,18 @@ const schema = await import('../src/config/db/schema');
 const { getAuth } = await import('../src/core/auth');
 const { getDbConfigs } = await import('../src/modules/config/service');
 const { getBalance } = await import('../src/modules/credits/service');
-const {
-  findTask,
-  attachTaskInfo,
-  updateTask,
-  upgradeQueuedImage,
-  AITaskStatus,
-} = await import('../src/modules/ai-tasks/service');
+const { findTask, attachTaskInfo, updateTask, createTask, AITaskStatus } =
+  await import('../src/modules/ai-tasks/service');
 const { processGeneration, processPendingGenerations } =
   await import('../src/server/generation-processing');
 const { emailDownloadToken } = await import('../src/server/generation-access');
 const { providerMediaUrl } = await import('../src/core/storage/works');
 const { Route: generationRoute } =
   await import('../src/routes/api/ai/generate');
-const { Route: priorityRoute } = await import('../src/routes/api/ai/priority');
 const { Route: worksRoute } = await import('../src/routes/api/works/index');
 const { Route: downloadRoute } =
   await import('../src/routes/api/works/$id/download');
 const generate = (generationRoute.options as any).server.handlers;
-const prioritize = (priorityRoute.options as any).server.handlers.POST;
 const works = (worksRoute.options as any).server.handlers.GET;
 const download = (downloadRoute.options as any).server.handlers.GET;
 const originalFetch = globalThis.fetch;
@@ -148,13 +141,13 @@ globalThis.fetch = (async (input: any, init?: any) => {
     return Response.json({
       status: states.get(id) || 'completed',
       progress: 100,
-      results: ['https://media.example.com/result.png'],
+      results: ['https://media.example.com/result.mp4'],
     });
   }
   if (url.startsWith('https://media.example.com/')) {
     if (!mediaAvailable) return new Response('expired', { status: 404 });
     return new Response(new Uint8Array([137, 80, 78, 71]), {
-      headers: { 'content-type': 'image/png' },
+      headers: { 'content-type': 'video/mp4' },
     });
   }
   if (url === 'https://api.resend.com/emails') {
@@ -219,15 +212,15 @@ async function start(userId: string, email = '') {
   const response = await generate.POST({
     request: request('/api/ai/generate', {
       prompt: 'A ceramic cup',
-      model: 'seedream-4',
-      quality: '2K',
+      model: 'wan-2-7',
+      quality: '720p',
       aspect: '1:1',
       email,
     }),
   });
   return { response, body: await response.json() };
 }
-async function freshUser(id: string, anonymous = true, budget = 1000) {
+async function freshUser(id: string, anonymous = true, budget = 10000) {
   await db()
     .insert(schema.user)
     .values({
@@ -262,7 +255,7 @@ test('registered results survive provider expiry; list and downloads enforce own
   assert.equal(body.code, 0);
   const id = body.data.taskId;
   await processGeneration(id);
-  assert.equal(await getBalance('member'), 9820);
+  assert.equal(await getBalance('member'), 6800);
   const list = await (await works({ request: request('/api/works') })).json();
   assert.equal(list.data.items[0].status, 'success');
   assert.equal(list.data.items[0].id, id);
@@ -318,6 +311,13 @@ test('guest without email has only an in-memory capability; refresh cannot recov
     })
   ).json();
   assert.equal(result.data.status, 'completed');
+  // The page plays the finished video from this URL.
+  assert.match(result.data.url, /inline=1/);
+  assert.equal(
+    (await download({ request: request(result.data.url), params: { id } }))
+      .status,
+    200
+  );
   assert.equal((await works({ request: request('/api/works') })).status, 401);
   assert.equal(
     (
@@ -345,7 +345,7 @@ test('guest email is delivered by background processing without a browser; concu
   const result = await generate.POST({
     request: request('/api/ai/generate', {
       prompt: 'A cup',
-      model: 'seedream-4',
+      model: 'wan-2-7',
       email: 'recipient@example.com',
     }),
   });
@@ -398,11 +398,11 @@ test('missing storage/email fail before spending credits or submitting to the pr
   const unavailable = await generate.POST({
     request: request('/api/ai/generate', {
       prompt: 'test',
-      model: 'seedream-4',
+      model: 'wan-2-7',
     }),
   });
   assert.notEqual((await unavailable.json()).code, 0);
-  assert.equal(await getBalance('unavailable-member'), 1000);
+  assert.equal(await getBalance('unavailable-member'), 10000);
   assert.equal(providerCalls, calls);
   (globalThis as any).__CF_ENV__.WORKS_BUCKET = bucket;
   await freshUser('unavailable-email');
@@ -412,12 +412,12 @@ test('missing storage/email fail before spending credits or submitting to the pr
   const email = await generate.POST({
     request: request('/api/ai/generate', {
       prompt: 'test',
-      model: 'seedream-4',
+      model: 'wan-2-7',
       email: 'recipient@example.com',
     }),
   });
   assert.notEqual((await email.json()).code, 0);
-  assert.equal(await getBalance('unavailable-email'), 1000);
+  assert.equal(await getBalance('unavailable-email'), 10000);
   assert.equal(providerCalls, calls);
   configs.resend_api_key = saved;
 });
@@ -433,7 +433,7 @@ test('prototype names cannot select a model or spend credits', async () => {
   });
   const body = await response.json();
   assert.equal(body.message, 'Unknown model');
-  assert.equal(await getBalance('invalid-model'), 1000);
+  assert.equal(await getBalance('invalid-model'), 10000);
   assert.equal(providerCalls, calls);
 });
 
@@ -507,7 +507,7 @@ test('invalid video duration fails before charging, recording a task or calling 
       });
       assert.equal(response.status, 400);
       assert.equal((await response.json()).code, 400);
-      assert.equal(await getBalance(id), 1000);
+      assert.equal(await getBalance(id), 10000);
       assert.equal(providerCalls, calls);
       assert.equal(
         (
@@ -528,7 +528,7 @@ test('storage failures retry without refunding successful generation', async () 
     await generate.POST({
       request: request('/api/ai/generate', {
         prompt: 'test',
-        model: 'seedream-4',
+        model: 'wan-2-7',
       }),
     })
   ).json();
@@ -542,16 +542,16 @@ test('storage failures retry without refunding successful generation', async () 
   };
   await processGeneration(id);
   assert.equal((await findTask(id))!.status, 'success');
-  assert.equal(await getBalance('retry-member'), 820);
+  assert.equal(await getBalance('retry-member'), 6800);
   (globalThis as any).__CF_ENV__.WORKS_BUCKET = bucket;
   await attachTaskInfo(id, { retryAt: 0 });
   await processGeneration(id);
   assert.equal((await findTask(id))!.scene, 'generation_delivered');
-  assert.equal(await getBalance('retry-member'), 820);
+  assert.equal(await getBalance('retry-member'), 6800);
   // A stale failed response cannot undo a stored success or refund it.
   await updateTask({ taskId: id, status: AITaskStatus.FAILED });
   assert.equal((await findTask(id))!.status, 'success');
-  assert.equal(await getBalance('retry-member'), 820);
+  assert.equal(await getBalance('retry-member'), 6800);
 });
 
 test('concurrent provider failure processing returns the charge exactly once', async () => {
@@ -560,7 +560,7 @@ test('concurrent provider failure processing returns the charge exactly once', a
     await generate.POST({
       request: request('/api/ai/generate', {
         prompt: 'test',
-        model: 'seedream-4',
+        model: 'wan-2-7',
       }),
     })
   ).json();
@@ -569,7 +569,7 @@ test('concurrent provider failure processing returns the charge exactly once', a
   const info = JSON.parse((await findTask(id))!.taskInfo!);
   states.set(info.evoTaskId, 'failed');
   await Promise.all([processGeneration(id), processGeneration(id)]);
-  assert.equal(await getBalance('failed-member'), 1000);
+  assert.equal(await getBalance('failed-member'), 10000);
   assert.equal((await findTask(id))!.status, 'failed');
 });
 
@@ -592,7 +592,7 @@ test('a failed credit restoration rolls back the failed task state in the same b
     await generate.POST({
       request: request('/api/ai/generate', {
         prompt: 'test',
-        model: 'seedream-4',
+        model: 'wan-2-7',
       }),
     })
   ).json();
@@ -603,10 +603,10 @@ test('a failed credit restoration rolls back the failed task state in the same b
   );
   await assert.rejects(updateTask({ taskId: id, status: AITaskStatus.FAILED }));
   assert.equal((await findTask(id))!.status, 'pending');
-  assert.equal(await getBalance('rollback-member'), 820);
+  assert.equal(await getBalance('rollback-member'), 6800);
   await testDdl('DROP TRIGGER fail_test_refund');
   await updateTask({ taskId: id, status: AITaskStatus.FAILED });
-  assert.equal(await getBalance('rollback-member'), 1000);
+  assert.equal(await getBalance('rollback-member'), 10000);
 });
 
 async function testDdl(statement: string) {
@@ -615,236 +615,58 @@ async function testDdl(statement: string) {
     : db().$client.execute(statement);
 }
 
-async function queuedPreview(userId: string) {
-  await freshUser(userId, true, 0);
-  const body = await (
-    await generate.POST({
-      request: request('/api/ai/generate', {
-        prompt: 'A blue ceramic cup',
-        model: 'seedream-4',
-        quality: '2K',
-        aspect: '1:1',
-        preview: true,
-        queueUntil: 0,
-        priority: true,
-      }),
-    })
-  ).json();
-  assert.equal(body.code, 0, body.message);
-  return body.data;
-}
-
-async function fundPreview(userId: string) {
-  await db()
-    .update(schema.credit)
-    .set({ credits: 1000, remainingCredits: 1000 })
-    .where(eq(schema.credit.id, `grant-${userId}`));
-}
-
-test('free previews wait 120 server-enforced seconds before provider submission', async () => {
+test('image models can no longer be generated, with or without credits', async () => {
   const calls = providerCalls;
-  const before = Date.now();
-  const queued = await queuedPreview('queue-wait');
-  assert.equal(queued.status, 'queued');
-  assert.equal(queued.previewOnly, true);
-  assert.equal(queued.canUpgrade, true);
-  assert.equal(queued.priorityCredits, 180);
-  assert.ok(queued.queueUntil >= before + 120_000);
-  await Promise.all([
-    processGeneration(queued.taskId),
-    processPendingGenerations(),
-  ]);
+  for (const [id, budget] of [
+    ['image-paid', 10000],
+    ['image-free', 0],
+  ] as const) {
+    await freshUser(id, true, budget);
+    for (const model of ['seedream-4', 'nano-banana-2']) {
+      const body = await (
+        await generate.POST({
+          request: request('/api/ai/generate', {
+            prompt: 'A cup',
+            model,
+            preview: true,
+          }),
+        })
+      ).json();
+      assert.notEqual(body.code, 0);
+    }
+    assert.equal(await getBalance(id), budget);
+    const tasks = await db()
+      .select()
+      .from(schema.aiTask)
+      .where(eq(schema.aiTask.userId, id));
+    assert.equal(tasks.length, 0);
+  }
   assert.equal(providerCalls, calls);
-  assert.equal(await getBalance('queue-wait'), 0);
-  const polled = await (
-    await generate.GET({
-      request: request(
-        `/api/ai/generate?taskId=${queued.taskId}&access=${queued.access}`
-      ),
-    })
-  ).json();
-  assert.equal(polled.data.status, 'queued');
-  await attachTaskInfo(queued.taskId, { queueUntil: Date.now() - 1 });
-  await Promise.all([
-    processGeneration(queued.taskId),
-    processGeneration(queued.taskId),
-  ]);
-  assert.equal(providerCalls, calls + 1);
-  assert.equal((await findTask(queued.taskId))!.status, 'success');
-  assert.equal(
-    JSON.parse((await findTask(queued.taskId))!.options!).previewOnly,
-    true
-  );
 });
 
-test('priority requires the owner and capability, and insufficient credits leave the free queue intact', async () => {
-  const queued = await queuedPreview('queue-access');
-  const calls = providerCalls;
-  const insufficient = await (
-    await prioritize({
-      request: request('/api/ai/priority', {
-        taskId: queued.taskId,
-        access: queued.access,
-        credits: 0,
-      }),
-    })
-  ).json();
-  assert.equal(insufficient.code, 402);
-  const wrongQueue = await queuedPreview('queue-wrong-access');
-  const wrongAccess = await (
-    await prioritize({
-      request: request('/api/ai/priority', {
-        taskId: wrongQueue.taskId,
-        access: 'wrong',
-      }),
-    })
-  ).json();
-  assert.equal(wrongAccess.code, 404);
-  session = { user: { id: 'other', isAnonymous: false } };
-  const other = await (
-    await prioritize({
-      request: request('/api/ai/priority', {
-        taskId: queued.taskId,
-        access: queued.access,
-      }),
-    })
-  ).json();
-  assert.equal(other.code, 404);
-  await assert.rejects(
-    upgradeQueuedImage({
-      taskId: queued.taskId,
-      userId: 'other',
+test('a free preview queued before images were removed still finishes once', async () => {
+  await freshUser('queue-drain', true, 0);
+  const task = await createTask({
+    userId: 'queue-drain',
+    mediaType: 'image',
+    provider: 'evolink',
+    model: 'doubao-seedream-4.0',
+    prompt: 'A cup',
+    costCredits: 0,
+    scene: 'image_preview',
+    initialTaskInfo: {
+      queuedModelId: 'seedream-4',
+      queueUntil: Date.now() - 1,
+    },
+    options: {
+      quality: '2K',
+      aspect: '1:1',
       delivery: 'temporary',
-    }),
-    /Image not found/
-  );
-  assert.equal(providerCalls, calls);
-  assert.equal((await findTask(queued.taskId))!.costCredits, 0);
-  assert.equal(
-    JSON.parse((await findTask(queued.taskId))!.taskInfo!).queueUntil,
-    queued.queueUntil
-  );
-});
-
-test('concurrent priority upgrades charge once and submit the same image only once', async () => {
-  const queued = await queuedPreview('queue-upgrade');
-  await fundPreview('queue-upgrade');
-  // A stopped worker holding a pre-dispatch lease must not make paid users wait.
-  await attachTaskInfo(queued.taskId, {
-    leaseId: 'stopped-worker',
-    leaseUntil: Date.now() + 180_000,
+      previewOnly: true,
+    },
   });
   const calls = providerCalls;
-  const input = {
-    taskId: queued.taskId,
-    userId: 'queue-upgrade',
-    delivery: 'temporary' as const,
-  };
-  await Promise.all([upgradeQueuedImage(input), upgradeQueuedImage(input)]);
-  assert.equal(await getBalance('queue-upgrade'), 820);
-  await Promise.all([
-    processGeneration(queued.taskId),
-    processGeneration(queued.taskId),
-  ]);
+  await Promise.all([processGeneration(task.id), processGeneration(task.id)]);
   assert.equal(providerCalls, calls + 1);
-  await upgradeQueuedImage(input);
-  assert.equal(await getBalance('queue-upgrade'), 820);
-  const rows = await db()
-    .select()
-    .from(schema.aiTask)
-    .where(eq(schema.aiTask.userId, 'queue-upgrade'));
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].id, queued.taskId);
-  assert.equal(rows[0].costCredits, 180);
-  assert.equal(JSON.parse(rows[0].options).previewOnly, false);
-  const charges = await db()
-    .select()
-    .from(schema.credit)
-    .where(eq(schema.credit.transactionNo, `image_priority_${queued.taskId}`));
-  assert.equal(charges.length, 1);
-});
-
-test('an upgrade racing free dispatch never creates two images or charges after dispatch has won', async () => {
-  const queued = await queuedPreview('queue-race');
-  await fundPreview('queue-race');
-  await attachTaskInfo(queued.taskId, { queueUntil: Date.now() - 1 });
-  const calls = providerCalls;
-  const results = await Promise.allSettled([
-    processGeneration(queued.taskId),
-    upgradeQueuedImage({
-      taskId: queued.taskId,
-      userId: 'queue-race',
-      delivery: 'temporary',
-    }),
-  ]);
-  assert.equal(results[0].status, 'fulfilled');
-  if (results[1].status === 'rejected')
-    assert.match(results[1].reason.message, /already started/);
-  await processGeneration(queued.taskId);
-  assert.equal(providerCalls, calls + 1);
-  const task = (await findTask(queued.taskId))!;
-  assert.equal(await getBalance('queue-race'), 1000 - task.costCredits);
-  assert.ok([0, 180].includes(task.costCredits));
-});
-
-test('checkout returning after free generation started cannot charge priority or start another image', async () => {
-  const queued = await queuedPreview('queue-late');
-  await fundPreview('queue-late');
-  await attachTaskInfo(queued.taskId, { queueUntil: Date.now() - 1 });
-  await processGeneration(queued.taskId);
-  const calls = providerCalls;
-  const returned = await (
-    await prioritize({
-      request: request('/api/ai/priority', {
-        taskId: queued.taskId,
-        access: queued.access,
-      }),
-    })
-  ).json();
-  assert.equal(returned.code, 409);
-  assert.equal(providerCalls, calls);
-  assert.equal(await getBalance('queue-late'), 1000);
-});
-
-test('failed priority generation returns its credits exactly once', async () => {
-  const queued = await queuedPreview('queue-failed');
-  await fundPreview('queue-failed');
-  await upgradeQueuedImage({
-    taskId: queued.taskId,
-    userId: 'queue-failed',
-    delivery: 'temporary',
-  });
-  failNextCreate = true;
-  await processGeneration(queued.taskId);
-  assert.equal((await findTask(queued.taskId))!.status, 'failed');
-  assert.equal(await getBalance('queue-failed'), 1000);
-  const calls = providerCalls;
-  await Promise.all([
-    processGeneration(queued.taskId),
-    processGeneration(queued.taskId),
-  ]);
-  assert.equal(providerCalls, calls);
-  assert.equal(await getBalance('queue-failed'), 1000);
-});
-
-test('an abandoned priority dispatch refunds once without creating another provider task', async () => {
-  const queued = await queuedPreview('queue-abandoned');
-  await fundPreview('queue-abandoned');
-  await upgradeQueuedImage({
-    taskId: queued.taskId,
-    userId: 'queue-abandoned',
-    delivery: 'temporary',
-  });
-  await attachTaskInfo(queued.taskId, {
-    submissionStartedAt: Date.now() - 181_000,
-    leaseUntil: 0,
-  });
-  const calls = providerCalls;
-  await Promise.all([
-    processGeneration(queued.taskId),
-    processGeneration(queued.taskId),
-  ]);
-  assert.equal(providerCalls, calls);
-  assert.equal(await getBalance('queue-abandoned'), 1000);
-  assert.equal((await findTask(queued.taskId))!.status, 'failed');
+  assert.equal((await findTask(task.id))!.status, 'success');
 });
