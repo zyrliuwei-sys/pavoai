@@ -1,3 +1,24 @@
+## 2026-12-13: Visitor behavior tracking (schema change)
+
+New table `ops_action` (migration `drizzle/0003_ops_action.sql`, additive only)
+stores every visitor action in order. Apply the migration before or together
+with the code: until then the admin page says the table is missing and nothing
+is recorded. Copy the template into `src/config/db/schema.ts` (`pnpm db:setup`).
+
+- `POST /api/operations/event` is replaced by `POST /api/operations/track`,
+  which takes batches. `useOperations().record(kind, detail)` keeps its old
+  calls; new kinds go in `behaviorKinds` (`src/lib/operations.ts`) plus an
+  `admin.behavior.kind_<kind>` label in both message files. `detail` accepts
+  short codes only, never prompts or personal data.
+- New admin reads `operations_behavior`, `operations_visitors` and
+  `operations_visitor` use the existing `admin.operations.read` permission.
+- Rows are deleted after 90 days. Tracking follows the existing on/off switch,
+  cookie consent and Global Privacy Control. Update your privacy policy.
+- The paywall now takes the payment method itself: `PaywallDialog` requires
+  `providers`, `payLabel` and `payWithLabel`, and `onCheckout` receives the
+  provider. Sign-in and sign-up land on `/` unless a callback URL is given.
+- Canceling a checkout that started in the generator returns to `/`.
+
 ## 2026-12-13: Bind the generation storage bucket in CI deployments
 
 `scripts/ci-wrangler.mjs` now adds the `WORKS_BUCKET` R2 binding when

@@ -1,4 +1,6 @@
+import * as behavior from '@/modules/operations/behavior';
 import * as operations from '@/modules/operations/service';
+import type { BehaviorStage } from '@/lib/operations';
 import { respData, respErr } from '@/lib/resp';
 
 import type { AdminHandlerContext } from '../types';
@@ -21,6 +23,45 @@ export async function GET({ request }: AdminHandlerContext) {
       return respData({ installed: false });
     throw error;
   }
+}
+const missingTable = (error: unknown) =>
+  /no such table|does not exist/i.test(String(error));
+
+export async function BEHAVIOR({ request }: AdminHandlerContext) {
+  const days = Number(new URL(request.url).searchParams.get('days') ?? 7);
+  try {
+    return respData({
+      installed: true,
+      ...(await behavior.behaviorSummary(days)),
+    });
+  } catch (error) {
+    // The migration has not run yet.
+    if (missingTable(error)) return respData({ installed: false });
+    throw error;
+  }
+}
+export async function VISITORS({ request }: AdminHandlerContext) {
+  const query = new URL(request.url).searchParams;
+  try {
+    return respData(
+      await behavior.listVisitors({
+        days: Number(query.get('days') ?? 7),
+        page: Number(query.get('page') ?? 1),
+        pageSize: Number(query.get('pageSize') ?? 20),
+        stage: (query.get('stage') as BehaviorStage) || undefined,
+        search: query.get('search') || undefined,
+      })
+    );
+  } catch (error) {
+    if (missingTable(error)) return respData({ items: [], total: 0 });
+    throw error;
+  }
+}
+export async function VISITOR({ params }: AdminHandlerContext) {
+  const timeline = await behavior.visitorTimeline(params.id);
+  return timeline
+    ? respData(timeline)
+    : respErr('Visitor not found', { status: 404 });
 }
 export async function CONFIGURE({ request, actor }: AdminHandlerContext) {
   await operations.configure(await request.json(), actor.userId);

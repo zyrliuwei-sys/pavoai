@@ -10,6 +10,7 @@ import { apiPost } from '@/lib/api-client';
 import { resolveAfterAuthUrl, safeInternalPath } from '@/lib/redirect';
 import { m } from '@/paraglide/messages.js';
 import { localizeHref } from '@/paraglide/runtime.js';
+import { useOperations } from '@/hooks/use-operations';
 import { usePublicConfig } from '@/hooks/use-public-config';
 import { TextField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ const signUpSchema = z
 
 function SignUpPage() {
   const router = useRouter();
+  const operations = useOperations();
   const { data: session, isPending: sessionPending } = useSession();
   // Set right before we navigate so the already-signed-in effect doesn't also fire.
   const navigatingRef = useRef(false);
@@ -66,7 +68,8 @@ function SignUpPage() {
   const afterLoginUrl = resolveAfterAuthUrl({
     redirect: redirectParam,
     callbackUrl,
-    fallback: '/settings',
+    // New and returning creators land on the generator, not an empty account.
+    fallback: '/',
   });
 
   // Carry callbackUrl/redirect across to sign-in so the destination survives the switch.
@@ -102,6 +105,7 @@ function SignUpPage() {
     validators: { onSubmit: signUpSchema },
     onSubmit: async ({ value }) => {
       setError('');
+      operations.record('auth_submitted', { method: 'email', from: 'signup' });
       const trimmedInvite = value.inviteCode.trim();
       if (inviteCodeRequired && !trimmedInvite) {
         setError(m['common.sign.invite_code_required']());
@@ -126,6 +130,11 @@ function SignUpPage() {
           password: value.password,
         });
         if (result.error) {
+          operations.record('auth_error', {
+            method: 'email',
+            from: 'signup',
+            reason: result.error.code || 'error',
+          });
           setError(result.error.message || 'Sign up failed');
           return;
         }
@@ -163,6 +172,8 @@ function SignUpPage() {
   });
 
   async function handleSocial(provider: 'google' | 'github') {
+    operations.record('auth_submitted', { method: provider, from: 'signup' });
+    operations.flush();
     await signIn.social({ provider, callbackURL: afterLoginUrl });
   }
 

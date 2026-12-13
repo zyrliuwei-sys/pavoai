@@ -6,6 +6,7 @@ import {
   eq,
   inArray,
   isNull,
+  ne,
   or,
   sql,
 } from 'drizzle-orm';
@@ -14,7 +15,7 @@ import { db } from '@/core/db';
 import { atomic, AtomicGuardError, guard } from '@/core/db/atomic';
 import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
 import { aiTask, user } from '@/config/db/schema';
-import { planConsume, planRevoke } from '@/modules/credits/service';
+import { getBalance, planConsume, planRevoke } from '@/modules/credits/service';
 import { jsonObject } from '@/lib/generation-delivery';
 import { getUuid } from '@/lib/hash';
 
@@ -126,6 +127,24 @@ export async function createTask(params: {
     return task;
   }
   throw new Error('Insufficient credits');
+}
+
+/** Whether this user's next image can be the one free preview. */
+export async function hasFreePreview(userId: string) {
+  if ((await getBalance(userId)) > 0) return false;
+  const [used] = await db()
+    .select({ id: aiTask.id })
+    .from(aiTask)
+    .where(
+      and(
+        eq(aiTask.userId, userId),
+        eq(aiTask.scene, 'image_preview'),
+        ne(aiTask.status, 'failed'),
+        isNull(aiTask.deletedAt)
+      )
+    )
+    .limit(1);
+  return !used;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { INDEXNOW_KEY_PATTERN, MAX_INDEXNOW_URLS } from '@/lib/indexnow';
-import { experimentInputSchema } from '@/lib/operations';
+import { behaviorStages, experimentInputSchema } from '@/lib/operations';
 
 // The shared contract for REST, MCP, documentation, and permission discovery.
 const id = z.string().min(1).max(191);
@@ -90,6 +90,40 @@ export const adminOperations: AdminOperation[] = [
         build: z.string().max(191).optional(),
       })
       .strict()
+  ),
+  op(
+    'operations_behavior',
+    'Behavior totals: pages where visitors were last seen, time and scroll depth per page, homepage sections reached, and how many visitors did each action.',
+    'operations.read',
+    'GET',
+    'operations/behavior',
+    z
+      .object({ days: z.coerce.number().int().min(1).max(30).optional() })
+      .strict()
+  ),
+  op(
+    'operations_visitors',
+    'List pseudonymous visitors with the furthest step each one reached, from landing to paid.',
+    'operations.read',
+    'GET',
+    'operations/visitors',
+    z
+      .object({
+        days: z.coerce.number().int().min(1).max(90).optional(),
+        page: z.coerce.number().int().min(1).max(10000).optional(),
+        pageSize: z.coerce.number().int().min(1).max(50).optional(),
+        stage: z.enum(behaviorStages).optional(),
+        search: z.string().max(191).optional(),
+      })
+      .strict()
+  ),
+  op(
+    'operations_visitor',
+    'Every recorded action of one visitor in order, with registration and orders confirmed by the server.',
+    'operations.read',
+    'GET',
+    'operations/visitors/{id}',
+    z.object({ id }).strict()
   ),
   op(
     'operations_configure',

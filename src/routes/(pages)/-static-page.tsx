@@ -4,6 +4,7 @@ import { notFound, useLoaderData } from '@tanstack/react-router';
 import { publicPageHead } from '@/lib/seo';
 import { m } from '@/paraglide/messages.js';
 import { baseLocale, getLocale } from '@/paraglide/runtime.js';
+import { GeneratorCta } from '@/blocks/generator-cta';
 
 type PageMeta = {
   title: string;
@@ -80,6 +81,9 @@ function StaticPage() {
       <div className="text-foreground/90 text-[15px] leading-7">
         <Content />
       </div>
+      {slug === 'about' || slug === 'changelog' ? (
+        <GeneratorCta className="mt-10" />
+      ) : null}
     </article>
   );
 }

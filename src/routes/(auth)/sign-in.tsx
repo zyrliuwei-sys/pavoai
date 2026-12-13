@@ -9,6 +9,7 @@ import { envConfigs } from '@/config';
 import { resolveAfterAuthUrl, safeInternalPath } from '@/lib/redirect';
 import { m } from '@/paraglide/messages.js';
 import { localizeHref } from '@/paraglide/runtime.js';
+import { useOperations } from '@/hooks/use-operations';
 import { usePublicConfig } from '@/hooks/use-public-config';
 import { TextField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
@@ -29,6 +30,7 @@ const signInSchema = z.object({
 
 function SignInPage() {
   const router = useRouter();
+  const operations = useOperations();
   const { data: session, isPending: sessionPending } = useSession();
   // Set right before we navigate so the already-signed-in effect doesn't also fire.
   const navigatingRef = useRef(false);
@@ -62,7 +64,8 @@ function SignInPage() {
   const afterLoginUrl = resolveAfterAuthUrl({
     redirect: redirectParam,
     callbackUrl,
-    fallback: '/settings',
+    // New and returning creators land on the generator, not an empty account.
+    fallback: '/',
   });
 
   // Carry callbackUrl/redirect across to sign-up so the destination survives the switch.
@@ -90,12 +93,18 @@ function SignInPage() {
     validators: { onSubmit: signInSchema },
     onSubmit: async ({ value }) => {
       setError('');
+      operations.record('auth_submitted', { method: 'email', from: 'signin' });
       try {
         const result: any = await signIn.email({
           email: value.email,
           password: value.password,
         });
         if (result.error) {
+          operations.record('auth_error', {
+            method: 'email',
+            from: 'signin',
+            reason: result.error.code || 'error',
+          });
           const status = result.error.status;
           const code = result.error.code;
           const msg = result.error.message || '';
@@ -128,6 +137,8 @@ function SignInPage() {
   });
 
   async function handleSocial(provider: 'google' | 'github') {
+    operations.record('auth_submitted', { method: provider, from: 'signin' });
+    operations.flush();
     await signIn.social({ provider, callbackURL: afterLoginUrl });
   }
 

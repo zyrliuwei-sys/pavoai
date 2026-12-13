@@ -35,6 +35,9 @@ export const handlers: Record<
   (context: AdminHandlerContext) => Promise<Response>
 > = {
   operations_report: operations.GET,
+  operations_behavior: operations.BEHAVIOR,
+  operations_visitors: operations.VISITORS,
+  operations_visitor: operations.VISITOR,
   operations_configure: operations.CONFIGURE,
   operations_experiment_create: operations.CREATE,
   operations_experiment_start: operations.START,

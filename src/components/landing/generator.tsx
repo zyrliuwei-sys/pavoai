@@ -41,6 +41,7 @@ import {
   type GenerationSelection,
   type PendingGeneration,
 } from '@/lib/generator-state';
+import type { BehaviorDetail, BehaviorKind } from '@/lib/operations';
 import { cn } from '@/lib/utils';
 import {
   GeneratorGuide,
@@ -166,12 +167,13 @@ export interface LandingGeneratorProps {
   stages: string[];
   readyLabel: string;
   againLabel: string;
-  /** Result CTA — the block wires it to the sign-up flow. */
+  /** Result CTA. */
   keepLabel: string;
   demoNote: string;
   playLabel: string;
   pauseLabel: string;
-  onSignUp?: (prompt: string, tabId: string) => void;
+  /** Reports what the visitor did. Never receives the prompt itself. */
+  onTrack?: (kind: BehaviorKind, detail?: BehaviorDetail) => void;
   /**
    * Gate before the first attempt: the block opens an anonymous session for
    * brand-new visitors, allows the one-time image preview, and sends video
@@ -314,7 +316,7 @@ export function LandingGenerator({
   demoNote,
   playLabel,
   pauseLabel,
-  onSignUp,
+  onTrack,
   onFirstGenerate,
   onPaywall,
   watermark,
@@ -342,6 +344,7 @@ export function LandingGenerator({
   const [result, setResult] = useState<RunResult | null>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [starting, setStarting] = useState(false);
+  const promptStartedRef = useRef(false);
   const [exampleFilled, setExampleFilled] = useState(false);
   const inFlightRef = useRef(false);
   const searchStr = useLocation({ select: (location) => location.searchStr });
@@ -638,6 +641,8 @@ export function LandingGenerator({
     setFreePreview(false);
     setRetrying(false);
     setPhase('rendering');
+    const tracked = { mode: tabId, model: modelId };
+    onTrack?.('generation_started', tracked);
 
     const stale = () => runIdRef.current !== runId || !mountedRef.current;
 
@@ -769,6 +774,7 @@ export function LandingGenerator({
           );
           setProgress(100);
           setPhase('done');
+          onTrack?.('generation_completed', tracked);
 
           // A paid temporary guest's download is attempted once. Preview-only
           // images must stay visible without triggering a download.
@@ -824,6 +830,10 @@ export function LandingGenerator({
         onPaywall?.(prompt, tabId, selection);
         return;
       }
+      onTrack?.('generation_failed', {
+        ...tracked,
+        reason: error instanceof ApiError ? String(error.code) : 'error',
+      });
       toast.error((error as any)?.message || 'Generation failed');
     }
   };
@@ -855,6 +865,7 @@ export function LandingGenerator({
       // Never a dead click: offer an example, but let the visitor confirm it.
       setDraft(promptExamples[0]?.prompt ?? '');
       setExampleFilled(true);
+      onTrack?.('example_used', { from: 'empty_prompt' });
       textareaRef.current?.focus();
       return;
     }
@@ -954,7 +965,10 @@ export function LandingGenerator({
                   key={tab.id}
                   type="button"
                   aria-pressed={active}
-                  onClick={() => switchTab(tab.id)}
+                  onClick={() => {
+                    switchTab(tab.id);
+                    onTrack?.('mode_switched', { mode: tab.id });
+                  }}
                   className={cn(
                     'h-8 rounded-full px-4 text-[13px] font-medium text-white/65 transition-colors hover:text-white max-sm:h-11 max-sm:flex-1 max-sm:rounded-lg max-sm:font-semibold max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris-bright)]',
                     active &&
@@ -975,6 +989,10 @@ export function LandingGenerator({
             value={draft ?? ''}
             onChange={(e) => {
               setDraft(e.target.value);
+              if (!promptStartedRef.current) {
+                promptStartedRef.current = true;
+                onTrack?.('prompt_started', { mode: activeId });
+              }
               setExampleFilled(false);
             }}
             onKeyDown={onTextareaKeyDown}
@@ -1030,6 +1048,7 @@ export function LandingGenerator({
                         role="option"
                         aria-selected={active}
                         onClick={() => {
+                          onTrack?.('model_selected', { model: model.id });
                           setModelByTab((prev) => ({
                             ...prev,
                             [activeTab.id]: model.id,
@@ -1240,7 +1259,10 @@ export function LandingGenerator({
           {freeImage.hint}
           <button
             type="button"
-            onClick={() => switchTab('image')}
+            onClick={() => {
+              switchTab('image');
+              onTrack?.('free_image_chosen', { from: 'hero' });
+            }}
             disabled={starting}
             className="inline-flex min-h-11 items-center font-semibold text-[var(--sv-iris-bright)] underline underline-offset-4 sm:min-h-8"
           >
@@ -1465,7 +1487,10 @@ export function LandingGenerator({
                 {result.previewOnly ? (
                   <button
                     type="button"
-                    onClick={() => setWatermarkOpen(true)}
+                    onClick={() => {
+                      setWatermarkOpen(true);
+                      onTrack?.('result_downloaded', { from: 'preview' });
+                    }}
                     className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--sv-iris-strong)] px-4 py-2 text-[12.5px] font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)]"
                   >
                     {delivery.previewDownloadLabel}
@@ -1475,6 +1500,9 @@ export function LandingGenerator({
                   <a
                     href={result.downloadUrl}
                     download
+                    onClick={() =>
+                      onTrack?.('result_downloaded', { from: 'paid' })
+                    }
                     className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--sv-iris-strong)] px-4 py-2 text-[12.5px] font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)]"
                   >
                     {delivery.downloadLabel}
@@ -1525,6 +1553,7 @@ export function LandingGenerator({
         currentPrompt={draft}
         disabled={starting || phase === 'rendering'}
         onSelect={(prompt) => {
+          onTrack?.('example_used', { from: 'scene' });
           setDraft(prompt);
           setExampleFilled(false);
           textareaRef.current?.focus();

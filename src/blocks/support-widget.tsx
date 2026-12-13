@@ -9,6 +9,7 @@ import { apiPost } from '@/lib/api-client';
 import { currentPathWithQuery } from '@/lib/redirect';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
+import { useOperations } from '@/hooks/use-operations';
 import { useUserFeatures } from '@/hooks/use-user-features';
 import { ImageUploader } from '@/components/image-uploader';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -41,6 +42,7 @@ export function SupportWidget() {
   const [uploaderKey, setUploaderKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const features = useUserFeatures();
+  const operations = useOperations();
 
   async function submit() {
     if (!title.trim() || !content.trim()) {
@@ -71,7 +73,10 @@ export function SupportWidget() {
     <>
       <button
         aria-label={m['common.support.open_label']()}
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          operations.record('support_opened');
+          setOpen(true);
+        }}
         className={cn(
           'fixed right-6 bottom-6 z-50 size-12 rounded-full',
           'bg-primary text-primary-foreground shadow-lg',

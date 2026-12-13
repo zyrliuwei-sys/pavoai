@@ -22,6 +22,13 @@
       "when": 1793712021235,
       "tag": "0002_hot_argent",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797165014518,
+      "tag": "0003_ops_action",
+      "breakpoints": true
     }
   ]
 }

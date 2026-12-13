@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Check, Loader2, Mail, Sparkles } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -21,7 +22,7 @@ export interface PaywallPlan {
   featureLabels: string[];
 }
 
-export interface PaywallDialogProps {
+export interface PaywallDialogProps<Provider extends string> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
@@ -29,9 +30,14 @@ export interface PaywallDialogProps {
   /** Guest-payment reassurance line under the plans. */
   note: string;
   plans: PaywallPlan[];
-  onCheckout: (planId: string) => void;
-  /** Plan id currently starting a checkout (shows a spinner on that row). */
-  processingId?: string | null;
+  /** Payment methods, the preferred one first. */
+  providers: { id: Provider; label: string }[];
+  payLabel: (price: string, provider: string) => string;
+  payWithLabel: (provider: string) => string;
+  onPlanSelect?: (planId: string) => void;
+  onCheckout: (planId: string, provider: Provider) => void;
+  /** Method whose checkout is starting (shows a spinner on its button). */
+  processingProvider?: Provider | null;
   /** Optional delivery address: the finished media is mailed there. */
   showEmail?: boolean;
   emailLabel: string;
@@ -47,22 +53,29 @@ export interface PaywallDialogProps {
  * blocked by credits (or auth) — no error surface, just pick a plan and pay.
  * Pure component; plans and copy arrive via props from the hero block.
  */
-export function PaywallDialog({
+export function PaywallDialog<Provider extends string>({
   open,
   onOpenChange,
   title,
   description,
   note,
   plans,
+  providers,
+  payLabel,
+  payWithLabel,
+  onPlanSelect,
   onCheckout,
-  processingId,
+  processingProvider,
   showEmail = true,
   emailLabel,
   emailPlaceholder,
   email,
   onEmailChange,
   freeOption,
-}: PaywallDialogProps) {
+}: PaywallDialogProps<Provider>) {
+  const [chosenId, setChosenId] = useState('');
+  // Cheapest pack that covers this generation unless the visitor picks another.
+  const chosen = plans.find((plan) => plan.id === chosenId) ?? plans[0];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="border-white/10 bg-[#1b1a18] sm:max-w-md">
@@ -101,19 +114,22 @@ export function PaywallDialog({
 
         <div className="mt-2 flex flex-col gap-2.5">
           {plans.map((plan) => {
-            const processing = processingId === plan.id;
+            const selected = plan.id === chosen?.id;
             return (
               <button
                 key={plan.id}
                 type="button"
-                disabled={!!processingId}
-                onClick={() => onCheckout(plan.id)}
+                aria-pressed={selected}
+                disabled={!!processingProvider}
+                onClick={() => {
+                  setChosenId(plan.id);
+                  onPlanSelect?.(plan.id);
+                }}
                 className={cn(
                   'group relative rounded-2xl p-4 text-left ring-1 transition-all',
                   'bg-white/[0.04] ring-white/10 hover:bg-white/[0.07] hover:ring-[var(--sv-iris)]/50',
-                  plan.featured &&
-                    'bg-[var(--sv-iris-strong)]/15 ring-[var(--sv-iris)]/50',
-                  processing && 'cursor-wait opacity-80'
+                  selected &&
+                    'bg-[var(--sv-iris-strong)]/15 ring-2 ring-[var(--sv-iris-bright)] hover:ring-[var(--sv-iris-bright)]'
                 )}
               >
                 <div className="flex items-baseline justify-between gap-3">
@@ -156,22 +172,41 @@ export function PaywallDialog({
                     </li>
                   ))}
                 </ul>
-                {processing && (
-                  <Loader2
-                    size={15}
-                    className="absolute top-4 right-4 animate-spin text-white/70"
-                    aria-hidden
-                  />
-                )}
               </button>
             );
           })}
         </div>
 
+        {chosen && (
+          <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+            {providers.map((provider, index) => (
+              <button
+                key={provider.id}
+                type="button"
+                disabled={!!processingProvider}
+                onClick={() => onCheckout(chosen.id, provider.id)}
+                className={cn(
+                  'inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sv-iris-bright)] disabled:cursor-wait disabled:opacity-60',
+                  index === 0
+                    ? 'bg-[var(--sv-iris-strong)] text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)]'
+                    : 'text-white ring-1 ring-white/25 hover:bg-white/[0.06]'
+                )}
+              >
+                {processingProvider === provider.id && (
+                  <Loader2 size={15} className="animate-spin" aria-hidden />
+                )}
+                {index === 0
+                  ? payLabel(chosen.price, provider.label)
+                  : payWithLabel(provider.label)}
+              </button>
+            ))}
+          </div>
+        )}
+
         {freeOption && (
           <button
             type="button"
-            disabled={!!processingId}
+            disabled={!!processingProvider}
             onClick={freeOption.onSelect}
             className="mt-1 w-full rounded-2xl px-4 py-3 text-center ring-1 ring-white/20 transition-colors hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--sv-iris-bright)] disabled:opacity-60"
           >

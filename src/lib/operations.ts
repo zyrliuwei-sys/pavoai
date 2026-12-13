@@ -14,6 +14,133 @@ export const operationsEventSchema = z.enum([
   'checkout_error',
 ]);
 export type OperationsEvent = z.infer<typeof operationsEventSchema>;
+
+/** Everything a visitor can do on the way from landing to paying. */
+export const behaviorKinds = [
+  ...operationsEventSchema.options,
+  'page_leave',
+  'section_viewed',
+  'link_clicked',
+  'prompt_started',
+  'example_used',
+  'mode_switched',
+  'model_selected',
+  'free_image_chosen',
+  'generate_blocked',
+  'generation_started',
+  'generation_completed',
+  'generation_failed',
+  'result_downloaded',
+  'paywall_closed',
+  'provider_closed',
+  'checkout_redirected',
+  'checkout_returned',
+  'checkout_canceled',
+  'auth_submitted',
+  'auth_error',
+  'support_opened',
+] as const;
+export type BehaviorKind = (typeof behaviorKinds)[number];
+
+// Codes only: no spaces and no "@", so prompts and emails cannot fit.
+const code = z.string().regex(/^[\w.:-]{1,60}$/);
+export const behaviorDetailSchema = z
+  .object({
+    mode: code.optional(),
+    model: code.optional(),
+    plan: code.optional(),
+    provider: code.optional(),
+    section: code.optional(),
+    method: code.optional(),
+    reason: code.optional(),
+    from: code.optional(),
+    target: z
+      .string()
+      .regex(/^[\w./:-]{1,120}$/)
+      .optional(),
+  })
+  .strict();
+export type BehaviorDetail = z.infer<typeof behaviorDetailSchema>;
+
+export const BEHAVIOR_BATCH = 20;
+export const behaviorBatchSchema = z
+  .object({
+    events: z
+      .array(
+        z
+          .object({
+            id: z.string().regex(/^[\da-f-]{36}$/i),
+            kind: z.enum(behaviorKinds),
+            path: z.string().max(190).startsWith('/'),
+            detail: behaviorDetailSchema.optional(),
+            seconds: z.number().int().min(0).max(1800).optional(),
+            scroll: z.number().int().min(0).max(100).optional(),
+            /** How long ago it happened, in ms. The server owns the clock. */
+            age: z.number().int().min(0).max(600000),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(BEHAVIOR_BATCH),
+  })
+  .strict();
+export type BehaviorEvent = z.infer<
+  typeof behaviorBatchSchema
+>['events'][number];
+
+/** How far a visitor got, in order. */
+export const behaviorStages = [
+  'browsed',
+  'generate_clicked',
+  'generated',
+  'price_seen',
+  'plan_selected',
+  'provider_selected',
+  'checkout',
+  'paid',
+] as const;
+export type BehaviorStage = (typeof behaviorStages)[number];
+
+export interface VisitorRow {
+  id: string;
+  userId: string | null;
+  source: string;
+  country: string;
+  landingPath: string;
+  lastPath: string;
+  stage: BehaviorStage;
+  actions: number;
+  activeSeconds: number;
+  createdAt: string;
+  lastSeenAt: string;
+}
+export interface BehaviorSummary {
+  installed: boolean;
+  visitors: number;
+  exits: {
+    path: string;
+    exits: number;
+    visitors: number;
+    seconds: number;
+    scroll: number | null;
+  }[];
+  kinds: { kind: BehaviorKind; visitors: number; events: number }[];
+  sections: { section: string; visitors: number }[];
+}
+export interface VisitorTimeline {
+  visitor: VisitorRow;
+  truncated: boolean;
+  entries: {
+    id: string;
+    at: string;
+    kind: string;
+    path: string;
+    detail: Record<string, string>;
+    seconds: number | null;
+    scroll: number | null;
+  }[];
+}
+
 export const experimentInputSchema = z
   .object({
     name: z.string().trim().min(2).max(100),

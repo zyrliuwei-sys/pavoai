@@ -875,7 +875,11 @@ export async function inspectOperations(actorId?: string, now = new Date()) {
 }
 
 // Drizzle uses different conflict APIs on MySQL and SQLite/Postgres.
-function insertOnce(q: any, table: any, values: Record<string, unknown>) {
+export function insertOnce(
+  q: any,
+  table: any,
+  values: Record<string, unknown> | Record<string, unknown>[]
+) {
   const statement = q.insert(table).values(values);
   return typeof statement.onConflictDoNothing === 'function'
     ? statement.onConflictDoNothing()

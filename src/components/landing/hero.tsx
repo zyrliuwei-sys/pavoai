@@ -42,9 +42,8 @@ export interface LandingHeroProps {
   durationLabel: string;
   durationHint: string;
   settingsLabels: LandingGeneratorProps['settingsLabels'];
-  /** Called with the finished prompt + mode from the result card CTA. */
-  onSignUp?: (prompt: string, tabId: string) => void;
   /** See LandingGeneratorProps — first-generate gate + paywall hook. */
+  onTrack?: LandingGeneratorProps['onTrack'];
   onFirstGenerate?: LandingGeneratorProps['onFirstGenerate'];
   onPaywall?: LandingGeneratorProps['onPaywall'];
   trust: string[];
@@ -90,7 +89,7 @@ export function LandingHero({
   durationLabel,
   durationHint,
   settingsLabels,
-  onSignUp,
+  onTrack,
   onFirstGenerate,
   onPaywall,
   trust,
@@ -197,7 +196,7 @@ export function LandingHero({
           demoNote={demoNote}
           playLabel={playLabel}
           pauseLabel={pauseLabel}
-          onSignUp={onSignUp}
+          onTrack={onTrack}
           onFirstGenerate={onFirstGenerate}
           onPaywall={onPaywall}
         />

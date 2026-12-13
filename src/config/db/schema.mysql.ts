@@ -712,6 +712,27 @@ export const opsEvent = table(
   },
   (t) => [index('idx_ops_event_lookup').on(t.visitorId, t.createdAt)]
 );
+/** Ordered first-party behavior log, one row per action. Pruned after 90 days. */
+export const opsAction = table(
+  'ops_action',
+  {
+    id: varchar191('id').primaryKey(),
+    visitorId: varchar191('visitor_id').notNull(),
+    kind: varchar191('kind').notNull(),
+    path: varchar191('path').notNull(),
+    /** Flat JSON of short codes (mode, model, plan...). Never user text. */
+    detail: text('detail').notNull(),
+    activeSeconds: int('active_seconds'),
+    scrollPercent: int('scroll_percent'),
+    createdAt: timestamp('created_at', { mode: 'date' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    index('idx_ops_action_visitor').on(t.visitorId, t.createdAt),
+    index('idx_ops_action_created').on(t.createdAt),
+  ]
+);
 export const opsExperiment = table('ops_experiment', {
   id: varchar191('id').primaryKey(),
   name: varchar191('name').notNull().default(''),

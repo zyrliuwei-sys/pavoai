@@ -13,11 +13,7 @@ import {
 } from '@/components/ui/dialog';
 
 export type PaymentProvider =
-  | 'stripe'
-  | 'creem'
-  | 'paypal'
-  | 'alipay'
-  | 'wechat';
+  'stripe' | 'creem' | 'paypal' | 'alipay' | 'wechat';
 
 interface Props {
   open: boolean;
@@ -29,13 +25,20 @@ interface Props {
   price?: string;
 }
 
-const providerLabel: Record<PaymentProvider, string> = {
+const providerNames: Record<PaymentProvider, string> = {
   stripe: 'Stripe',
   creem: 'Creem',
   paypal: 'PayPal',
   alipay: 'Alipay',
   wechat: 'WeChat Pay',
 };
+
+/** Most buyers know "card", not the processor's name. */
+export function paymentProviderLabel(provider: PaymentProvider) {
+  return provider === 'stripe'
+    ? m['common.pricing.pay_by_card']()
+    : providerNames[provider];
+}
 
 export function PaymentProviderModal({
   open,
@@ -76,7 +79,7 @@ export function PaymentProviderModal({
                 ) : (
                   <CreditCard className="size-4" />
                 )}
-                <span>{providerLabel[p]}</span>
+                <span>{paymentProviderLabel(p)}</span>
               </Button>
             );
           })}

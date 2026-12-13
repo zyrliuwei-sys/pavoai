@@ -7,7 +7,7 @@ import { authClient, useSession } from '@/core/auth/client';
 import { useRouter } from '@/core/i18n/navigation';
 import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
 import { pricingCatalog } from '@/config/pricing';
-import { apiPost } from '@/lib/api-client';
+import { ApiError, apiPost } from '@/lib/api-client';
 import { paymentProviderSupportsCurrency } from '@/lib/payment-currency';
 import { getPricingDisplayAmounts } from '@/lib/pricing-display';
 import { currentPathWithQuery } from '@/lib/redirect';
@@ -208,24 +208,34 @@ export function usePricingCheckout({
         locale: getLocale(),
         ops_assignment_id: operations.data?.assignment?.id,
       }),
-    onSuccess: (data) => {
+    onSuccess: (data, { plan, provider }) => {
       if (!data?.checkout_url) {
-        operations.record('checkout_error');
+        operations.record('checkout_error', {
+          plan: plan.id,
+          provider,
+          reason: 'no_url',
+        });
         toast.error('Checkout failed');
         setLoadingProvider(null);
         return;
       }
+      operations.record('checkout_redirected', { plan: plan.id, provider });
+      operations.flush();
       window.location.href = data.checkout_url;
     },
-    onError: (err: any) => {
-      operations.record('checkout_error');
+    onError: (err: any, { plan, provider }) => {
+      operations.record('checkout_error', {
+        plan: plan.id,
+        provider,
+        reason: err instanceof ApiError ? String(err.code) : 'error',
+      });
       toast.error(err?.message || 'Checkout failed');
       setLoadingProvider(null);
     },
   });
 
   function startCheckout(plan: PricingPlan, provider: PaymentProvider) {
-    operations.record('checkout_attempted');
+    operations.record('checkout_attempted', { plan: plan.id, provider });
     setLoadingProvider(provider);
     return checkoutMutation.mutateAsync({ plan, provider });
   }
@@ -259,30 +269,45 @@ export function usePricingCheckout({
     return false;
   }
 
+  // Ordered with the configured default first.
+  const configuredDefault = configs.default_payment_provider as PaymentProvider;
+  const orderedProviders = [...enabledProviders].sort(
+    (a, b) => Number(b === configuredDefault) - Number(a === configuredDefault)
+  );
+  const providers: PaymentProvider[] = !orderedProviders.length
+    ? ['stripe']
+    : configs.select_payment_enabled === 'true'
+      ? orderedProviders
+      : orderedProviders.slice(0, 1);
+
+  /** Checkout for surfaces that show plan and payment method together. */
+  async function checkoutWith(plan: PricingPlan, provider: PaymentProvider) {
+    operations.record('plan_selected', { plan: plan.id });
+    operations.record('provider_selected', { plan: plan.id, provider });
+    if (!(await ensureCheckoutSession(plan))) return;
+    await startCheckout(plan, provider).catch(() => {});
+  }
+
   async function handleCheckout(plan: PricingPlan) {
-    operations.record('plan_selected');
+    operations.record('plan_selected', { plan: plan.id });
     if (!(await ensureCheckoutSession(plan))) return;
 
-    const selectEnabled = configs.select_payment_enabled === 'true';
-    const configuredDefault =
-      configs.default_payment_provider as PaymentProvider;
-    const defaultProvider = enabledProviders.includes(configuredDefault)
-      ? configuredDefault
-      : (enabledProviders[0] ?? 'stripe');
-
-    if (selectEnabled && enabledProviders.length > 1) {
+    if (providers.length > 1) {
       setPendingPlan(plan);
       setModalOpen(true);
       return;
     }
 
-    await startCheckout(plan, defaultProvider);
+    await startCheckout(plan, providers[0]);
   }
 
   function handleProviderSelect(provider: PaymentProvider) {
     if (!pendingPlan) return;
     if (checkoutMutation.isPending) return;
-    operations.record('provider_selected');
+    operations.record('provider_selected', {
+      plan: pendingPlan.id,
+      provider,
+    });
     void startCheckout(pendingPlan, provider).catch(() => {});
   }
 
@@ -292,11 +317,12 @@ export function usePricingCheckout({
       onOpenChange={(open: boolean) => {
         setModalOpen(open);
         if (!open) {
+          operations.record('provider_closed', { plan: pendingPlan?.id });
           setPendingPlan(null);
           setLoadingProvider(null);
         }
       }}
-      providers={enabledProviders.length ? enabledProviders : ['stripe']}
+      providers={providers}
       loadingProvider={loadingProvider}
       onSelect={handleProviderSelect}
       planName={pendingPlan?.name}
@@ -306,6 +332,8 @@ export function usePricingCheckout({
 
   return {
     handleCheckout,
+    checkoutWith,
+    providers,
     providerModal,
     checkoutPending: checkoutMutation.isPending,
   };

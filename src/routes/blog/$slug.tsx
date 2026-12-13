@@ -20,6 +20,7 @@ import { getLocale } from '@/paraglide/runtime.js';
 import { useGuestPostCheckout } from '@/hooks/use-guest-post-checkout';
 import { formatPrice, guestPostSubmitProblem } from '@/hooks/use-guest-posts';
 import { Footer } from '@/blocks/footer';
+import { GeneratorCta } from '@/blocks/generator-cta';
 import { Header } from '@/blocks/header';
 import { MarkdownContent } from '@/components/markdown-content';
 import { mdxComponents } from '@/components/mdx-components';
@@ -260,6 +261,10 @@ function BlogPostPage() {
 
           {post.description && (
             <p className="text-muted-foreground mb-6">{post.description}</p>
+          )}
+
+          {!post.sponsored && !post.preview && (
+            <GeneratorCta className="mb-8" />
           )}
 
           {post.image && (

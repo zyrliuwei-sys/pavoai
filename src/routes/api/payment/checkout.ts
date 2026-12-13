@@ -101,7 +101,10 @@ async function POST({ request }: { request: Request }) {
     // Back in the buyer's language (the API URL has no locale prefix).
     const finalRedirect = `${baseUrl}${localizedPath(safeRedirectPath, locale)}`;
     const successUrl = `${baseUrl}/api/payment/callback?redirect=${encodeURIComponent(finalRedirect)}`;
-    const cancelUrl = `${baseUrl}${localizedPath('/pricing', locale)}`;
+    // Backing out returns to where the purchase started: the generator keeps
+    // the visitor's prompt, anything else shows the plans again.
+    const fromGenerator = /^\/(?:[?#]|$)/.test(safeRedirectPath);
+    const cancelUrl = `${baseUrl}${localizedPath(fromGenerator ? '/' : '/pricing', locale)}?checkout=canceled`;
 
     const checkout = await createCheckout({
       userId: session.user.id,

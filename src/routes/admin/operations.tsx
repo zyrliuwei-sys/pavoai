@@ -42,6 +42,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
+import { VisitorBehavior } from './-visitor-behavior';
+
 const formSchema = z
   .object({
     name: z.string().trim().min(2),
@@ -985,6 +987,7 @@ function OperationsPage() {
               </CardContent>
             </Card>
           </section>
+          <VisitorBehavior days={days} />
           <p className="text-muted-foreground border-t pt-5 text-xs leading-6">
             {m['admin.operations.scope_note']()}{' '}
             <Link

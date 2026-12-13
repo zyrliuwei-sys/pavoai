@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
@@ -21,6 +21,10 @@ import {
 } from '@/components/landing/generator';
 import { LandingHero } from '@/components/landing/hero';
 import { PaywallDialog } from '@/components/landing/paywall-dialog';
+import {
+  paymentProviderLabel,
+  type PaymentProvider,
+} from '@/components/payment-provider-modal';
 
 const CJK_SPLIT =
   /[\u3000-\u9fff\uff00-\uffef]|[^\u3000-\u9fff\uff00-\uffef]+/g;
@@ -85,12 +89,30 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   const { data: session } = useSession();
   const registered = !!session?.user && !session.user.isAnonymous;
   const availability = useQuery({
-    queryKey: ['generation-availability'],
+    queryKey: ['generation-availability', session?.user?.id ?? 'visitor'],
     queryFn: () =>
-      apiGet<{ storage: boolean; email: boolean }>('/api/ai/availability'),
+      apiGet<{ storage: boolean; email: boolean; freePreview: boolean }>(
+        '/api/ai/availability'
+      ),
     staleTime: 30_000,
   });
+  // Visitors get one free image; the server knows who has used theirs.
+  const freePreview = availability.data?.freePreview ?? !registered;
+  const onTrack: typeof operations.record = (kind, detail) => {
+    operations.record(kind, detail);
+    if (kind === 'generation_completed') void availability.refetch();
+  };
   const router = useRouter();
+
+  // Back from a payment page without paying: the prompt is restored by the
+  // generator, so say so instead of leaving the visitor guessing.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('checkout') !== 'canceled') return;
+    toast.info(m['lp.hero.checkout_canceled']());
+    for (const key of ['checkout', 'token']) url.searchParams.delete(key);
+    window.history.replaceState(window.history.state, '', url);
+  }, []);
   const [paywallOpen, setPaywallOpen] = useState(false);
   const [priorityIntent, setPriorityIntent] = useState(false);
   // The video run the paywall interrupted, offered as a free image instead.
@@ -100,7 +122,8 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     prompt: string;
   }>();
   const [requiredCredits, setRequiredCredits] = useState(0);
-  const [processingPlanId, setProcessingPlanId] = useState<string | null>(null);
+  const [processingProvider, setProcessingProvider] =
+    useState<PaymentProvider | null>(null);
   // Optional delivery address from the paywall (where results are mailed).
   const [paywallEmail, setPaywallEmail] = useState('');
 
@@ -110,7 +133,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     .filter((plan) => (plan.credits ?? 0) >= requiredCredits)
     .sort((a, b) => (a.priceInCents ?? 0) - (b.priceInCents ?? 0));
   // After paying, land back on the generator instead of the payments page.
-  const { handleCheckout, providerModal } = usePricingCheckout({
+  const { checkoutWith, providers } = usePricingCheckout({
     redirect: '/?checkout=returned#generator',
   });
 
@@ -122,7 +145,8 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     tabId: string,
     selection: GenerationSelection
   ): Promise<'run' | 'blocked'> => {
-    operations.record('generate_clicked');
+    const tracked = { mode: tabId, model: selection.modelId };
+    operations.record('generate_clicked', tracked);
     const available = await apiGet<{ storage: boolean; email: boolean }>(
       '/api/ai/availability'
     );
@@ -132,6 +156,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
       !fresh.data.user.isAnonymous &&
       !available.storage
     ) {
+      operations.record('generate_blocked', { ...tracked, reason: 'storage' });
       toast.error(m['works.storage_unavailable']());
       return 'blocked';
     }
@@ -176,12 +201,16 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     );
     parkPendingGen({ prompt, tabId, auto: true, selection });
     setPaywallOpen(true);
-    operations.record('paywall_viewed');
+    operations.record('paywall_viewed', {
+      mode: tabId,
+      model: selection.modelId,
+    });
   };
 
   // Leave the paywall with the same prompt in image mode. The server still
   // decides whether this visitor's one free preview is available.
   const tryFreeImage = () => {
+    operations.record('free_image_chosen', { from: 'paywall' });
     const prompt = blockedPrompt ?? '';
     clearPendingGen();
     setPaywallOpen(false);
@@ -194,7 +223,10 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     setImageRequest((previous) => ({ id: (previous?.id ?? 0) + 1, prompt }));
   };
 
-  const onPaywallCheckout = async (planId: string) => {
+  const onPaywallCheckout = async (
+    planId: string,
+    provider: PaymentProvider
+  ) => {
     if (
       !registered &&
       paywallEmail.trim() &&
@@ -214,11 +246,11 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         email: EMAIL_RE.test(email) ? email : '',
       });
     }
-    setProcessingPlanId(planId);
+    setProcessingProvider(provider);
     try {
-      await handleCheckout(plan);
+      await checkoutWith(plan, provider);
     } finally {
-      setProcessingPlanId(null);
+      setProcessingProvider(null);
     }
   };
 
@@ -323,13 +355,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
             ? m['video_generator.hero.description']()
             : m['lp.hero.subtitle']()
         }
-        // The result-card CTA carries the visitor's prompt (and picked mode)
-        // into the sign-up flow instead of doing nothing.
-        onSignUp={(prompt, tab) => {
-          const params = new URLSearchParams({ mode: tab });
-          if (prompt.trim()) params.set('prompt', prompt.trim());
-          router.push(`/sign-up?${params.toString()}`);
-        }}
+        onTrack={onTrack}
         tabs={[
           {
             id: 'video',
@@ -362,7 +388,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         examplesLabel={m['lp.hero.scenes_title']()}
         exampleFilledHint={m['lp.hero.example_filled']()}
         freeImage={{
-          available: !registered && !videoOnly,
+          available: freePreview && !videoOnly,
           priceLabel: m['lp.hero.free_price'](),
           hint: m['lp.hero.free_hint'](),
           action: m['lp.hero.free_action'](),
@@ -439,7 +465,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         pay against their anonymous session; no sign-up required. */}
       <PaywallDialog
         freeOption={
-          blockedPrompt !== null && !priorityIntent
+          blockedPrompt !== null && !priorityIntent && freePreview
             ? {
                 label: m['lp.hero.paywall_free'](),
                 hint: m['lp.hero.paywall_free_hint'](),
@@ -448,7 +474,22 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
             : undefined
         }
         open={paywallOpen}
-        onOpenChange={setPaywallOpen}
+        onOpenChange={(open) => {
+          setPaywallOpen(open);
+          if (!open) operations.record('paywall_closed');
+        }}
+        providers={providers.map((id) => ({
+          id,
+          label:
+            id === 'stripe'
+              ? m['lp.hero.paywall_card']()
+              : paymentProviderLabel(id),
+        }))}
+        payLabel={(price, provider) =>
+          m['lp.hero.paywall_pay']({ price, provider })
+        }
+        payWithLabel={(provider) => m['lp.hero.paywall_pay_with']({ provider })}
+        onPlanSelect={(plan) => operations.record('plan_selected', { plan })}
         title={
           priorityIntent
             ? m['generation_queue.paywall_title']()
@@ -479,13 +520,12 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           ),
         }))}
         onCheckout={onPaywallCheckout}
-        processingId={processingPlanId}
+        processingProvider={processingProvider}
         emailLabel={m['lp.hero.paywall_email_label']()}
         emailPlaceholder={m['lp.hero.paywall_email_placeholder']()}
         email={paywallEmail}
         onEmailChange={setPaywallEmail}
       />
-      {providerModal}
     </>
   );
 }
