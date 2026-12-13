@@ -3,7 +3,7 @@ import { m } from '@/paraglide/messages.js';
 import { LandingHowItWorks } from '@/components/landing/how-it-works';
 
 /**
- * How it works — four steps, illustrated with licensed workflow clips.
+ * How it works — four steps, each beside a cinematic AI clip.
  */
 export function HowItWorks() {
   return (
@@ -15,22 +15,22 @@ export function HowItWorks() {
         {
           title: m['lp.how.s1'](),
           description: m['lp.how.s1d'](),
-          video: landingVideos['digital-world'],
+          video: landingVideos['user-lab-tornado'],
         },
         {
           title: m['lp.how.s2'](),
           description: m['lp.how.s2d'](),
-          video: landingVideos.typing,
+          video: landingVideos['user-crystal-whale'],
         },
         {
           title: m['lp.how.s3'](),
           description: m['lp.how.s3d'](),
-          video: landingVideos.editing,
+          video: landingVideos['user-dragon'],
         },
         {
           title: m['lp.how.s4'](),
           description: m['lp.how.s4d'](),
-          video: landingVideos.forest,
+          video: landingVideos['user-neon-drive'],
         },
       ]}
     />

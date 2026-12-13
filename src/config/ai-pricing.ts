@@ -92,8 +92,8 @@ export const EVO_MODELS: Record<string, EvoModel> = {
       '720p': 199_000,
       '1080p': 497_000,
     },
-    // The website's 25% Fast promotion ended on 2026-10-06. Use the
-    // regular $0.161/s rate; Fast does not accept 1080p.
+    // EvoLink charged a promotional $0.121/s on 2026-12-13, with no end date.
+    // Keep the regular $0.161/s rate; Fast does not accept 1080p.
     fastUpstreamCostMicros: { '720p': 161_000 },
   },
   'grok-imagine-video-1-5-lite': {
@@ -170,27 +170,24 @@ export function evoDurationOptions(model: EvoModel): readonly number[] {
   );
 }
 
+/** The model the generator opens on. */
+export const DEFAULT_VIDEO_MODEL = 'seedance-2-0';
+
 /**
- * The cheapest five-second 720p clip. Every "up to N videos" on the site uses
- * it, so the hero and the price cards always promise the same number.
+ * A five-second 720p clip with the default model: what a new buyer gets without
+ * changing a setting. Every video count on the site divides by it, so a pack
+ * never promises more clips than the generator delivers as it opens.
  */
-export function lowestVideoOffer() {
-  const quality = '720p';
+export function defaultVideoOffer() {
+  const model = EVO_MODELS[DEFAULT_VIDEO_MODEL];
+  const quality = model.defaultQuality;
   const duration = AI_VIDEO_DURATION_SECONDS;
-  const offers = Object.values(EVO_MODELS)
-    .filter(
-      (model) =>
-        model.kind === 'video' &&
-        model.qualities.includes(quality) &&
-        evoDurationOptions(model).includes(duration)
-    )
-    .map((model) => ({
-      label: model.label,
-      quality,
-      duration,
-      credits: evoCostCredits(model, quality, false, duration),
-    }));
-  return offers.reduce((a, b) => (b.credits < a.credits ? b : a));
+  return {
+    label: model.label,
+    quality,
+    duration,
+    credits: evoCostCredits(model, quality, false, duration),
+  };
 }
 
 /** Fall back to a supported landscape format when switching models. */

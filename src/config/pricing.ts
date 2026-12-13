@@ -9,7 +9,7 @@
  */
 
 import { PaymentInterval, PaymentType } from '@/core/payment/types';
-import { purchasedCredits } from '@/config/ai-pricing';
+import { defaultVideoOffer, purchasedCredits } from '@/config/ai-pricing';
 
 export type PricingPlanInfo = {
   name: string;
@@ -48,7 +48,10 @@ export type PricingProduct = {
 };
 
 /**
- * Pavo AI packages use the same credit value across every billing interval.
+ * One-time packs are the only packages on sale; the larger ones add bonus
+ * credits. Every model charges 8x its cost, so a pack's credits / 8,000 is the
+ * most it can cost us in USD. Monthly and yearly plans stay here, off the page,
+ * at 1,000 credits per dollar.
  * Keys MUST match what the pricing UI sends as product_id.
  */
 export const pricingCatalog: Record<string, PricingProduct> = {
@@ -149,6 +152,18 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     credits: purchasedCredits(990),
     creditsValidDays: 0,
   },
+  plus_lifetime: {
+    productId: 'plus_lifetime',
+    productName: 'Plus Credit Pack',
+    planName: 'Plus Credit Pack',
+    description: 'Plus Credit Pack',
+    taxCode: 'txcd_10105001',
+    type: PaymentType.ONE_TIME,
+    priceInCents: 1990,
+    currency: 'usd',
+    credits: 24_000,
+    creditsValidDays: 0,
+  },
   pro_lifetime: {
     productId: 'pro_lifetime',
     productName: 'Pro Credit Pack',
@@ -158,7 +173,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 2990,
     currency: 'usd',
-    credits: purchasedCredits(2990),
+    credits: 40_000,
     creditsValidDays: 0,
   },
   enterprise_lifetime: {
@@ -170,7 +185,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 7990,
     currency: 'usd',
-    credits: purchasedCredits(7990),
+    credits: 120_000,
     creditsValidDays: 0,
   },
 
@@ -207,6 +222,14 @@ export const pricingCatalog: Record<string, PricingProduct> = {
 export function getPricingProduct(productId: string): PricingProduct | null {
   if (!productId) return null;
   return pricingCatalog[productId] ?? null;
+}
+
+/** The one-time packs, cheapest first. */
+export const CREDIT_PACK_TIERS = ['starter', 'plus', 'pro', 'enterprise'];
+
+/** Five-second clips the credits pay for at the default settings. */
+export function advertisedVideos(product: PricingProduct): number {
+  return Math.floor(product.credits / defaultVideoOffer().credits);
 }
 
 export function listPricingProducts(): PricingProduct[] {

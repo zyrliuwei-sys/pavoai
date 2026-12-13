@@ -5,8 +5,7 @@ import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
 import { useRouter } from '@/core/i18n/navigation';
-import { lowestVideoOffer } from '@/config/ai-pricing';
-import { pricingCatalog } from '@/config/pricing';
+import { advertisedVideos, pricingCatalog } from '@/config/pricing';
 import { ApiError, apiPost } from '@/lib/api-client';
 import { paymentProviderSupportsCurrency } from '@/lib/payment-currency';
 import { getPricingDisplayAmounts } from '@/lib/pricing-display';
@@ -54,6 +53,11 @@ export function usePricingGroups(): PricingGroup[] {
       description: m['landing.pricing.starter_desc'](),
     },
     {
+      key: 'plus',
+      name: m['landing.pricing.plus'](),
+      description: m['landing.pricing.plus_desc'](),
+    },
+    {
       key: 'pro',
       name: m['landing.pricing.pro'](),
       description: m['landing.pricing.pro_desc'](),
@@ -85,8 +89,10 @@ export function usePricingGroups(): PricingGroup[] {
   return groups.map((group) => ({
     key: group.key,
     label: group.label,
-    plans: tiers.map((tier): PricingPlan => {
+    plans: tiers.flatMap((tier): PricingPlan[] => {
       const product = pricingCatalog[`${tier.key}_${group.key}`];
+      // Only the one-time packs have a Plus tier.
+      if (!product) return [];
       const money = new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: product.currency.toUpperCase(),
@@ -94,51 +100,54 @@ export function usePricingGroups(): PricingGroup[] {
       });
       const amounts = getPricingDisplayAmounts(product);
       const checkoutPrice = money.format(amounts.checkoutPriceInCents / 100);
-      const videos = Math.floor(product.credits / lowestVideoOffer().credits);
-      return {
-        id: `${tier.key}-${group.key}`,
-        name: tier.name,
-        description: tier.description,
-        price: money.format(amounts.displayPriceInCents / 100),
-        checkoutPrice,
-        billingNote: amounts.billedAnnually
-          ? m['landing.pricing.billed_annually']({ amount: checkoutPrice })
-          : group.key === 'lifetime'
-            ? m['landing.pricing.one_time_payment']()
-            : undefined,
-        interval: group.interval,
-        featured: tier.key === 'pro',
-        badge: tier.key === 'pro' ? m['landing.pricing.popular']() : undefined,
-        features: [
-          {
-            icon: Sparkles,
-            label: m['landing.pricing.feature_credits']({
-              count: number.format(product.credits),
-            }),
-          },
-          ...(group.key === 'lifetime'
-            ? [m['landing.pricing.credits_never_expire']()]
-            : []),
-          {
-            icon: Film,
-            label: m['landing.pricing.feature_videos']({
-              count: number.format(videos),
-            }),
-          },
-          m['landing.pricing.feature_all_models'](),
-        ],
-        productId: product.productId,
-        productName: product.productName,
-        priceInCents: product.priceInCents,
-        currency: product.currency,
-        credits: product.credits,
-        creditsValidDays: product.creditsValidDays,
-        plan: product.plan,
-        buttonText:
-          group.key === 'lifetime'
-            ? m['landing.pricing.buy_lifetime']()
-            : undefined,
-      };
+      const videos = advertisedVideos(product);
+      return [
+        {
+          id: `${tier.key}-${group.key}`,
+          name: tier.name,
+          description: tier.description,
+          price: money.format(amounts.displayPriceInCents / 100),
+          checkoutPrice,
+          billingNote: amounts.billedAnnually
+            ? m['landing.pricing.billed_annually']({ amount: checkoutPrice })
+            : group.key === 'lifetime'
+              ? m['landing.pricing.one_time_payment']()
+              : undefined,
+          interval: group.interval,
+          featured: tier.key === 'pro',
+          badge:
+            tier.key === 'pro' ? m['landing.pricing.popular']() : undefined,
+          features: [
+            {
+              icon: Sparkles,
+              label: m['landing.pricing.feature_credits']({
+                count: number.format(product.credits),
+              }),
+            },
+            ...(group.key === 'lifetime'
+              ? [m['landing.pricing.credits_never_expire']()]
+              : []),
+            {
+              icon: Film,
+              label: m['landing.pricing.feature_videos']({
+                count: number.format(videos),
+              }),
+            },
+            m['landing.pricing.feature_all_models'](),
+          ],
+          productId: product.productId,
+          productName: product.productName,
+          priceInCents: product.priceInCents,
+          currency: product.currency,
+          credits: product.credits,
+          creditsValidDays: product.creditsValidDays,
+          plan: product.plan,
+          buttonText:
+            group.key === 'lifetime'
+              ? m['landing.pricing.buy_lifetime']()
+              : undefined,
+        },
+      ];
     }),
   }));
 }
@@ -334,8 +343,9 @@ export function Pricing({
   headingLevel = 2,
 }: { title?: string; headingLevel?: 1 | 2 } = {}) {
   const groups = usePricingGroups();
-  // Keep the full set for customers returning to an already started checkout.
-  const visibleGroups = groups.filter((group) => group.key !== 'yearly');
+  // Only one-time packs are on sale. Keep the full set for customers returning
+  // to an already started checkout.
+  const visibleGroups = groups.filter((group) => group.key === 'lifetime');
   const operations = useOperations();
   const { handleCheckout, providerModal } = usePricingCheckout();
   const resumedCheckout = useRef(false);

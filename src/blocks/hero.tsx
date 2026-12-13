@@ -4,14 +4,13 @@ import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
 import { envConfigs } from '@/config';
-import {
-  EVO_MODELS,
-  evoCostCredits,
-  lowestVideoOffer,
-  purchasedCredits,
-} from '@/config/ai-pricing';
+import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
 import { landingVideos } from '@/config/landing-media';
-import { pricingCatalog } from '@/config/pricing';
+import {
+  advertisedVideos,
+  CREDIT_PACK_TIERS,
+  pricingCatalog,
+} from '@/config/pricing';
 import { apiGet } from '@/lib/api-client';
 import { m } from '@/paraglide/messages.js';
 import { useOperations } from '@/hooks/use-operations';
@@ -103,16 +102,8 @@ const usd = (amount: number) =>
     currencyDisplay: 'narrowSymbol',
   }).format(amount);
 
-/** The smallest purchase on the price list, and the clips it covers at most. */
-const lowest = lowestVideoOffer();
-const LOWEST_PACK_CENTS = Math.min(
-  ...['starter', 'pro', 'enterprise'].map(
-    (tier) => pricingCatalog[`${tier}_lifetime`].priceInCents
-  )
-);
-const LOWEST_PACK_CLIPS = Math.floor(
-  purchasedCredits(LOWEST_PACK_CENTS) / lowest.credits
-);
+/** The smallest one-time pack on the price list. */
+const LOWEST_PACK = pricingCatalog[`${CREDIT_PACK_TIERS[0]}_lifetime`];
 
 /**
  * Hero — the Pavo AI opening section: headline and the interactive generator
@@ -351,8 +342,8 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         onPaywall={openPaywall}
         generateLabel={m['lp.hero.cta']()}
         priceNote={m['lp.hero.price_note']({
-          count: LOWEST_PACK_CLIPS,
-          pack: usd(LOWEST_PACK_CENTS / 100),
+          count: advertisedVideos(LOWEST_PACK),
+          pack: usd(LOWEST_PACK.priceInCents / 100),
         })}
         mobile={{
           prompt: m['lp.hero.mobile_prompt'](),
@@ -361,8 +352,8 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           mode: m['video_generator.spec.models.label'](),
           done: m['lp.hero.mobile_done'](),
           price: m['lp.hero.mobile_price']({
-            count: LOWEST_PACK_CLIPS,
-            pack: usd(LOWEST_PACK_CENTS / 100),
+            count: advertisedVideos(LOWEST_PACK),
+            pack: usd(LOWEST_PACK.priceInCents / 100),
           }),
         }}
         durationLabel={m['lp.gen.duration']()}
@@ -415,26 +406,35 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         payWithLabel={(provider) => m['lp.hero.paywall_pay_with']({ provider })}
         onPlanSelect={(plan) => operations.record('plan_selected', { plan })}
         title={m['landing.pricing.buy_lifetime']()}
-        description={m['landing.pricing.one_time_payment']()}
+        description={m['lp.hero.paywall_terms']()}
         note={
           registered
             ? m['works.account_hint']()
             : availability.data?.email
-              ? m['works.guest_hint']()
-              : m['works.guest_no_email_hint']()
+              ? m['lp.hero.paywall_guest_email']()
+              : m['lp.hero.paywall_guest']()
         }
         showEmail={!registered && availability.data?.email === true}
-        plans={creditPacks.map((plan, index) => ({
-          id: plan.id,
-          name: plan.name,
-          price: plan.price,
-          interval: plan.interval,
-          description: plan.billingNote,
-          featured: index === 0,
-          featureLabels: plan.features.map((f) =>
-            typeof f === 'string' ? f : f.label
-          ),
-        }))}
+        plans={creditPacks.map((plan) => {
+          const count = advertisedVideos(pricingCatalog[plan.productId!]);
+          return {
+            id: plan.id,
+            name: plan.name,
+            price: plan.price,
+            badge: plan.badge,
+            headline: m['lp.hero.paywall_videos']({ count }),
+            detail: m['landing.pricing.feature_credits']({
+              count: (plan.credits ?? 0).toLocaleString(),
+            }),
+            // One clip needs no average.
+            unit:
+              count > 1
+                ? m['lp.hero.paywall_unit']({
+                    price: usd((plan.priceInCents ?? 0) / 100 / count),
+                  })
+                : undefined,
+          };
+        })}
         onCheckout={onPaywallCheckout}
         processingProvider={processingProvider}
         emailLabel={m['lp.hero.paywall_email_label']()}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { pricingCatalog } from '../src/config/pricing';
+import { CREDIT_PACK_TIERS, pricingCatalog } from '../src/config/pricing';
 import { paymentProviderSupportsCurrency } from '../src/lib/payment-currency';
 import { getPricingDisplayAmounts } from '../src/lib/pricing-display';
 import { resolveCharge } from '../src/server/payment/charge';
@@ -23,22 +23,25 @@ test('annual cards show monthly prices while keeping the full annual total', () 
   }
 });
 
-test('each billing option has three distinct tiers at the requested USD starting prices', () => {
-  const tiers = ['starter', 'pro', 'enterprise'];
+test('each billing option has distinct tiers at the requested USD prices', () => {
   const groups = ['monthly', 'yearly', 'lifetime'];
   const expected = {
     monthly: [1990, 5990, 9990],
     yearly: [1990, 4990, 7990],
-    lifetime: [990, 2990, 7990],
+    lifetime: [990, 1990, 2990, 7990],
   };
   for (const group of groups) {
+    const tiers =
+      group === 'lifetime'
+        ? CREDIT_PACK_TIERS
+        : ['starter', 'pro', 'enterprise'];
     const prices = tiers.map(
       (tier) =>
         getPricingDisplayAmounts(pricingCatalog[`${tier}_${group}`])
           .displayPriceInCents
     );
     assert.deepEqual(prices, expected[group as keyof typeof expected]);
-    assert.equal(new Set(prices).size, 3);
+    assert.equal(new Set(prices).size, tiers.length);
   }
   assert.equal(pricingCatalog.starter_yearly.priceInCents, 23880);
   assert.equal(pricingCatalog.pro_yearly.priceInCents, 59880);
@@ -58,7 +61,7 @@ test('monthly subscriptions and one-time packs retain their displayed totals', (
 });
 
 test('credit packs are one-time purchases with explicitly permanent credits', () => {
-  for (const tier of ['starter', 'pro', 'enterprise']) {
+  for (const tier of CREDIT_PACK_TIERS) {
     const product = pricingCatalog[`${tier}_lifetime`];
     assert.equal(product.type, 'one-time');
     assert.equal(product.plan, undefined);

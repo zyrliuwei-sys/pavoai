@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Loader2, Mail, Sparkles } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import {
@@ -13,13 +13,17 @@ import { Input } from '@/components/ui/input';
 
 export interface PaywallPlan {
   id: string;
+  /** Read out with the price; the row itself shows no plan name. */
   name: string;
   price: string;
-  interval?: string;
-  description?: string;
-  featured?: boolean;
-  /** Up to three short feature lines shown under the plan name. */
-  featureLabels: string[];
+  /** Short tag on the recommended pack. */
+  badge?: string;
+  /** What the price buys, e.g. "3 × 5s video". */
+  headline: string;
+  /** Small line under the price, e.g. "24,000 credits". */
+  detail: string;
+  /** Small line under the headline, e.g. "$6.63 each". */
+  unit?: string;
 }
 
 export interface PaywallDialogProps<Provider extends string> {
@@ -75,41 +79,17 @@ export function PaywallDialog<Provider extends string>({
   const chosen = plans.find((plan) => plan.id === chosenId) ?? plans[0];
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-white/10 bg-[var(--sv-night)] sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-white">
-            <Sparkles
-              size={16}
-              className="text-[var(--sv-iris-bright)]"
-              aria-hidden
-            />
+      <DialogContent className="max-h-[calc(100dvh-1rem)] gap-0 overflow-y-auto rounded-[28px] bg-[var(--sv-card)] p-5 text-[var(--sv-ink)] sm:max-w-[420px] sm:p-7">
+        <DialogHeader className="gap-1 pr-8 text-left">
+          <DialogTitle className="sv-display text-[26px] leading-tight text-[var(--sv-ink)]">
             {title}
           </DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
+          <DialogDescription className="text-[15px] text-[var(--sv-soft)]">
+            {description}
+          </DialogDescription>
         </DialogHeader>
 
-        {/* Optional delivery address — where the finished media is sent */}
-        {showEmail && (
-          <label className="mt-3 block">
-            <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-white/80">
-              <Mail
-                size={13}
-                className="text-[var(--sv-iris-bright)]"
-                aria-hidden
-              />
-              {emailLabel}
-            </span>
-            <Input
-              type="email"
-              value={email}
-              placeholder={emailPlaceholder}
-              onChange={(e) => onEmailChange(e.target.value)}
-              className="mt-1.5 h-10 rounded-xl border-white/15 bg-white/[0.05] text-[13.5px] text-white placeholder:text-white/35 focus-visible:ring-[var(--sv-iris)]"
-            />
-          </label>
-        )}
-
-        <div className="mt-2 flex flex-col gap-2.5">
+        <div className="mt-5 flex min-w-0 flex-col gap-3">
           {plans.map((plan) => {
             const selected = plan.id === chosen?.id;
             return (
@@ -117,65 +97,79 @@ export function PaywallDialog<Provider extends string>({
                 key={plan.id}
                 type="button"
                 aria-pressed={selected}
+                aria-label={`${plan.name}, ${plan.price}, ${plan.headline}, ${plan.detail}${plan.unit ? `, ${plan.unit}` : ''}`}
                 disabled={!!processingProvider}
                 onClick={() => {
                   setChosenId(plan.id);
                   onPlanSelect?.(plan.id);
                 }}
                 className={cn(
-                  'group relative rounded-2xl p-4 text-left ring-1 transition-all',
-                  'bg-white/[0.04] ring-white/10 hover:bg-white/[0.07] hover:ring-[var(--sv-iris)]/50',
-                  selected &&
-                    'bg-[var(--sv-iris-strong)]/15 ring-2 ring-[var(--sv-iris-bright)] hover:ring-[var(--sv-iris-bright)]'
+                  'relative flex min-h-[68px] w-full items-center gap-2.5 rounded-[20px] px-3 py-2.5 text-left ring-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sv-iris)] sm:px-3.5',
+                  selected
+                    ? 'bg-[var(--sv-iris)]/10 ring-2 ring-[var(--sv-iris)]'
+                    : 'ring-[var(--sv-line)] hover:bg-[var(--sv-ink)]/[0.04]'
                 )}
               >
-                <div className="flex items-baseline justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[14px] font-semibold text-white">
-                      {plan.name}
-                      {plan.featured && (
-                        <span className="rounded-full bg-[var(--sv-iris-strong)] px-1.5 py-0.5 text-[10px] font-medium tracking-wide text-[var(--sv-cta-fg)] uppercase">
-                          ★
-                        </span>
-                      )}
-                    </p>
-                    {plan.description && (
-                      <p className="mt-0.5 truncate text-[12px] text-white/55">
-                        {plan.description}
-                      </p>
+                <span
+                  className={cn(
+                    'flex size-6 shrink-0 items-center justify-center rounded-full',
+                    selected
+                      ? 'bg-[var(--sv-iris-strong)] text-[var(--sv-cta-fg)]'
+                      : 'ring-1 ring-[var(--sv-soft)]/60 ring-inset'
+                  )}
+                  aria-hidden
+                >
+                  {selected && <Check size={14} strokeWidth={3} />}
+                </span>
+                <span className="shrink-0">
+                  <span
+                    className={cn(
+                      'sv-display block text-[20px] leading-tight tabular-nums sm:text-[26px]',
+                      selected && 'text-[var(--sv-iris)]'
                     )}
-                  </div>
-                  <p className="shrink-0 text-[18px] font-semibold text-white">
+                  >
                     {plan.price}
-                    {plan.interval && (
-                      <span className="ml-0.5 text-[11px] font-normal text-white/50">
-                        /{plan.interval}
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
-                  {plan.featureLabels.slice(0, 3).map((label) => (
-                    <li
-                      key={label}
-                      className="flex items-center gap-1 text-[11.5px] text-white/65"
-                    >
-                      <Check
-                        size={11}
-                        className="text-[var(--sv-iris-bright)]"
-                        aria-hidden
-                      />
-                      {label}
-                    </li>
-                  ))}
-                </ul>
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-[var(--sv-soft)]">
+                    {plan.detail}
+                  </span>
+                </span>
+                {plan.badge && (
+                  <span className="absolute -top-2.5 left-11 rounded-full bg-[var(--sv-iris-strong)] px-2.5 py-0.5 text-[11px] leading-4 font-semibold text-[var(--sv-cta-fg)]">
+                    {plan.badge}
+                  </span>
+                )}
+                <span className="ml-auto min-w-0 text-right">
+                  <span className="block text-[14px] leading-snug font-semibold sm:text-[16px]">
+                    {plan.headline}
+                  </span>
+                  {plan.unit && (
+                    <span className="mt-0.5 block text-[13px] text-[var(--sv-soft)]">
+                      {plan.unit}
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
         </div>
 
+        {/* Optional delivery address: where the finished media is sent */}
+        {showEmail && (
+          <label className="mt-4 block text-[13px] font-medium">
+            {emailLabel}
+            <Input
+              type="email"
+              value={email}
+              placeholder={emailPlaceholder}
+              onChange={(e) => onEmailChange(e.target.value)}
+              className="mt-1.5 h-11 rounded-full border-[var(--sv-line)] bg-transparent px-4 text-base text-[var(--sv-ink)] placeholder:text-[var(--sv-soft)] focus-visible:ring-[var(--sv-iris)]"
+            />
+          </label>
+        )}
+
         {chosen && (
-          <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-2">
             {providers.map((provider, index) => (
               <button
                 key={provider.id}
@@ -183,14 +177,14 @@ export function PaywallDialog<Provider extends string>({
                 disabled={!!processingProvider}
                 onClick={() => onCheckout(chosen.id, provider.id)}
                 className={cn(
-                  'inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sv-iris-bright)] disabled:cursor-wait disabled:opacity-60',
+                  'inline-flex w-full items-center justify-center gap-2 rounded-full px-4 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sv-iris)] disabled:cursor-wait disabled:opacity-60',
                   index === 0
-                    ? 'bg-[var(--sv-iris-strong)] text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)]'
-                    : 'text-white ring-1 ring-white/25 hover:bg-white/[0.06]'
+                    ? 'min-h-14 bg-[var(--sv-iris-strong)] text-[17px] text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)]'
+                    : 'min-h-11 text-[15px] ring-1 ring-[var(--sv-line)] hover:bg-[var(--sv-ink)]/[0.05]'
                 )}
               >
                 {processingProvider === provider.id && (
-                  <Loader2 size={15} className="animate-spin" aria-hidden />
+                  <Loader2 size={16} className="animate-spin" aria-hidden />
                 )}
                 {index === 0
                   ? payLabel(chosen.price, provider.label)
@@ -200,7 +194,7 @@ export function PaywallDialog<Provider extends string>({
           </div>
         )}
 
-        <p className="mt-3 text-center text-[11.5px] leading-relaxed text-white/45">
+        <p className="mt-4 text-center text-[13px] leading-relaxed text-[var(--sv-soft)]">
           {note}
         </p>
       </DialogContent>

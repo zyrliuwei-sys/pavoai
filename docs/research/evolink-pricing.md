@@ -12,7 +12,8 @@ pages and blog posts show different prices; do not substitute their rates.
 - One request produces one image or a text-to-video clip of the selected
   duration (default **5 seconds**). Video rows below are five-second examples;
   the charge scales with the selected integer seconds before rounding.
-- All package intervals sell credits at this same rate. Annual packages
+- Monthly and annual plans sell credits at this same rate; larger one-time
+  packs add bonus credits (see Packages). Annual packages
   contain 12 monthly allocations, granted upfront. One-time purchases are
   finite credit packs. No package promises unlimited generation.
 
@@ -66,8 +67,8 @@ examples where the headline price is rounded. No paid generation was run.
 - Veo: 4, 6 or 8 seconds, 16:9 or 9:16 only. Sound is on by default upstream
   and costs more ($0.0475/second), so Pavo always sends `generate_audio: false`.
   Pavo offers 6 and 8 seconds to keep its five-second product minimum.
-- Price cards and the hero count clips with the cheapest 720p five-second
-  video (`lowestVideoOffer()`), which is now Grok at 840 credits.
+- Price cards and the hero count clips with a 720p five-second video on
+  the default model (`defaultVideoOffer()`), Seedance 2.0 at 7,960 credits.
 
 ## Duration support — verified 2026-11-07
 
@@ -81,23 +82,29 @@ examples where the headline price is rounded. No paid generation was run.
   Unsupported explicit durations fail before any credit charge or provider call.
   Image generation continues to charge per image.
 
-## Packages
+## Packages — repriced 2026-12-13
 
-| Tier       | Monthly | Monthly credits | Annual / month | Annual charge | Annual credits | One-time | One-time credits |
-| ---------- | ------: | --------------: | -------------: | ------------: | -------------: | -------: | ---------------: |
-| Starter    |  $19.90 |          19,900 |         $19.90 |       $238.80 |        238,800 |    $9.90 |            9,900 |
-| Pro        |  $59.90 |          59,900 |         $49.90 |       $598.80 |        598,800 |   $29.90 |           29,900 |
-| Enterprise |  $99.90 |          99,900 |         $79.90 |       $958.80 |        958,800 |   $79.90 |           79,900 |
+Only one-time packs are on sale. Every model charges 8x its upstream fee, so
+credits / 8,000 is the most a pack can cost in USD, whichever model is used.
 
-All three tiers have distinct prices within each billing option. The entry
-monthly and annual comparison prices both start at $19.90 as requested.
-The conversion remains 1,000 credits per USD, including annual and one-time
-packs. Annual cards show the monthly equivalent; checkout charges the
-full annual total. These are different credit budgets rather than a change
-to the per-generation model rates.
+| Pack       |  Price | Credits | Default clips | Max upstream cost | Left after upstream |
+| ---------- | -----: | ------: | ------------: | ----------------: | ------------------: |
+| Starter    |  $9.90 |   9,900 |             1 |             $1.24 |               $8.66 |
+| Plus       | $19.90 |  24,000 |             3 |             $3.00 |              $16.90 |
+| Pro        | $29.90 |  40,000 |             5 |             $5.00 |              $24.90 |
+| Enterprise | $79.90 | 120,000 |            15 |            $15.00 |              $64.90 |
+
+Payment fees, refunds, tax, hosting and ads are not deducted. The largest pack
+also has to fund the most expensive clip (Seedance 1080p, 15s: 59,640 credits).
+Monthly and yearly plans keep 1,000 credits per dollar in the catalog but are
+hidden; there were no subscriptions when they were hidden.
+
+Seedance Fast was $0.121/second on 2026-12-13: the 25% promotion still applies
+and shows no end date. Pavo keeps charging from the regular $0.161/second, so
+the end of the promotion cannot cut the margin.
 
 Usage counts on cards are alternatives, not cumulative entitlements:
-720p 5-second clips with the cheapest model, rounded down. The generation paywall only shows
+720p 5-second clips with the default model, rounded down. The generation paywall only shows
 packages that can fund the selected request. The selected model, resolution
 and Fast mode, along with duration, survive the checkout redirect. Per-model rate tables are kept
 in this internal research note and are not displayed on the website.

@@ -50,7 +50,7 @@ test('every AI pack and subscription creates Managed Payments checkout with its 
   const instance = provider();
   const requests = stubCheckout(instance);
   const products = Object.values(pricingCatalog).filter((p) => !p.kind);
-  assert.equal(products.length, 9);
+  assert.equal(products.length, 10);
   for (const product of products) {
     await instance.createPayment({
       order: {
@@ -70,7 +70,7 @@ test('every AI pack and subscription creates Managed Payments checkout with its 
     assert.equal(price.currency, product.currency);
     assert.equal(
       price.product_data.tax_code,
-      product.productId.startsWith('starter_')
+      /^(starter|plus)_/.test(product.productId)
         ? 'txcd_10105001'
         : 'txcd_10105002'
     );

@@ -8,16 +8,21 @@ import { eq } from 'drizzle-orm';
 
 import {
   AI_CREDITS_PER_USD,
+  AI_PRICE_MULTIPLIER,
+  defaultVideoOffer,
   EVO_MODELS,
   evoAspect,
   evoCostCredits,
   evoDuration,
   evoDurationOptions,
   generationCredits,
-  lowestVideoOffer,
   purchasedCredits,
 } from '../src/config/ai-pricing';
-import { pricingCatalog } from '../src/config/pricing';
+import {
+  advertisedVideos,
+  CREDIT_PACK_TIERS,
+  pricingCatalog,
+} from '../src/config/pricing';
 import { evoCreateTask } from '../src/core/ai/evolink';
 
 // Isolated SQLite DB: never load the application DB before setting test env.
@@ -223,27 +228,47 @@ test('the new models send only parameters their provider accepts', async () => {
   }
 });
 
-test('USD packages grant 1,000 credits per dollar across all billing intervals', () => {
+test('plans grant 1,000 credits per dollar; larger one-time packs add bonus credits', () => {
   const packages = Object.values(pricingCatalog).filter((p) => !p.kind);
-  assert.equal(packages.length, 9);
+  assert.equal(packages.length, 10);
   for (const product of packages) {
     assert.equal(product.currency, 'usd');
-    assert.equal(
-      product.credits,
-      (product.priceInCents * AI_CREDITS_PER_USD) / 100
-    );
     assert.ok(Number.isSafeInteger(product.credits));
+    if (product.plan)
+      assert.equal(product.credits, purchasedCredits(product.priceInCents));
   }
-  for (const tier of ['starter', 'pro', 'enterprise']) {
-    const monthly = pricingCatalog[`${tier}_monthly`];
-    const yearly = pricingCatalog[`${tier}_yearly`];
-    const once = pricingCatalog[`${tier}_lifetime`];
-    assert.ok(yearly.priceInCents / 12 <= monthly.priceInCents);
-    assert.ok(once.priceInCents < monthly.priceInCents);
-    assert.equal(once.plan, undefined);
+  for (const tier of ['starter', 'pro', 'enterprise'])
+    assert.ok(
+      pricingCatalog[`${tier}_yearly`].priceInCents / 12 <=
+        pricingCatalog[`${tier}_monthly`].priceInCents
+    );
+  const packs = CREDIT_PACK_TIERS.map(
+    (tier) => pricingCatalog[`${tier}_lifetime`]
+  );
+  assert.deepEqual(
+    packs.map((p) => [p.priceInCents, p.credits]),
+    [
+      [990, 9900],
+      [1990, 24000],
+      [2990, 40000],
+      [7990, 120000],
+    ]
+  );
+  for (const [i, pack] of packs.entries()) {
+    // Spending every credit must leave at least 80% after the upstream cost.
+    const upstreamUsd = pack.credits / AI_CREDITS_PER_USD / AI_PRICE_MULTIPLIER;
+    assert.ok(upstreamUsd <= (pack.priceInCents / 100) * 0.2);
+    if (i)
+      assert.ok(
+        pack.priceInCents / pack.credits <
+          packs[i - 1].priceInCents / packs[i - 1].credits
+      );
   }
-  assert.equal(pricingCatalog.starter_monthly.credits, 19900);
-  assert.equal(pricingCatalog.starter_lifetime.credits, 9900);
+  // The largest pack must fund the most expensive single clip.
+  assert.ok(
+    evoCostCredits(EVO_MODELS['seedance-2-0'], '1080p', false, 15) <=
+      packs[3].credits
+  );
   assert.equal(purchasedCredits(499), 4990);
   for (const invalid of [-1, NaN, Infinity, 1.5]) {
     assert.throws(() => purchasedCredits(invalid), /Invalid purchase/);
@@ -374,12 +399,19 @@ test('concurrent generations cannot spend the same package balance twice; a fail
   assert.equal(await getBalance(userId), budget);
 });
 
-test('advertised video counts use the cheapest five-second 720p clip', () => {
-  const offer = lowestVideoOffer();
+test('advertised video counts use the default model, 5s at 720p', () => {
+  const offer = defaultVideoOffer();
   assert.deepEqual(offer, {
-    label: 'Grok 1.5 Lite',
+    label: 'Seedance 2.0',
     quality: '720p',
     duration: 5,
-    credits: 840,
+    credits: 7960,
   });
+  // The English hero line says "one 5-second video" in words.
+  const packs = CREDIT_PACK_TIERS.map(
+    (tier) => pricingCatalog[`${tier}_lifetime`]
+  );
+  assert.deepEqual(packs.map(advertisedVideos), [1, 3, 5, 15]);
+  for (const product of Object.values(pricingCatalog).filter((p) => !p.kind))
+    assert.ok(advertisedVideos(product) * offer.credits <= product.credits);
 });
