@@ -46,6 +46,29 @@ realized margin below 8× all-in cost. Web/image search and reference images
 are not currently offered by this generator. No live paid generation was
 submitted to verify these prices.
 
+## Lower-cost models — verified 2026-12-13
+
+Rates were read from each model's own EvoLink page, using the worked cost
+examples where the headline price is rounded. No paid generation was run.
+
+| Model                       | Quality | Upstream fee    | Default clip | Pavo credits |
+| --------------------------- | ------- | --------------- | ------------ | -----------: |
+| Grok Imagine Video 1.5 Lite | 480p    | $0.014/second   | 5 seconds    |          560 |
+| Grok Imagine Video 1.5 Lite | 720p    | $0.021/second   | 5 seconds    |          840 |
+| Grok Imagine Video 1.5 Lite | 1080p   | $0.098/second   | 5 seconds    |        3,920 |
+| MiniMax H3 Max Turbo        | 480p    | $0.02375/second | 5 seconds    |          950 |
+| MiniMax H3 Max Turbo        | 768p    | $0.038/second   | 5 seconds    |        1,520 |
+| Veo 3.1 Lite, no audio      | 720p    | $0.0285/second  | 6 seconds    |        1,368 |
+
+- Grok: 1–15 seconds, sound included, no 21:9. Its rate is 30% below the
+  official price, so check it again if EvoLink ends that discount.
+- MiniMax: 5–15 seconds, text-to-video route only.
+- Veo: 4, 6 or 8 seconds, 16:9 or 9:16 only. Sound is on by default upstream
+  and costs more ($0.0475/second), so Pavo always sends `generate_audio: false`.
+  Pavo offers 6 and 8 seconds to keep its five-second product minimum.
+- Price cards and the hero count clips with the cheapest 720p five-second
+  video (`lowestVideoOffer()`), which is now Grok at 840 credits.
+
 ## Duration support — verified 2026-11-07
 
 - Seedance 2.0 Standard and Fast: integer seconds **4–15**, default **5**.
@@ -74,7 +97,7 @@ full annual total. These are different credit budgets rather than a change
 to the per-generation model rates.
 
 Usage counts on cards are alternatives, not cumulative entitlements:
-Seedream 4 2K images **or** Wan 2.7 720p 5-second clips, rounded down. The generation paywall only shows
+720p 5-second clips with the cheapest model, rounded down. The generation paywall only shows
 packages that can fund the selected request. The selected model, resolution
 and Fast mode, along with duration, survive the checkout redirect. Per-model rate tables are kept
 in this internal research note and are not displayed on the website.
@@ -86,3 +109,6 @@ in this internal research note and are not displayed on the website.
 - [Seedream 4](https://evolink.ai/zh/seedream-4)
 - [Wan 2.7](https://evolink.ai/zh/wan-2-7)
 - [Seedance 2.0](https://evolink.ai/zh/seedance-2-0)
+- [Grok Imagine Video 1.5 Lite](https://evolink.ai/grok-imagine-video-1-5-lite)
+- [MiniMax H3 Max Turbo](https://evolink.ai/minimax-h3-max-turbo)
+- [Veo 3.1 Lite](https://evolink.ai/veo-3-1?model=veo-3.1-lite-generate-preview)

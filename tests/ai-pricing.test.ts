@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm';
 import {
   AI_CREDITS_PER_USD,
   EVO_MODELS,
+  evoAspect,
   evoCostCredits,
   evoDuration,
   evoDurationOptions,
@@ -47,7 +48,7 @@ const { createTask, updateTask, AITaskStatus } =
 const { getBalance } = await import('../src/modules/credits/service');
 after(async () => rm(directory, { recursive: true, force: true }));
 
-test('all four models charge 8× the verified per-image or five-second base fee', () => {
+test('every model charges 8× the verified base fee for one image or its default clip', () => {
   const rates: [string, string, number][] = [
     ['nano-banana-2', '1K', 504],
     ['nano-banana-2', '2K', 752],
@@ -59,6 +60,12 @@ test('all four models charge 8× the verified per-image or five-second base fee'
     ['wan-2-7', '1080p', 4800],
     ['seedance-2-0', '720p', 7960],
     ['seedance-2-0', '1080p', 19880],
+    ['grok-imagine-video-1-5-lite', '480p', 560],
+    ['grok-imagine-video-1-5-lite', '720p', 840],
+    ['grok-imagine-video-1-5-lite', '1080p', 3920],
+    ['minimax-h3-max-turbo', '480p', 950],
+    ['minimax-h3-max-turbo', '768p', 1520],
+    ['veo-3-1-lite', '720p', 1368],
   ];
   for (const [id, quality, expected] of rates) {
     assert.equal(evoCostCredits(EVO_MODELS[id], quality), expected);
@@ -133,6 +140,87 @@ test('every offered integer duration uses the same per-second rate as the provid
   assert.deepEqual(evoDurationOptions(EVO_MODELS['seedream-4']), []);
   assert.equal(evoDuration(EVO_MODELS['seedream-4'], 15), undefined);
   assert.equal(evoCostCredits(EVO_MODELS['seedream-4'], '2K', false, 15), 180);
+});
+
+test('models with their own limits reject or replace what they do not support', () => {
+  const veo = EVO_MODELS['veo-3-1-lite'];
+  const minimax = EVO_MODELS['minimax-h3-max-turbo'];
+  assert.deepEqual(evoDurationOptions(veo), [6, 8]);
+  assert.equal(evoDuration(veo), 6);
+  assert.equal(evoCostCredits(veo, '720p', false, 8), 1824);
+  for (const invalid of [4, 5, 7, 15, '6', null, NaN])
+    assert.throws(() => evoDuration(veo, invalid), /must be one of: 6, 8/);
+  // An unknown resolution is charged and requested at the model's default.
+  assert.equal(evoCostCredits(minimax, '1080p'), 1520);
+  assert.equal(evoAspect(veo, '1:1'), '16:9');
+  assert.equal(evoAspect(veo, '9:16'), '9:16');
+  assert.equal(evoAspect(minimax, '1:1'), '1:1');
+  assert.equal(evoAspect(minimax, 'untrusted'), '16:9');
+  // No Fast route exists, so the flag must not change the price.
+  for (const id of [
+    'grok-imagine-video-1-5-lite',
+    'minimax-h3-max-turbo',
+    'veo-3-1-lite',
+  ])
+    for (const quality of EVO_MODELS[id].qualities)
+      assert.equal(
+        evoCostCredits(EVO_MODELS[id], quality, true),
+        evoCostCredits(EVO_MODELS[id], quality)
+      );
+});
+
+test('the new models send only parameters their provider accepts', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: Record<string, unknown>[] = [];
+  globalThis.fetch = async (_url, init) => {
+    requests.push(JSON.parse(String(init?.body)));
+    return Response.json({ id: 'test-upstream-task' });
+  };
+  try {
+    for (const id of [
+      'grok-imagine-video-1-5-lite',
+      'minimax-h3-max-turbo',
+      'veo-3-1-lite',
+    ])
+      await evoCreateTask(
+        { baseUrl: 'https://example.test/v1', apiKey: 'test-token' },
+        {
+          model: EVO_MODELS[id],
+          prompt: 'A landscape',
+          aspect: '1:1',
+          quality: '1080p',
+          fast: true,
+        }
+      );
+    const prompt = 'A landscape';
+    assert.deepEqual(requests, [
+      {
+        model: 'grok-imagine-video-1.5-lite',
+        prompt,
+        aspect_ratio: '1:1',
+        quality: '1080p',
+        duration: 5,
+      },
+      {
+        model: 'minimax-h3-max-turbo-text-to-video',
+        prompt,
+        aspect_ratio: '1:1',
+        quality: '768p',
+        duration: 5,
+      },
+      {
+        model: 'veo-3.1-lite-generate-preview',
+        prompt,
+        aspect_ratio: '16:9',
+        quality: '720p',
+        duration: 6,
+        generate_audio: false,
+        n: 1,
+      },
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('USD packages grant 1,000 credits per dollar across all billing intervals', () => {
@@ -286,12 +374,12 @@ test('concurrent generations cannot spend the same package balance twice; a fail
   assert.equal(await getBalance(userId), budget);
 });
 
-test('the lowest advertised price is the cheapest video we really charge', () => {
+test('advertised video counts use the cheapest five-second 720p clip', () => {
   const offer = lowestVideoOffer();
   assert.deepEqual(offer, {
-    label: 'Wan 2.7',
+    label: 'Grok 1.5 Lite',
     quality: '720p',
     duration: 5,
-    credits: 3200,
+    credits: 840,
   });
 });

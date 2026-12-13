@@ -8,6 +8,7 @@
  */
 
 import {
+  evoAspect,
   evoDuration,
   evoQuality,
   evoUsesFastModel,
@@ -16,6 +17,7 @@ import {
 
 export {
   EVO_MODELS,
+  evoAspect,
   evoCostCredits,
   evoDuration,
   evoQuality,
@@ -26,18 +28,6 @@ export interface EvoConfigs {
   baseUrl: string;
   apiKey: string;
 }
-
-/** Aspect ratios every catalog model accepts (sent as `size`/`aspect_ratio`). */
-export const EVO_ASPECTS = [
-  '16:9',
-  '9:16',
-  '1:1',
-  '4:3',
-  '3:4',
-  '3:2',
-  '2:3',
-  '21:9',
-];
 
 export interface EvoCreateInput {
   model: EvoModel;
@@ -99,10 +89,14 @@ export async function evoCreateTask(
         ? model.fastModel
         : model.model,
       prompt: input.prompt,
-      aspect_ratio: input.aspect,
+      aspect_ratio: evoAspect(model, input.aspect),
       quality,
       duration: evoDuration(model, input.duration),
     };
+    if (model.generateAudio !== undefined) {
+      body.generate_audio = model.generateAudio;
+      body.n = 1;
+    }
   }
 
   const resp = await fetch(url, {

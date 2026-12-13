@@ -1,11 +1,13 @@
 /**
- * Public, client-safe generation pricing. Verified against EvoLink's Chinese
- * model pages on 2026-11-02; see docs/research/evolink-pricing.md for sources.
+ * Public, client-safe generation pricing. See docs/research/evolink-pricing.md
+ * for the EvoLink rates and when they were verified.
  * USD micros avoid floating-point errors when rounding up to whole credits.
  */
 export const AI_PRICE_MULTIPLIER = 8;
 export const AI_CREDITS_PER_USD = 1000;
 export const AI_VIDEO_DURATION_SECONDS = 5;
+
+const EVO_ASPECTS = ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3', '21:9'];
 
 export function generationCredits(upstreamCostMicros: number): number {
   if (!Number.isSafeInteger(upstreamCostMicros) || upstreamCostMicros <= 0) {
@@ -32,7 +34,13 @@ export interface EvoModel {
   qualities: string[];
   defaultQuality: string;
   /** Integer seconds offered by Pavo (within provider limits, standard and Fast). */
-  videoDuration?: { min: number; max: number; default: number };
+  videoDuration?:
+    | { min: number; max: number; default: number }
+    | { values: readonly number[]; default: number };
+  /** Omit when every ratio in EVO_ASPECTS is accepted. */
+  aspects?: readonly string[];
+  /** Set only for models that bill sound separately. */
+  generateAudio?: boolean;
   /** Upstream USD micros per image or per SECOND of video. */
   upstreamCostMicros: Record<string, number>;
   fastUpstreamCostMicros?: Record<string, number>;
@@ -88,9 +96,42 @@ export const EVO_MODELS: Record<string, EvoModel> = {
     // regular $0.161/s rate; Fast does not accept 1080p.
     fastUpstreamCostMicros: { '720p': 161_000 },
   },
+  'grok-imagine-video-1-5-lite': {
+    label: 'Grok 1.5 Lite',
+    kind: 'video',
+    model: 'grok-imagine-video-1.5-lite',
+    qualities: ['480p', '720p', '1080p'],
+    defaultQuality: '720p',
+    videoDuration: { min: 5, max: 15, default: AI_VIDEO_DURATION_SECONDS },
+    aspects: ['16:9', '9:16', '1:1', '4:3', '3:4', '3:2', '2:3'],
+    upstreamCostMicros: { '480p': 14_000, '720p': 21_000, '1080p': 98_000 },
+  },
+  'minimax-h3-max-turbo': {
+    label: 'MiniMax H3',
+    kind: 'video',
+    model: 'minimax-h3-max-turbo-text-to-video',
+    qualities: ['480p', '768p'],
+    defaultQuality: '768p',
+    videoDuration: { min: 5, max: 15, default: AI_VIDEO_DURATION_SECONDS },
+    aspects: ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'],
+    upstreamCostMicros: { '480p': 23_750, '768p': 38_000 },
+  },
+  'veo-3-1-lite': {
+    label: 'Veo 3.1 Lite',
+    kind: 'video',
+    model: 'veo-3.1-lite-generate-preview',
+    qualities: ['720p'],
+    defaultQuality: '720p',
+    // The provider also takes 4s; Pavo offers no clip under five seconds.
+    videoDuration: { values: [6, 8], default: 6 },
+    aspects: ['16:9', '9:16'],
+    // Sound costs more per second; the rate below is the silent one.
+    generateAudio: false,
+    upstreamCostMicros: { '720p': 28_500 },
+  },
 };
 
-/** Undefined preserves the five-second default for older clients/drafts.
+/** Undefined uses the model default (five seconds for older clients/drafts).
  * Explicit invalid values must fail before any charge or provider request. */
 export function evoDuration(
   model: EvoModel,
@@ -100,6 +141,13 @@ export function evoDuration(
   const range = model.videoDuration;
   if (!range) throw new Error('Video duration is not configured');
   if (duration === undefined) return range.default;
+  if ('values' in range) {
+    if (typeof duration !== 'number' || !range.values.includes(duration))
+      throw new Error(
+        `Video duration must be one of: ${range.values.join(', ')} seconds`
+      );
+    return duration;
+  }
   if (
     typeof duration !== 'number' ||
     !Number.isSafeInteger(duration) ||
@@ -112,31 +160,43 @@ export function evoDuration(
   return duration;
 }
 
-export function evoDurationOptions(model: EvoModel): number[] {
+export function evoDurationOptions(model: EvoModel): readonly number[] {
   const range = model.videoDuration;
   if (model.kind !== 'video' || !range) return [];
+  if ('values' in range) return range.values;
   return Array.from(
     { length: range.max - range.min + 1 },
     (_, i) => range.min + i
   );
 }
 
-/** The cheapest clip on offer, quoted to visitors before they generate. */
+/**
+ * The cheapest five-second 720p clip. Every "up to N videos" on the site uses
+ * it, so the hero and the price cards always promise the same number.
+ */
 export function lowestVideoOffer() {
+  const quality = '720p';
+  const duration = AI_VIDEO_DURATION_SECONDS;
   const offers = Object.values(EVO_MODELS)
-    .filter((model) => model.kind === 'video')
-    .flatMap((model) =>
-      model.qualities.map((quality) => {
-        const duration = model.videoDuration!.min;
-        return {
-          label: model.label,
-          quality,
-          duration,
-          credits: evoCostCredits(model, quality, false, duration),
-        };
-      })
-    );
+    .filter(
+      (model) =>
+        model.kind === 'video' &&
+        model.qualities.includes(quality) &&
+        evoDurationOptions(model).includes(duration)
+    )
+    .map((model) => ({
+      label: model.label,
+      quality,
+      duration,
+      credits: evoCostCredits(model, quality, false, duration),
+    }));
   return offers.reduce((a, b) => (b.credits < a.credits ? b : a));
+}
+
+/** Fall back to a supported landscape format when switching models. */
+export function evoAspect(model: EvoModel, aspect: string): string {
+  const supported = model.aspects ?? EVO_ASPECTS;
+  return supported.includes(aspect) ? aspect : '16:9';
 }
 
 /** Toolbar chips use lowercase ids; upstream image resolutions use uppercase. */

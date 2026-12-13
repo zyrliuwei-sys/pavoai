@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
 import { useRouter } from '@/core/i18n/navigation';
-import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
+import { lowestVideoOffer } from '@/config/ai-pricing';
 import { pricingCatalog } from '@/config/pricing';
 import { ApiError, apiPost } from '@/lib/api-client';
 import { paymentProviderSupportsCurrency } from '@/lib/payment-currency';
@@ -94,9 +94,7 @@ export function usePricingGroups(): PricingGroup[] {
       });
       const amounts = getPricingDisplayAmounts(product);
       const checkoutPrice = money.format(amounts.checkoutPriceInCents / 100);
-      const videos = Math.floor(
-        product.credits / evoCostCredits(EVO_MODELS['wan-2-7'], '720p')
-      );
+      const videos = Math.floor(product.credits / lowestVideoOffer().credits);
       return {
         id: `${tier.key}-${group.key}`,
         name: tier.name,

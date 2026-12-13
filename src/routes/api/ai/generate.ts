@@ -10,8 +10,8 @@ import {
 } from '@/server/generation-processing';
 
 import {
-  EVO_ASPECTS,
   EVO_MODELS,
+  evoAspect,
   evoCostCredits,
   evoCreateTask,
   evoDuration,
@@ -98,9 +98,7 @@ async function POST({ request }: { request: Request }) {
     // Image models remain in the catalog for old results only.
     if (entry?.kind !== 'video') return respErr('Unknown model');
 
-    const aspect = EVO_ASPECTS.includes(String(body.aspect))
-      ? String(body.aspect)
-      : '16:9';
+    const aspect = evoAspect(entry, String(body.aspect));
     const quality = evoQuality(entry, String(body.quality));
     const fast = body.fast === true;
     let duration: number | undefined;

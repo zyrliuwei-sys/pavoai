@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type CSSProperties,
@@ -27,8 +26,11 @@ import { toast } from 'sonner';
 import { Link } from '@/core/i18n/navigation';
 import {
   EVO_MODELS,
+  evoAspect,
   evoDuration,
   evoDurationOptions,
+  evoQuality,
+  evoUsesFastModel,
 } from '@/config/ai-pricing';
 import { ApiError, apiGet, apiPost } from '@/lib/api-client';
 import type { DeliveryMode } from '@/lib/generation-delivery';
@@ -44,8 +46,17 @@ import {
   GeneratorGuide,
   type GeneratorPromptExample,
 } from '@/components/landing/generator-guide';
+import { ModelLogo } from '@/components/landing/model-logo';
 import { useTypewriter } from '@/components/landing/reveal';
-import { SceneWall } from '@/components/landing/scene-wall';
+import { MobileSceneStrip, SceneWall } from '@/components/landing/scene-wall';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import { Switch } from '@/components/ui/switch';
 
 export type {
   GenerationSelection,
@@ -65,8 +76,6 @@ export interface GeneratorTab {
   models: (GeneratorOption & { preset?: string })[];
   /** Aspect chips; omit (audio) to hide the group. */
   aspects?: GeneratorOption[];
-  /** Quality chips (480p/1K/…), echoed on the result badge. */
-  qualities: GeneratorOption[];
 }
 
 /** What a finished run produced, and from which settings. */
@@ -123,8 +132,16 @@ export interface LandingGeneratorProps {
   generateLabel: string;
   /** Lowest price, shown before the visitor presses Generate. */
   priceNote: string;
+  mobile: {
+    prompt: string;
+    scenes: string;
+    price: string;
+    settings: string;
+    mode: string;
+    done: string;
+  };
   durationLabel: string;
-  settingsLabels: { toggle: string; aspect: string; quality: string };
+  settingsLabels: { aspect: string; quality: string };
   /** Toggle chips. */
   styleLabel: string;
   fastLabel: string;
@@ -223,7 +240,11 @@ function ChipGroup({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex items-center gap-0.5 rounded-full bg-[var(--sv-ink)]/[0.06] p-1 max-sm:w-full"
+      className={cn(
+        'inline-flex items-center gap-0.5 rounded-full bg-[var(--sv-ink)]/[0.06] p-1 max-sm:w-full',
+        options.length > 3 &&
+          'max-sm:grid max-sm:grid-cols-3 max-sm:rounded-3xl'
+      )}
     >
       {options.map((option) => {
         const active = option.id === value;
@@ -234,7 +255,7 @@ function ChipGroup({
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={cn(
-              'sv-meta h-7 rounded-full px-2.5 text-[12px] text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)] max-sm:min-h-11 max-sm:flex-1 max-sm:text-xs',
+              'sv-meta h-7 rounded-full px-2.5 text-[12px] text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)] max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-[13px]',
               active &&
                 'bg-[var(--sv-ink)] text-[var(--sv-card)] hover:text-[var(--sv-card)]'
             )}
@@ -244,6 +265,88 @@ function ChipGroup({
         );
       })}
     </div>
+  );
+}
+
+/** Keep the desktop controls inline and reuse them in the phone settings sheet. */
+function VideoSettings({
+  compact,
+  mobile,
+  models,
+  activeModel,
+  onModelChange,
+  children,
+}: {
+  compact: boolean;
+  mobile: LandingGeneratorProps['mobile'];
+  models: GeneratorTab['models'];
+  activeModel: GeneratorTab['models'][number];
+  onModelChange: (id: string) => void;
+  children: ReactNode;
+}) {
+  if (!compact) return <div className="hidden sm:contents">{children}</div>;
+  return (
+    <Sheet>
+      <SheetTrigger
+        type="button"
+        aria-label={`${mobile.settings} · ${activeModel.label}`}
+        className="inline-flex h-11 min-w-0 items-center gap-2 rounded-full bg-[var(--sv-ink)]/[0.055] px-3.5 text-[13px] font-medium text-[var(--sv-ink)] focus-visible:outline-2 focus-visible:outline-[var(--sv-iris)] max-[360px]:gap-1.5 max-[360px]:px-2.5"
+      >
+        <ModelLogo id={activeModel.id} size={18} />
+        <span className="truncate">{activeModel.label}</span>
+        <SlidersHorizontal
+          size={15}
+          className="shrink-0 text-[var(--sv-soft)]"
+          aria-hidden
+        />
+      </SheetTrigger>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        className="max-h-[88dvh] gap-4 overflow-y-auto overscroll-contain rounded-t-[28px] bg-[var(--sv-card)] px-5 pb-[max(24px,env(safe-area-inset-bottom))] text-[var(--sv-ink)]"
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-[var(--sv-card)] pt-4">
+          <SheetTitle className="text-lg font-semibold text-[var(--sv-ink)]">
+            {mobile.settings}
+          </SheetTitle>
+          <SheetClose className="h-11 min-w-11 rounded-full text-sm font-semibold text-[var(--sv-iris)]">
+            {mobile.done}
+          </SheetClose>
+        </div>
+        <div className="grid gap-1.5">
+          <span className="text-xs font-medium text-[var(--sv-soft)]">
+            {mobile.mode}
+          </span>
+          <div role="group" aria-label={mobile.mode} className="grid gap-1">
+            {models.map((model) => {
+              const active = model.id === activeModel.id;
+              return (
+                <button
+                  key={model.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onModelChange(model.id)}
+                  className="flex min-h-12 items-center justify-between gap-3 rounded-2xl px-3 py-1.5 text-left text-base font-semibold focus-visible:outline-2 focus-visible:outline-[var(--sv-iris)] aria-pressed:bg-[var(--sv-ink)]/[0.07]"
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <ModelLogo id={model.id} size={24} />
+                    {model.label}
+                  </span>
+                  {active && (
+                    <Check
+                      size={16}
+                      className="shrink-0 text-[var(--sv-iris)]"
+                      aria-hidden
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {children}
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -265,6 +368,7 @@ export function LandingGenerator({
   usePromptLabel,
   generateLabel,
   priceNote,
+  mobile,
   durationLabel,
   settingsLabels,
   styleLabel,
@@ -301,8 +405,9 @@ export function LandingGenerator({
   const [aspectByTab, setAspectByTab] = useState<Record<string, string>>(() =>
     Object.fromEntries(tabs.map((tab) => [tab.id, tab.aspects?.[0]?.id ?? '']))
   );
-  const [qualityByTab, setQualityByTab] = useState<Record<string, string>>(() =>
-    Object.fromEntries(tabs.map((tab) => [tab.id, tab.qualities[0]?.id ?? '']))
+  // Models offer different resolutions, so each one keeps its own choice.
+  const [qualityByModel, setQualityByModel] = useState<Record<string, string>>(
+    {}
   );
   const [fastOn, setFastOn] = useState(false);
   const [durationByModel, setDurationByModel] = useState<
@@ -312,15 +417,25 @@ export function LandingGenerator({
   // Model dropdown (open one at a time).
   const [modelsOpen, setModelsOpen] = useState(false);
   const modelMenuRef = useRef<HTMLDivElement>(null);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const settingsId = useId();
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    // Match Tailwind's sm breakpoint, including when a phone rotates.
+    const wide = window.matchMedia('(min-width: 40rem)');
+    const sync = () => {
+      setCompact(!wide.matches);
+      setModelsOpen(false);
+    };
+    sync();
+    wide.addEventListener('change', sync);
+    return () => wide.removeEventListener('change', sync);
+  }, []);
 
   // Freeze the typewriter once there is something real to show (typed draft
   // or an active run) — it re-rendered the whole bar every 55ms otherwise.
   const typed = useTypewriter(
     promptExamples.map((example) => example.prompt),
     {
-      active: draft === null && phase === 'idle',
+      active: !compact && draft === null && phase === 'idle',
     }
   );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -340,9 +455,23 @@ export function LandingGenerator({
   const activeModel =
     activeTab?.models.find((m) => m.id === activeModelId) ??
     activeTab?.models[0];
-  const activeAspectId = aspectByTab[activeTab?.id ?? ''] ?? '';
-  const activeQualityId = qualityByTab[activeTab?.id ?? ''] ?? '';
   const activeCatalogModel = EVO_MODELS[activeModelId];
+  // Show what will be sent: a ratio the model lacks falls back like the server.
+  const aspectOptions = activeTab?.aspects?.filter(
+    ({ id }) => evoAspect(activeCatalogModel, id) === id
+  );
+  const activeAspectId = evoAspect(
+    activeCatalogModel,
+    aspectByTab[activeTab?.id ?? ''] ?? ''
+  );
+  const activeQualityId = evoQuality(
+    activeCatalogModel,
+    qualityByModel[activeModelId] ?? ''
+  );
+  const fastAvailable =
+    activeCatalogModel &&
+    (activeCatalogModel.fastPromptPriority ||
+      evoUsesFastModel(activeCatalogModel, activeQualityId, true));
   const durationOptions = activeCatalogModel
     ? evoDurationOptions(activeCatalogModel)
     : [];
@@ -372,9 +501,9 @@ export function LandingGenerator({
         ...value,
         [pending.tabId]: pending.selection!.modelId,
       }));
-      setQualityByTab((value) => ({
+      setQualityByModel((value) => ({
         ...value,
-        [pending.tabId]: pending.selection!.quality,
+        [pending.selection!.modelId]: pending.selection!.quality,
       }));
       setAspectByTab((value) => ({
         ...value,
@@ -500,17 +629,17 @@ export function LandingGenerator({
     const tab = tabs.find((t) => t.id === tabId);
     if (!tab || phase === 'rendering') return;
     const selectedModelId = modelByTab[tabId] || tab.models[0]?.id || '';
+    const selectedModel = EVO_MODELS[selectedModelId];
+    const selectedQuality = evoQuality(
+      selectedModel,
+      qualityByModel[selectedModelId] ?? ''
+    );
     const selection: GenerationSelection = restoredSelection ?? {
       modelId: selectedModelId,
-      quality: qualityByTab[tabId] ?? '',
-      aspect: aspectByTab[tabId] || '16:9',
-      fast: fastOn,
-      duration: EVO_MODELS[selectedModelId]
-        ? evoDuration(
-            EVO_MODELS[selectedModelId],
-            durationByModel[selectedModelId]
-          )
-        : undefined,
+      quality: selectedQuality,
+      aspect: evoAspect(selectedModel, aspectByTab[tabId] ?? ''),
+      fast: evoUsesFastModel(selectedModel, selectedQuality, fastOn),
+      duration: evoDuration(selectedModel, durationByModel[selectedModelId]),
     };
 
     // First-generate gate: the block signs in an anonymous guest and, for
@@ -522,12 +651,9 @@ export function LandingGenerator({
     }
 
     const modelId = selection.modelId;
-    const quality = tab.qualities.find(
-      (q) => q.id === selection.quality
-    )?.label;
     const aspectId = selection.aspect;
     const meta = [
-      quality,
+      selection.quality,
       aspectId,
       selection.duration ? `${selection.duration}s` : '',
       selection.fast ? fastLabel : '',
@@ -704,7 +830,6 @@ export function LandingGenerator({
       return;
     }
     setExampleFilled(false);
-    setSettingsOpen(false);
     startRun(prompt, activeTab?.id ?? tabs[0]?.id ?? '');
   };
 
@@ -724,23 +849,28 @@ export function LandingGenerator({
   const resultAspect =
     ASPECT_FRAME[result?.aspectId ?? '16:9'] ?? 'aspect-video';
   const resultWrap = ASPECT_WRAP[result?.aspectId ?? '16:9'] ?? 'max-w-[640px]';
+  const selectModel = (id: string) => {
+    onTrack?.('model_selected', { model: id });
+    setModelByTab((prev) => ({ ...prev, [activeTab.id]: id }));
+    setModelsOpen(false);
+  };
+  const scenes = {
+    examples: promptExamples,
+    usePromptLabel,
+    currentPrompt: draft,
+    disabled: starting || phase === 'rendering',
+    onSelect: (prompt: string) => {
+      onTrack?.('example_used', { from: 'scene' });
+      setDraft(prompt);
+      setExampleFilled(false);
+      if (!compact) textareaRef.current?.focus({ preventScroll: true });
+    },
+  };
 
   return (
     <div className="flex w-full flex-col items-center">
       {header}
-      <SceneWall
-        examples={promptExamples}
-        label={examplesLabel}
-        usePromptLabel={usePromptLabel}
-        currentPrompt={draft}
-        disabled={starting || phase === 'rendering'}
-        onSelect={(prompt) => {
-          onTrack?.('example_used', { from: 'scene' });
-          setDraft(prompt);
-          setExampleFilled(false);
-          textareaRef.current?.focus({ preventScroll: true });
-        }}
-      />
+      {!compact && <SceneWall {...scenes} label={examplesLabel} />}
 
       {/* Composer panel */}
       <form
@@ -748,7 +878,7 @@ export function LandingGenerator({
           e.preventDefault();
           if (phase !== 'rendering') submit();
         }}
-        className="relative z-10 -mt-8 w-full max-w-[984px] rounded-[28px] bg-[var(--sv-card)] p-3 text-[var(--sv-ink)] shadow-[0_30px_60px_-30px_rgba(8,20,90,0.55)] sm:-mt-12 sm:p-4"
+        className="relative z-10 w-full max-w-[984px] rounded-[24px] bg-[var(--sv-card)] p-3 text-[var(--sv-ink)] shadow-[0_30px_60px_-30px_rgba(8,20,90,0.55)] max-sm:has-[textarea:focus]:ring-2 max-sm:has-[textarea:focus]:ring-[var(--sv-iris-bright)] sm:-mt-12 sm:rounded-[28px] sm:p-4"
       >
         <fieldset
           disabled={starting || phase === 'rendering'}
@@ -770,38 +900,34 @@ export function LandingGenerator({
             }}
             onKeyDown={onTextareaKeyDown}
             placeholder={
-              draft === null && typed
-                ? `${typed}▍`
-                : (activeTab?.placeholder ?? '')
+              compact
+                ? mobile.prompt
+                : draft === null && typed
+                  ? `${typed}▍`
+                  : (activeTab?.placeholder ?? '')
             }
-            aria-label={activeTab?.placeholder}
+            aria-label={compact ? mobile.prompt : activeTab?.placeholder}
             disabled={starting || phase === 'rendering'}
-            className="min-h-[64px] w-full resize-none rounded-2xl bg-transparent px-2 py-1.5 text-[16.5px] leading-relaxed text-[var(--sv-ink)] placeholder:text-[var(--sv-soft)] focus:outline-none disabled:opacity-60 max-sm:block max-sm:font-sans max-sm:text-base max-sm:leading-6 max-sm:tracking-normal max-sm:placeholder:text-[var(--sv-soft)] max-sm:focus-visible:ring-1 max-sm:focus-visible:ring-[var(--sv-iris)]"
+            className="min-h-[64px] w-full resize-none rounded-2xl bg-transparent px-2 py-1.5 text-[16.5px] leading-relaxed text-[var(--sv-ink)] placeholder:text-[var(--sv-soft)] focus:outline-none disabled:opacity-60 max-sm:block max-sm:field-sizing-content max-sm:max-h-44 max-sm:min-h-24 max-sm:font-sans max-sm:text-base max-sm:leading-6 max-sm:tracking-normal"
           />
 
           {/* Toolbar: settings + Generate */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2">
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 max-sm:flex-nowrap max-sm:justify-between max-sm:gap-2">
             {/* Model dropdown */}
-            <div ref={modelMenuRef} className="relative">
+            <div ref={modelMenuRef} className="relative max-sm:hidden">
               <button
                 type="button"
                 aria-haspopup="listbox"
                 aria-expanded={modelsOpen}
                 onClick={() => setModelsOpen((v) => !v)}
-                className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sv-ink)]/[0.06] px-2.5 text-[12px] text-[var(--sv-soft)] ring-1 ring-[var(--sv-line)] transition-colors hover:text-[var(--sv-ink)] max-sm:h-11 max-sm:w-full max-sm:gap-2 max-sm:rounded-full max-sm:bg-transparent max-sm:px-2 max-sm:text-[var(--sv-soft)] max-sm:ring-0 max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris)] max-sm:active:bg-[var(--sv-ink)]/[0.06] max-sm:aria-expanded:bg-[var(--sv-ink)]/[0.06]"
+                className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sv-ink)]/[0.06] px-3 text-[13px] font-semibold text-[var(--sv-ink)] ring-1 ring-[var(--sv-line)] transition-colors hover:bg-[var(--sv-ink)]/10"
               >
-                <Sparkles
-                  size={13}
-                  className="text-[var(--sv-iris)] max-sm:hidden"
-                  aria-hidden
-                />
-                <span className="max-sm:truncate max-sm:font-sans max-sm:text-sm max-sm:font-medium max-sm:tracking-normal">
-                  {activeModel?.label}
-                </span>
+                <ModelLogo id={activeModelId} size={17} />
+                <span>{activeModel?.label}</span>
                 <ChevronDown
                   size={13}
                   className={cn(
-                    'transition-transform max-sm:shrink-0',
+                    'transition-transform',
                     modelsOpen && 'rotate-180'
                   )}
                   aria-hidden
@@ -810,7 +936,7 @@ export function LandingGenerator({
               {modelsOpen && (
                 <div
                   role="listbox"
-                  className="absolute bottom-11 left-0 z-20 max-h-64 min-w-[190px] overflow-auto rounded-3xl bg-[var(--sv-card)] p-1.5 shadow-2xl ring-1 shadow-black/20 ring-[var(--sv-line)] max-sm:bottom-full max-sm:mb-2"
+                  className="absolute bottom-11 left-0 z-20 max-h-80 min-w-60 overflow-auto rounded-3xl bg-[var(--sv-card)] p-1.5 shadow-2xl ring-1 shadow-black/20 ring-[var(--sv-line)]"
                 >
                   {activeTab?.models.map((model) => {
                     const active = model.id === activeModel?.id;
@@ -820,24 +946,20 @@ export function LandingGenerator({
                         type="button"
                         role="option"
                         aria-selected={active}
-                        onClick={() => {
-                          onTrack?.('model_selected', { model: model.id });
-                          setModelByTab((prev) => ({
-                            ...prev,
-                            [activeTab.id]: model.id,
-                          }));
-                          setModelsOpen(false);
-                        }}
+                        onClick={() => selectModel(model.id)}
                         className={cn(
-                          'flex w-full items-center justify-between gap-3 rounded-full px-3 py-2 text-left text-[12.5px] text-[var(--sv-soft)] transition-colors hover:bg-[var(--sv-ink)]/[0.07] hover:text-[var(--sv-ink)] max-sm:min-h-11 max-sm:font-sans',
-                          active && 'text-[var(--sv-ink)]'
+                          'flex h-11 w-full items-center justify-between gap-3 rounded-2xl px-3 text-left text-[15px] font-semibold text-[var(--sv-ink)] transition-colors hover:bg-[var(--sv-ink)]/[0.07]',
+                          active && 'bg-[var(--sv-ink)]/[0.07]'
                         )}
                       >
-                        {model.label}
+                        <span className="flex min-w-0 items-center gap-3">
+                          <ModelLogo id={model.id} size={22} />
+                          {model.label}
+                        </span>
                         {active && (
                           <Check
-                            size={13}
-                            className="text-[var(--sv-iris)]"
+                            size={16}
+                            className="shrink-0 text-[var(--sv-iris)]"
                             aria-hidden
                           />
                         )}
@@ -848,35 +970,22 @@ export function LandingGenerator({
               )}
             </div>
 
-            <button
-              type="button"
-              aria-label={settingsLabels.toggle}
-              aria-expanded={settingsOpen}
-              aria-controls={settingsId}
-              onClick={() => setSettingsOpen((open) => !open)}
-              className="inline-flex size-11 items-center justify-center rounded-lg text-[var(--sv-soft)] transition-colors hover:bg-[var(--sv-ink)]/[0.06] focus-visible:outline-2 focus-visible:outline-[var(--sv-iris)] active:bg-[var(--sv-ink)]/10 aria-expanded:bg-[var(--sv-ink)]/10 aria-expanded:text-[var(--sv-iris)] sm:hidden"
-            >
-              <SlidersHorizontal size={18} aria-hidden />
-            </button>
-
-            <div
-              id={settingsId}
-              className={cn(
-                'sm:contents',
-                settingsOpen
-                  ? 'max-sm:col-span-2 max-sm:grid max-sm:gap-3 max-sm:rounded-3xl max-sm:bg-[var(--sv-ink)]/[0.05] max-sm:p-3'
-                  : 'max-sm:hidden'
-              )}
+            <VideoSettings
+              compact={compact}
+              mobile={mobile}
+              activeModel={activeModel}
+              models={activeTab.models}
+              onModelChange={selectModel}
             >
               {/* Aspect chips */}
-              {activeTab?.aspects && (
+              {aspectOptions && (
                 <div className="max-sm:grid max-sm:gap-1.5 sm:contents">
                   <span className="text-left text-xs font-medium text-[var(--sv-soft)] sm:hidden">
                     {settingsLabels.aspect}
                   </span>
                   <ChipGroup
                     label={settingsLabels.aspect}
-                    options={activeTab.aspects}
+                    options={aspectOptions}
                     value={activeAspectId}
                     onChange={(id) =>
                       setAspectByTab((prev) => ({
@@ -889,19 +998,22 @@ export function LandingGenerator({
               )}
 
               {/* Quality chips */}
-              {activeTab && (
+              {activeCatalogModel && (
                 <div className="max-sm:grid max-sm:gap-1.5 sm:contents">
                   <span className="text-left text-xs font-medium text-[var(--sv-soft)] sm:hidden">
                     {settingsLabels.quality}
                   </span>
                   <ChipGroup
                     label={settingsLabels.quality}
-                    options={activeTab.qualities}
+                    options={activeCatalogModel.qualities.map((id) => ({
+                      id,
+                      label: id,
+                    }))}
                     value={activeQualityId}
                     onChange={(id) =>
-                      setQualityByTab((prev) => ({
+                      setQualityByModel((prev) => ({
                         ...prev,
-                        [activeTab.id]: id,
+                        [activeModelId]: id,
                       }))
                     }
                   />
@@ -909,8 +1021,8 @@ export function LandingGenerator({
               )}
 
               {durationOptions.length > 0 && (
-                <label className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sv-ink)]/[0.06] px-2.5 text-[12px] text-[var(--sv-soft)] ring-1 ring-[var(--sv-line)] max-sm:h-11 max-sm:justify-between max-sm:rounded-full max-sm:font-sans max-sm:tracking-normal">
-                  <Clock3 size={13} className="max-sm:hidden" aria-hidden />
+                <label className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sv-ink)]/[0.06] px-2.5 text-[12px] text-[var(--sv-soft)] ring-1 ring-[var(--sv-line)] max-sm:min-h-11 max-sm:rounded-none max-sm:bg-transparent max-sm:px-0 max-sm:text-sm max-sm:text-[var(--sv-ink)] max-sm:ring-0">
+                  <Clock3 size={13} className="max-sm:size-4" aria-hidden />
                   {durationLabel}
                   <select
                     aria-label={durationLabel}
@@ -921,7 +1033,7 @@ export function LandingGenerator({
                         [activeModelId]: Number(event.target.value),
                       }))
                     }
-                    className="h-full cursor-pointer rounded bg-transparent pl-1 text-[var(--sv-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--sv-iris)]"
+                    className="h-full cursor-pointer rounded bg-transparent pl-1 text-[var(--sv-ink)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--sv-iris)] max-sm:flex-1 max-sm:text-right max-sm:text-base"
                   >
                     {durationOptions.map((seconds) => (
                       <option
@@ -948,27 +1060,40 @@ export function LandingGenerator({
 
               {/* Fast toggle — picks the provider's fast lane (model variant or
               prompt priority) on the server. */}
-              <button
-                type="button"
-                aria-pressed={fastOn}
-                onClick={() => setFastOn((v) => !v)}
-                className={cn(
-                  'sv-meta inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] ring-1 transition-colors max-sm:h-11 max-sm:justify-center max-sm:rounded-full max-sm:font-sans max-sm:tracking-normal max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris)]',
-                  fastOn
-                    ? 'bg-[var(--sv-iris-strong)]/15 text-[var(--sv-ink)] ring-[var(--sv-iris)]/50'
-                    : 'text-[var(--sv-soft)] ring-[var(--sv-line)] hover:text-[var(--sv-ink)]'
-                )}
-              >
-                <FastForward size={13} aria-hidden />
-                {fastLabel}
-              </button>
-            </div>
+              {!fastAvailable ? null : compact ? (
+                <label className="flex min-h-11 items-center gap-1.5 border-t border-[var(--sv-line)] pt-3 text-sm">
+                  <FastForward size={16} aria-hidden />
+                  {fastLabel}
+                  <Switch
+                    aria-label={fastLabel}
+                    className="ml-auto data-checked:bg-[var(--sv-iris-strong)] data-unchecked:bg-[var(--sv-ink)]/20"
+                    checked={fastOn}
+                    onCheckedChange={setFastOn}
+                  />
+                </label>
+              ) : (
+                <button
+                  type="button"
+                  aria-pressed={fastOn}
+                  onClick={() => setFastOn((v) => !v)}
+                  className={cn(
+                    'sv-meta inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] ring-1 transition-colors max-sm:h-11 max-sm:justify-center max-sm:rounded-full max-sm:font-sans max-sm:tracking-normal max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris)]',
+                    fastOn
+                      ? 'bg-[var(--sv-iris-strong)]/15 text-[var(--sv-ink)] ring-[var(--sv-iris)]/50'
+                      : 'text-[var(--sv-soft)] ring-[var(--sv-line)] hover:text-[var(--sv-ink)]'
+                  )}
+                >
+                  <FastForward size={13} aria-hidden />
+                  {fastLabel}
+                </button>
+              )}
+            </VideoSettings>
 
             {/* Generate — the panel's primary action, bottom right */}
             <button
               type="submit"
               disabled={starting || phase === 'rendering'}
-              className="sv-press inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-5 text-[14.5px] font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:col-span-2 max-sm:h-12 max-sm:rounded-full max-sm:px-4 max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris)] max-sm:disabled:opacity-70 sm:ml-auto sm:w-auto"
+              className="sv-press ml-auto inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-5 text-[14.5px] font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:min-w-[38%] max-sm:px-4 max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris)] max-sm:disabled:opacity-70"
             >
               {starting || phase === 'rendering' ? (
                 <>
@@ -977,24 +1102,24 @@ export function LandingGenerator({
                 </>
               ) : (
                 <>
-                  <Sparkles
-                    size={16}
-                    className="shrink-0 max-sm:hidden"
-                    aria-hidden
-                  />
+                  <Sparkles size={16} className="shrink-0" aria-hidden />
                   {generateLabel}
                 </>
               )}
             </button>
           </div>
-          <p className="mt-3 border-t border-[var(--sv-line)] px-1 pt-3 text-left text-[13px] leading-relaxed text-[var(--sv-ink)]">
+          <p className="mt-3 border-t border-[var(--sv-line)] px-1 pt-3 text-left text-[13px] leading-relaxed text-[var(--sv-ink)] max-sm:hidden">
             {priceNote}
           </p>
         </fieldset>
       </form>
 
+      <p className="mt-3 text-center text-[13px] leading-5 text-balance text-white/85 sm:hidden">
+        {mobile.price}
+      </p>
+
       {!draft?.trim() && phase === 'idle' && (
-        <p className="mt-4 text-sm leading-relaxed text-white/90">
+        <p className="mt-4 text-sm leading-relaxed text-white/90 max-sm:hidden">
           {examplesLabel}
         </p>
       )}
@@ -1006,6 +1131,10 @@ export function LandingGenerator({
         >
           {exampleFilledHint}
         </p>
+      )}
+
+      {phase === 'idle' && (
+        <MobileSceneStrip {...scenes} label={mobile.scenes} />
       )}
 
       {/* Render monitor / result card */}

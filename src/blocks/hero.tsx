@@ -96,10 +96,6 @@ const VIDEO_ASPECTS = [
   { id: '9:16', label: '9:16' },
   { id: '1:1', label: '1:1' },
 ];
-const VIDEO_QUALITIES = [
-  { id: '720p', label: '720p' },
-  { id: '1080p', label: '1080p' },
-];
 const usd = (amount: number) =>
   new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -328,16 +324,27 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
               {
                 id: 'seedance-2-0',
                 preset: 'standard',
-                label: m['lp.new.c1_title'](),
+                label: EVO_MODELS['seedance-2-0'].label,
               },
               {
                 id: 'wan-2-7',
                 preset: 'economy',
-                label: m['lp.new.c2_title'](),
+                label: EVO_MODELS['wan-2-7'].label,
+              },
+              {
+                id: 'grok-imagine-video-1-5-lite',
+                label: EVO_MODELS['grok-imagine-video-1-5-lite'].label,
+              },
+              {
+                id: 'minimax-h3-max-turbo',
+                label: EVO_MODELS['minimax-h3-max-turbo'].label,
+              },
+              {
+                id: 'veo-3-1-lite',
+                label: EVO_MODELS['veo-3-1-lite'].label,
               },
             ],
             aspects: VIDEO_ASPECTS,
-            qualities: VIDEO_QUALITIES,
           },
         ]}
         onFirstGenerate={onFirstGenerate}
@@ -347,9 +354,19 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           count: LOWEST_PACK_CLIPS,
           pack: usd(LOWEST_PACK_CENTS / 100),
         })}
+        mobile={{
+          prompt: m['lp.hero.mobile_prompt'](),
+          scenes: m['lp.hero.mobile_scenes'](),
+          settings: m['lp.hero.mobile_settings'](),
+          mode: m['video_generator.spec.models.label'](),
+          done: m['lp.hero.mobile_done'](),
+          price: m['lp.hero.mobile_price']({
+            count: LOWEST_PACK_CLIPS,
+            pack: usd(LOWEST_PACK_CENTS / 100),
+          }),
+        }}
         durationLabel={m['lp.gen.duration']()}
         settingsLabels={{
-          toggle: m['common.nav.settings'](),
           aspect: m['works.aspect_ratio'](),
           quality: m['works.quality'](),
         }}
