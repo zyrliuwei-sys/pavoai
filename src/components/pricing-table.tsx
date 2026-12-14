@@ -41,6 +41,8 @@ export interface PricingPlan {
   productName?: string;
   paymentProvider?: string;
   priceInCents?: number;
+  /** The amount behind `price` when it isn't `priceInCents`, e.g. in CNY. */
+  shown?: { cents: number; currency: string };
   credits?: number;
   creditsValidDays?: number;
   plan?: {

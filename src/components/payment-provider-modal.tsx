@@ -23,6 +23,8 @@ interface Props {
   onSelect: (provider: PaymentProvider) => void;
   planName?: string;
   price?: string;
+  /** Replaces a method's default label when it returns one. */
+  labelFor?: (provider: PaymentProvider) => string | undefined;
 }
 
 const providerNames: Record<PaymentProvider, string> = {
@@ -48,6 +50,7 @@ export function PaymentProviderModal({
   onSelect,
   planName,
   price,
+  labelFor,
 }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -79,7 +82,7 @@ export function PaymentProviderModal({
                 ) : (
                   <CreditCard className="size-4" />
                 )}
-                <span>{paymentProviderLabel(p)}</span>
+                <span>{labelFor?.(p) ?? paymentProviderLabel(p)}</span>
               </Button>
             );
           })}

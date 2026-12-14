@@ -452,8 +452,14 @@ export function LandingGenerator({
   // after the payment redirect.
   const autoRetriedRef = useRef(false);
 
+  // The list can shrink once the visitor's region is known; a model that is no
+  // longer offered gives way to the first one that is.
+  const offeredModelId = (tab?: GeneratorTab) =>
+    tab?.models.find((model) => model.id === modelByTab[tab.id])?.id ??
+    tab?.models[0]?.id ??
+    '';
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
-  const activeModelId = modelByTab[activeTab?.id ?? ''] ?? '';
+  const activeModelId = offeredModelId(activeTab);
   const activeModel =
     activeTab?.models.find((m) => m.id === activeModelId) ??
     activeTab?.models[0];
@@ -628,7 +634,7 @@ export function LandingGenerator({
   ): Promise<void> => {
     const tab = tabs.find((t) => t.id === tabId);
     if (!tab || phase === 'rendering') return;
-    const selectedModelId = modelByTab[tabId] || tab.models[0]?.id || '';
+    const selectedModelId = offeredModelId(tab);
     const selectedModel = EVO_MODELS[selectedModelId];
     const selectedQuality = evoQuality(
       selectedModel,

@@ -38,7 +38,11 @@ export function LandingWhatsNew({ title, cards }: LandingWhatsNewProps) {
               href={card.href}
               className={cn(
                 'group flex min-h-[180px] flex-col justify-between gap-8 p-6 focus-visible:outline-3 focus-visible:outline-offset-3 lg:min-h-[260px] lg:p-9',
-                TILES[index % TILES.length]
+                TILES[index % TILES.length],
+                // An odd last card fills its row.
+                cards.length % 2 === 1 &&
+                  index === cards.length - 1 &&
+                  'sm:col-span-2 lg:col-span-12'
               )}
             >
               <span className="flex items-center justify-between text-[15px] font-medium lg:justify-end lg:gap-3">

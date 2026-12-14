@@ -16,6 +16,8 @@ export interface PaywallPlan {
   /** Read out with the price; the row itself shows no plan name. */
   name: string;
   price: string;
+  /** Prices by payment method, where they differ from `price`. */
+  providerPrices?: Record<string, string | undefined>;
   /** Short tag on the recommended pack. */
   badge?: string;
   /** What the price buys, e.g. "3 × 5s video". */
@@ -41,7 +43,7 @@ export interface PaywallDialogProps<Provider extends string> {
   /** Payment methods, the preferred one first. */
   providers: { id: Provider; label: string }[];
   payLabel: (price: string, provider: string) => string;
-  payWithLabel: (provider: string) => string;
+  payWithLabel: (provider: string, price?: string) => string;
   onPlanSelect?: (planId: string) => void;
   onCheckout: (planId: string, provider: Provider) => void;
   /** Method whose checkout is starting (shows a spinner on its button). */
@@ -226,9 +228,12 @@ export function PaywallDialog<Provider extends string>({
                 {processingProvider === provider.id && (
                   <Loader2 size={16} className="animate-spin" aria-hidden />
                 )}
-                {index === 0
+                {index === 0 && !chosen.providerPrices?.[provider.id]
                   ? payLabel(chosen.price, provider.label)
-                  : payWithLabel(provider.label)}
+                  : payWithLabel(
+                      provider.label,
+                      chosen.providerPrices?.[provider.id]
+                    )}
               </button>
             ))}
           </div>

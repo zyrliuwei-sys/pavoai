@@ -3,7 +3,10 @@ import { test } from 'node:test';
 
 import { CREDIT_PACK_TIERS, pricingCatalog } from '../src/config/pricing';
 import { paymentProviderSupportsCurrency } from '../src/lib/payment-currency';
-import { getPricingDisplayAmounts } from '../src/lib/pricing-display';
+import {
+  formatPrice,
+  getPricingDisplayAmounts,
+} from '../src/lib/pricing-display';
 import { isChinaBuyer, resolveCharge } from '../src/server/payment/charge';
 
 test('annual cards show monthly prices while keeping the full annual total', () => {
@@ -172,7 +175,7 @@ test('buyers in China bypass Managed Payments and pay CNY only once WeChat Pay o
       product,
       paymentProvider,
       userId: 'pricing-display-test',
-      configs: { stripe_wechat_pay_enabled: wechat },
+      configs: { stripe_enabled: 'true', stripe_wechat_pay_enabled: wechat },
       chinaBuyer,
     });
   for (const product of Object.values(pricingCatalog)) {
@@ -190,7 +193,7 @@ test('buyers in China bypass Managed Payments and pay CNY only once WeChat Pay o
       product,
       paymentProvider: 'stripe',
       userId: 'pricing-display-test',
-      configs: { stripe_alipay_enabled: 'true' },
+      configs: { stripe_enabled: 'true', stripe_alipay_enabled: 'true' },
       chinaBuyer: true,
     });
     assert.deepEqual(alipayOnly, { ...cny, ...direct });
@@ -220,4 +223,11 @@ test('a buyer counts as in China by current location or account country', () => 
   assert.equal(isChinaBuyer(from('US'), 'CN'), true);
   assert.equal(isChinaBuyer(from('US'), 'IN'), false);
   assert.equal(isChinaBuyer(from(), undefined), false);
+});
+
+test('yuan prices drop empty decimals and dollar prices keep them', () => {
+  assert.equal(formatPrice(6800, 'cny'), '¥68');
+  assert.equal(formatPrice(13600 / 3, 'cny'), '¥45.33');
+  assert.equal(formatPrice(990, 'usd'), '$9.90');
+  assert.equal(formatPrice(10000, 'usd'), '$100.00');
 });

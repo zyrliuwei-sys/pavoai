@@ -17,9 +17,16 @@ import {
   pricingCatalog,
 } from '@/config/pricing';
 import { apiGet } from '@/lib/api-client';
+import { formatPrice } from '@/lib/pricing-display';
 import { m } from '@/paraglide/messages.js';
+import { useLimitedVideoModels } from '@/hooks/use-limited-video-models';
 import { useOperations } from '@/hooks/use-operations';
-import { usePricingCheckout, usePricingGroups } from '@/blocks/pricing';
+import {
+  usdPrice,
+  useChinaStripeLabel,
+  usePricingCheckout,
+  usePricingGroups,
+} from '@/blocks/pricing';
 import {
   parkPendingGen,
   readPendingGen,
@@ -100,12 +107,14 @@ const VIDEO_ASPECTS = [
   { id: '9:16', label: '9:16' },
   { id: '1:1', label: '1:1' },
 ];
-const usd = (amount: number) =>
-  new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    currencyDisplay: 'narrowSymbol',
-  }).format(amount);
+
+const VIDEO_MODELS = [
+  { id: 'seedance-2-0', preset: 'standard' },
+  { id: 'wan-2-7', preset: 'economy' },
+  { id: 'grok-imagine-video-1-5-lite' },
+  { id: 'minimax-h3-max-turbo' },
+  { id: 'veo-3-1-lite' },
+].map((option) => ({ ...option, label: EVO_MODELS[option.id].label }));
 
 /** The smallest one-time pack on the price list. */
 const LOWEST_PACK = pricingCatalog[`${CREDIT_PACK_TIERS[0]}_lifetime`];
@@ -165,6 +174,9 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   const allPacks = [
     ...(groups.find((g) => g.key === 'lifetime')?.plans ?? []),
   ].sort((a, b) => (a.priceInCents ?? 0) - (b.priceInCents ?? 0));
+  const lowestPrice = allPacks[0].price;
+  const chinaStripeLabel = useChinaStripeLabel();
+  const limitedModels = useLimitedVideoModels();
   const creditPacks = allPacks.filter(
     (plan) => (plan.credits ?? 0) >= requiredCredits
   );
@@ -355,30 +367,9 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
             id: 'video',
             label: m['lp.hero.tab_video'](),
             placeholder: m['lp.hero.placeholder_video'](),
-            models: [
-              {
-                id: 'seedance-2-0',
-                preset: 'standard',
-                label: EVO_MODELS['seedance-2-0'].label,
-              },
-              {
-                id: 'wan-2-7',
-                preset: 'economy',
-                label: EVO_MODELS['wan-2-7'].label,
-              },
-              {
-                id: 'grok-imagine-video-1-5-lite',
-                label: EVO_MODELS['grok-imagine-video-1-5-lite'].label,
-              },
-              {
-                id: 'minimax-h3-max-turbo',
-                label: EVO_MODELS['minimax-h3-max-turbo'].label,
-              },
-              {
-                id: 'veo-3-1-lite',
-                label: EVO_MODELS['veo-3-1-lite'].label,
-              },
-            ],
+            models: limitedModels
+              ? limitedModels.map((id) => ({ id, label: EVO_MODELS[id].label }))
+              : VIDEO_MODELS,
             aspects: VIDEO_ASPECTS,
           },
         ]}
@@ -387,8 +378,8 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         requestedSelection={requestedSelection}
         generateLabel={m['lp.hero.cta']()}
         priceNote={m['lp.hero.price_note']({
-          count: advertisedVideos(LOWEST_PACK),
-          pack: usd(LOWEST_PACK.priceInCents / 100),
+          count: advertisedVideos(LOWEST_PACK, limitedModels?.[0]),
+          pack: lowestPrice,
         })}
         mobile={{
           prompt: m['lp.hero.mobile_prompt'](),
@@ -397,8 +388,8 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           mode: m['video_generator.spec.models.label'](),
           done: m['lp.hero.mobile_done'](),
           price: m['lp.hero.mobile_price']({
-            count: advertisedVideos(LOWEST_PACK),
-            pack: usd(LOWEST_PACK.priceInCents / 100),
+            count: advertisedVideos(LOWEST_PACK, limitedModels?.[0]),
+            pack: lowestPrice,
           }),
         }}
         durationLabel={m['lp.gen.duration']()}
@@ -442,13 +433,17 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           id,
           label:
             id === 'stripe'
-              ? m['lp.hero.paywall_card']()
+              ? (chinaStripeLabel ?? m['lp.hero.paywall_card']())
               : paymentProviderLabel(id),
         }))}
         payLabel={(price, provider) =>
           m['lp.hero.paywall_pay']({ price, provider })
         }
-        payWithLabel={(provider) => m['lp.hero.paywall_pay_with']({ provider })}
+        payWithLabel={(provider, price) =>
+          price
+            ? m['lp.hero.paywall_pay_with_price']({ provider, price })
+            : m['lp.hero.paywall_pay_with']({ provider })
+        }
         onPlanSelect={(plan) => operations.record('plan_selected', { plan })}
         title={m['landing.pricing.buy_lifetime']()}
         description={m['lp.hero.paywall_terms']()}
@@ -488,11 +483,22 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         plans={creditPacks.map((plan) => {
           const count = requiredCredits
             ? Math.floor((plan.credits ?? 0) / requiredCredits)
-            : advertisedVideos(pricingCatalog[plan.productId!]);
+            : advertisedVideos(
+                pricingCatalog[plan.productId!],
+                limitedModels?.[0]
+              );
           return {
             id: plan.id,
             name: plan.name,
             price: plan.price,
+            // Only Stripe charges the CNY shown to buyers in China.
+            providerPrices: chinaStripeLabel
+              ? Object.fromEntries(
+                  providers
+                    .filter((id) => id !== 'stripe')
+                    .map((id) => [id, usdPrice(plan)])
+                )
+              : undefined,
             badge: plan.badge,
             headline: m['lp.hero.paywall_videos']({ count }),
             detail: m['landing.pricing.feature_credits']({
@@ -502,7 +508,10 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
             unit:
               count > 1
                 ? m['lp.hero.paywall_unit']({
-                    price: usd((plan.priceInCents ?? 0) / 100 / count),
+                    price: formatPrice(
+                      plan.shown!.cents / count,
+                      plan.shown!.currency
+                    ),
                   })
                 : undefined,
           };

@@ -1,5 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { chinaStripeMethods, isChinaBuyer } from '@/server/payment/charge';
 
+import { getAuth } from '@/core/auth';
 import { filterPublicConfigs, getAllConfigs } from '@/modules/config/service';
 import { getStoredFooterBadges } from '@/modules/footer-badges/service';
 import { respData } from '@/lib/resp';
@@ -52,6 +54,19 @@ function isEmailSendingConfigured(configs: Record<string, string>): boolean {
   return !!configs.resend_api_key && !!configs.resend_sender_email;
 }
 
+/** The account's country matters too: checkout charges by it (see charge.ts). */
+async function accountCountry(request: Request): Promise<string> {
+  if (!request.headers.get('cookie')) return '';
+  try {
+    const session = await getAuth().api.getSession({
+      headers: request.headers,
+    });
+    return session?.user?.country || '';
+  } catch {
+    return '';
+  }
+}
+
 async function GET({ request }: { request: Request }) {
   const [configs, storedFooterBadges] = await Promise.all([
     getAllConfigs(),
@@ -72,6 +87,16 @@ async function GET({ request }: { request: Request }) {
   // Lets the sign-in pages put email first where Google rarely opens.
   if (request.headers.get('cf-ipcountry') === 'CN') {
     result.google_likely_blocked = 'true';
+  }
+  // Buyers in China get the low-cost models and, once a wallet is on, the CNY
+  // prices they will be charged.
+  if (
+    isChinaBuyer(request) ||
+    isChinaBuyer(request, await accountCountry(request))
+  ) {
+    result.china_buyer = 'true';
+    const methods = chinaStripeMethods(configs);
+    if (methods.length) result.china_stripe_methods = methods.join(',');
   }
   return respData(result, noStore);
 }

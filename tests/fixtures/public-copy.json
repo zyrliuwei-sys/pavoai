@@ -28,6 +28,7 @@
       "landing.pricing.feature_1_project": "1 project",
       "landing.pricing.feature_50k_credits": "50,000 credits",
       "landing.pricing.feature_5k_credits": "5,000 credits",
+      "landing.pricing.feature_models": "Models: {models}",
       "landing.pricing.feature_all_models": "All video models included",
       "landing.pricing.feature_api_access": "API access",
       "landing.pricing.feature_credits": "{count} credits",
@@ -211,6 +212,7 @@
       "lp.hero.paywall_email_placeholder": "you@example.com",
       "lp.hero.paywall_note": "Guest results can be emailed. Without an email, download before refreshing the page.",
       "lp.hero.paywall_pay": "Pay {price} with {provider}",
+      "lp.hero.paywall_pay_with_price": "Pay {price} with {provider}",
       "lp.hero.paywall_pay_with": "Pay with {provider}",
       "lp.hero.paywall_title": "Unlock your generation",
       "lp.hero.pe1": "A neon coupe drifting through rainy Tokyo at night",
@@ -408,7 +410,17 @@
       "lp.hero.paywall_guest_email": "No email? Download your video before you leave this page.",
       "lp.hero.paywall_seconds": "{count}s",
       "lp.hero.paywall_switch": "Switch to {model} for {price}. Videos: {count}",
-      "lp.hero.paywall_switch_action": "Switch"
+      "lp.hero.paywall_switch_action": "Switch",
+      "lp.new.model_badge": "{count} videos for {price}",
+      "lp.new.model_desc": "Length: {durations} seconds. Resolution: {qualities}.",
+      "lp.how.s1d_models": "Choose a video model, then set the duration, resolution and aspect ratio.",
+      "lp.faq.a2_models": "Video generation uses paid credits. One-time packs start at {price}. Credit usage depends on model, duration and resolution.",
+      "lp.faq.q8_models": "How do the video models differ?",
+      "lp.faq.a8_models": "Grok 1.5 Lite uses the fewest credits at 720p and goes up to 1080p. Veo 3.1 Lite makes 8-second videos at 720p. MiniMax H3 goes up to 768p.",
+      "video_generator.workflow.choose.description_models": "Choose a video model, then set the duration, aspect ratio and resolution. Generating a video uses paid credits.",
+      "video_generator.faq.a2_models": "Choose from {models}. Each has its own resolutions, durations and credit usage. Pick one that uses fewer credits for a first draft.",
+      "video_generator.faq.a3_models": "Video generation uses paid credits. The amount depends on the model, duration and resolution. If you need more credits, you’ll see a purchase prompt. You can also compare packs on the pricing page.",
+      "video_generator.faq.a4_models": "Choose 8, 10 or 15 seconds, a 16:9, 9:16 or 1:1 frame, and a resolution up to 1080p. Options vary by model."
     },
     "zh": {
       "blog.back_to_blog": "返回博客",
@@ -436,6 +448,7 @@
       "landing.pricing.feature_1_project": "1 个项目",
       "landing.pricing.feature_50k_credits": "50,000 积分",
       "landing.pricing.feature_5k_credits": "5,000 积分",
+      "landing.pricing.feature_models": "可用模型：{models}",
       "landing.pricing.feature_all_models": "全部视频模型均可用",
       "landing.pricing.feature_api_access": "API 访问",
       "landing.pricing.feature_credits": "{count} 积分",
@@ -619,6 +632,7 @@
       "lp.hero.paywall_email_placeholder": "you@example.com",
       "lp.hero.paywall_note": "访客作品可通过邮箱接收；不留邮箱请在刷新页面前下载。",
       "lp.hero.paywall_pay": "用{provider}支付 {price}",
+      "lp.hero.paywall_pay_with_price": "用 {provider} 支付 {price}",
       "lp.hero.paywall_pay_with": "用 {provider} 支付",
       "lp.hero.paywall_title": "解锁生成",
       "lp.hero.pe1": "霓虹跑车在雨夜东京街头漂移",
@@ -816,7 +830,17 @@
       "lp.hero.paywall_guest_email": "不留邮箱的话，请在离开本页前下载视频",
       "lp.hero.paywall_seconds": "{count} 秒",
       "lp.hero.paywall_switch": "换成 {model}，{price} 可生成 {count} 个视频",
-      "lp.hero.paywall_switch_action": "切换"
+      "lp.hero.paywall_switch_action": "切换",
+      "lp.new.model_badge": "{price} 可生成 {count} 个",
+      "lp.new.model_desc": "时长 {durations} 秒，画质 {qualities}。",
+      "lp.how.s1d_models": "选择视频模型，再设置时长、画质和画面比例。",
+      "lp.faq.a2_models": "生成视频需要使用已购积分。一次性积分包 {price} 起。积分消耗取决于视频模型、时长和画质。",
+      "lp.faq.q8_models": "几个视频模型有什么区别？",
+      "lp.faq.a8_models": "Grok 1.5 Lite 在 720p 下最省积分，画质最高 1080p。Veo 3.1 Lite 生成 8 秒的 720p 视频。MiniMax H3 画质最高 768p。",
+      "video_generator.workflow.choose.description_models": "选择视频模型，再设置时长、画幅和分辨率。生成视频需要付费积分。",
+      "video_generator.faq.a2_models": "可以选择 {models}。每种模型的画质、时长和积分消耗不同，想先试效果，可以选更省积分的模型。",
+      "video_generator.faq.a3_models": "生成视频需要付费积分，消耗量取决于模型、时长和画质。积分不足时会提示购买，你也可以在定价页查看积分包。",
+      "video_generator.faq.a4_models": "视频时长可选 8、10 或 15 秒，画幅支持 16:9、9:16 和 1:1，画质最高 1080p。具体可选项因模型而异。"
     }
   }
 }

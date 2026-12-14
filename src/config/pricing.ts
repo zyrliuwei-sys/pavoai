@@ -235,8 +235,11 @@ export function getPricingProduct(productId: string): PricingProduct | null {
 export const CREDIT_PACK_TIERS = ['starter', 'plus', 'pro', 'enterprise'];
 
 /** Clips the credits pay for at the default settings. */
-export function advertisedVideos(product: PricingProduct): number {
-  return Math.floor(product.credits / defaultVideoOffer().credits);
+export function advertisedVideos(
+  product: PricingProduct,
+  modelId?: string
+): number {
+  return Math.floor(product.credits / defaultVideoOffer(modelId).credits);
 }
 
 export function listPricingProducts(): PricingProduct[] {

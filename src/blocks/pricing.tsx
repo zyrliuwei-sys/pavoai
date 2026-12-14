@@ -5,17 +5,26 @@ import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
 import { useRouter } from '@/core/i18n/navigation';
-import { advertisedVideos, pricingCatalog } from '@/config/pricing';
+import {
+  advertisedVideos,
+  CREDIT_PACK_TIERS,
+  pricingCatalog,
+} from '@/config/pricing';
 import { ApiError, apiPost } from '@/lib/api-client';
 import { paymentProviderSupportsCurrency } from '@/lib/payment-currency';
-import { getPricingDisplayAmounts } from '@/lib/pricing-display';
+import { formatPrice, getPricingDisplayAmounts } from '@/lib/pricing-display';
 import { currentPathWithQuery } from '@/lib/redirect';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
+import {
+  useLimitedVideoModels,
+  videoModelNames,
+} from '@/hooks/use-limited-video-models';
 import { useOperations } from '@/hooks/use-operations';
 import { usePublicConfig } from '@/hooks/use-public-config';
 import {
+  paymentProviderLabel,
   PaymentProviderModal,
   type PaymentProvider,
 } from '@/components/payment-provider-modal';
@@ -43,9 +52,26 @@ function checkoutCallbackPath(productId: string) {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/**
+ * How Stripe is offered to buyers in China, who pay in CNY with a local wallet
+ * or a card. Undefined for everyone else.
+ */
+export function useChinaStripeLabel(): string | undefined {
+  const methods = usePublicConfig().data?.china_stripe_methods?.split(',');
+  if (!methods) return undefined;
+  const wechat = methods.includes('wechat_pay');
+  return wechat && methods.includes('alipay')
+    ? m['common.pricing.pay_wechat_alipay_card']()
+    : wechat
+      ? m['common.pricing.pay_wechat_card']()
+      : m['common.pricing.pay_alipay_card']();
+}
+
 /** Prices, credits and checkout metadata come from the authoritative catalog. */
 export function usePricingGroups(): PricingGroup[] {
   const number = new Intl.NumberFormat(getLocale());
+  const paysCny = !!useChinaStripeLabel();
+  const models = useLimitedVideoModels();
   const tiers = [
     {
       key: 'starter',
@@ -93,20 +119,25 @@ export function usePricingGroups(): PricingGroup[] {
       const product = pricingCatalog[`${tier.key}_${group.key}`];
       // Only the one-time packs have a Plus tier.
       if (!product) return [];
-      const money = new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: product.currency.toUpperCase(),
-        currencyDisplay: 'narrowSymbol',
+      const shown =
+        paysCny && product.cnyPriceInCents
+          ? { cents: product.cnyPriceInCents, currency: 'cny' }
+          : { cents: product.priceInCents, currency: product.currency };
+      const amounts = getPricingDisplayAmounts({
+        priceInCents: shown.cents,
+        plan: product.plan,
       });
-      const amounts = getPricingDisplayAmounts(product);
-      const checkoutPrice = money.format(amounts.checkoutPriceInCents / 100);
-      const videos = advertisedVideos(product);
+      const checkoutPrice = formatPrice(
+        amounts.checkoutPriceInCents,
+        shown.currency
+      );
+      const videos = advertisedVideos(product, models?.[0]);
       return [
         {
           id: `${tier.key}-${group.key}`,
           name: tier.name,
           description: tier.description,
-          price: money.format(amounts.displayPriceInCents / 100),
+          price: formatPrice(amounts.displayPriceInCents, shown.currency),
           checkoutPrice,
           billingNote: amounts.billedAnnually
             ? m['landing.pricing.billed_annually']({ amount: checkoutPrice })
@@ -133,11 +164,16 @@ export function usePricingGroups(): PricingGroup[] {
                 count: number.format(videos),
               }),
             },
-            m['landing.pricing.feature_all_models'](),
+            models
+              ? m['landing.pricing.feature_models']({
+                  models: videoModelNames(models),
+                })
+              : m['landing.pricing.feature_all_models'](),
           ],
           productId: product.productId,
           productName: product.productName,
           priceInCents: product.priceInCents,
+          shown,
           currency: product.currency,
           credits: product.credits,
           creditsValidDays: product.creditsValidDays,
@@ -152,6 +188,19 @@ export function usePricingGroups(): PricingGroup[] {
   }));
 }
 
+/** The smallest one-time pack's price in the currency this visitor pays. */
+export function useLowestPackPrice(): string {
+  const pack = pricingCatalog[`${CREDIT_PACK_TIERS[0]}_lifetime`];
+  return useChinaStripeLabel() && pack.cnyPriceInCents
+    ? formatPrice(pack.cnyPriceInCents, 'cny')
+    : formatPrice(pack.priceInCents, 'usd');
+}
+
+/** What a plan costs outside Stripe, whatever currency the list shows. */
+export function usdPrice(plan: PricingPlan) {
+  return formatPrice(plan.priceInCents ?? 0, plan.currency ?? 'usd');
+}
+
 /**
  * Shared checkout wiring for the pricing section and the landing paywall.
  * `redirect` is where the provider drops the user after payment.
@@ -164,6 +213,7 @@ export function usePricingCheckout({
   const { data: session } = useSession();
   const { data: configsData } = usePublicConfig();
   const configs = configsData ?? {};
+  const chinaStripeLabel = useChinaStripeLabel();
   const [modalOpen, setModalOpen] = useState(false);
   const [pendingPlan, setPendingPlan] = useState<PricingPlan | null>(null);
   const [loadingProvider, setLoadingProvider] =
@@ -310,6 +360,15 @@ export function usePricingCheckout({
     void startCheckout(pendingPlan, provider).catch(() => {});
   }
 
+  // Stripe charges CNY here while PayPal and Creem stay in USD, so each method
+  // names its own price.
+  const providerLabel = (provider: PaymentProvider) => {
+    if (!chinaStripeLabel || !pendingPlan) return undefined;
+    return provider === 'stripe'
+      ? `${chinaStripeLabel} ${pendingPlan.checkoutPrice}`
+      : `${paymentProviderLabel(provider)} ${usdPrice(pendingPlan)}`;
+  };
+
   const providerModal = (
     <PaymentProviderModal
       open={modalOpen}
@@ -324,6 +383,7 @@ export function usePricingCheckout({
       providers={providers}
       loadingProvider={loadingProvider}
       onSelect={handleProviderSelect}
+      labelFor={providerLabel}
       planName={pendingPlan?.name}
       price={pendingPlan?.checkoutPrice ?? pendingPlan?.price}
     />

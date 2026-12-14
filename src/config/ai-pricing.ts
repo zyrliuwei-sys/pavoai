@@ -163,13 +163,27 @@ export function evoDurationOptions(model: EvoModel): readonly number[] {
 /** The model the generator opens on. */
 export const DEFAULT_VIDEO_MODEL = 'seedance-2-0';
 
+/** The low-cost model the paywall suggests. */
+export const BUDGET_VIDEO_MODEL = 'grok-imagine-video-1-5-lite';
+
 /**
- * The shortest 720p clip with the default model: what a new buyer gets without
+ * The models offered to visitors in China, the opening one first: only the
+ * low-cost ones, so the smallest pack makes several clips. Seedance and Wan
+ * still run if asked for, e.g. in a checkout started before this list.
+ */
+export const CHINA_VIDEO_MODELS = [
+  BUDGET_VIDEO_MODEL,
+  'veo-3-1-lite',
+  'minimax-h3-max-turbo',
+];
+
+/**
+ * The shortest 720p clip with the opening model: what a new buyer gets without
  * changing a setting. Every video count on the site divides by it, so a pack
  * never promises more clips than the generator delivers as it opens.
  */
-export function defaultVideoOffer() {
-  const model = EVO_MODELS[DEFAULT_VIDEO_MODEL];
+export function defaultVideoOffer(modelId = DEFAULT_VIDEO_MODEL) {
+  const model = EVO_MODELS[modelId];
   const quality = model.defaultQuality;
   const duration = AI_VIDEO_DURATION_SECONDS;
   return {
@@ -179,9 +193,6 @@ export function defaultVideoOffer() {
     credits: evoCostCredits(model, quality, false, duration),
   };
 }
-
-/** The low-cost model the paywall suggests. */
-export const BUDGET_VIDEO_MODEL = 'grok-imagine-video-1-5-lite';
 
 /**
  * The same clip on the budget model, keeping the length and, where offered,

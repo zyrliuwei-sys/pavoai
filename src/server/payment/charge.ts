@@ -15,6 +15,14 @@ export function isChinaBuyer(request: Request, accountCountry?: string | null) {
   );
 }
 
+/** Wallets switched on for Stripe buyers in China; any of them means CNY. */
+export function chinaStripeMethods(configs: Record<string, string>) {
+  if (configs.stripe_enabled !== 'true') return [];
+  return (['wechat_pay', 'alipay'] as const).filter(
+    (method) => configs[`stripe_${method}_enabled`] === 'true'
+  );
+}
+
 /**
  * What to charge for `product` through the chosen provider. Amounts come only
  * from the catalog: Alipay/WeChat Pay charge the CNY price (never the USD
@@ -66,8 +74,7 @@ export async function resolveCharge(params: {
     !!params.chinaBuyer && (providerKey || 'stripe') === 'stripe';
   if (
     bypassManagedPayments &&
-    (configs.stripe_wechat_pay_enabled === 'true' ||
-      configs.stripe_alipay_enabled === 'true') &&
+    chinaStripeMethods(configs).length > 0 &&
     product.type === PaymentType.ONE_TIME &&
     product.cnyPriceInCents
   ) {

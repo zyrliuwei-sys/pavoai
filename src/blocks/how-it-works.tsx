@@ -1,11 +1,13 @@
 import { landingVideos } from '@/config/landing-media';
 import { m } from '@/paraglide/messages.js';
+import { useLimitedVideoModels } from '@/hooks/use-limited-video-models';
 import { LandingHowItWorks } from '@/components/landing/how-it-works';
 
 /**
  * How it works — four steps, each beside a cinematic AI clip.
  */
 export function HowItWorks() {
+  const models = useLimitedVideoModels();
   return (
     <LandingHowItWorks
       title={m['lp.how.title']()}
@@ -14,7 +16,7 @@ export function HowItWorks() {
       steps={[
         {
           title: m['lp.how.s1'](),
-          description: m['lp.how.s1d'](),
+          description: models ? m['lp.how.s1d_models']() : m['lp.how.s1d'](),
           video: landingVideos['user-lab-tornado'],
         },
         {

@@ -1,7 +1,12 @@
 import { Github, Twitter, Youtube } from 'lucide-react';
 
 import { envConfigs } from '@/config';
+import { EVO_MODELS } from '@/config/ai-pricing';
 import { m } from '@/paraglide/messages.js';
+import {
+  useLimitedVideoModels,
+  videoModelHref,
+} from '@/hooks/use-limited-video-models';
 import { FooterBadgeList } from '@/components/footer-badge-list';
 import { LandingFooter } from '@/components/landing/footer';
 
@@ -10,6 +15,7 @@ import { LandingFooter } from '@/components/landing/footer';
  * Used by the homepage, /pricing and /blog routes.
  */
 export function Footer() {
+  const models = useLimitedVideoModels();
   const year = new Date().getFullYear();
 
   const legal = [
@@ -29,14 +35,21 @@ export function Footer() {
           title: m['lp.footer.col1'](),
           links: [
             { label: m['lp.footer.l11'](), href: '/pavo-ai-video-generator' },
-            {
-              label: m['lp.footer.l12'](),
-              href: '/?mode=video&preset=standard#generator',
-            },
-            {
-              label: m['lp.footer.l13'](),
-              href: '/?mode=video&preset=economy#generator',
-            },
+            ...(models
+              ? models.map((id) => ({
+                  label: EVO_MODELS[id].label,
+                  href: videoModelHref(id),
+                }))
+              : [
+                  {
+                    label: m['lp.footer.l12'](),
+                    href: '/?mode=video&preset=standard#generator',
+                  },
+                  {
+                    label: m['lp.footer.l13'](),
+                    href: '/?mode=video&preset=economy#generator',
+                  },
+                ]),
             { label: m['lp.footer.l14'](), href: '/settings/works' },
           ],
         },

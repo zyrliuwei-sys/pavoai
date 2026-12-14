@@ -12,6 +12,11 @@ session on the same account. Stripe does not handle tax on those orders.
   their switches are on; before, both were always requested.
 - The credit packs now have `cnyPriceInCents`, so the native Alipay and WeChat
   providers can sell them too if configured. Set your own CNY prices.
+- With a switch on, these buyers also see CNY prices and the wallet's name on
+  the price list and paywall.
+- The generator offers them only `CHINA_VIDEO_MODELS` (`src/config/ai-pricing.ts`)
+  and counts clips with the first one. Empty out `useLimitedVideoModels()` to
+  offer every model.
 - `resolveCharge()` accepts `chinaBuyer`; pass the `bypassManagedPayments` it
   returns into the payment order. No schema changes.
 

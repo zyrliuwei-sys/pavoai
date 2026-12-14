@@ -3,6 +3,10 @@ import { Download, LetterText, SlidersHorizontal } from 'lucide-react';
 import { landingVideos } from '@/config/landing-media';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
+import {
+  useLimitedVideoModels,
+  videoModelNames,
+} from '@/hooks/use-limited-video-models';
 import { LandingFaq } from '@/components/landing/faq';
 import {
   VideoGeneratorCTA,
@@ -40,6 +44,16 @@ export function videoGeneratorFaqs(locale = getLocale()) {
 }
 
 export function VideoGeneratorContent() {
+  const models = useLimitedVideoModels();
+  const faqs = videoGeneratorFaqs();
+  if (models) {
+    faqs[1].a = m['video_generator.faq.a2_models']({
+      models: videoModelNames(models),
+    });
+    faqs[2].a = m['video_generator.faq.a3_models']();
+    faqs[3].a = m['video_generator.faq.a4_models']();
+  }
+
   return (
     <>
       <VideoGeneratorDetails
@@ -70,7 +84,9 @@ export function VideoGeneratorContent() {
           specs: [
             {
               label: m['video_generator.spec.models.label'](),
-              value: m['video_generator.spec.models.value'](),
+              value: models
+                ? videoModelNames(models)
+                : m['video_generator.spec.models.value'](),
             },
             {
               label: m['video_generator.spec.duration.label'](),
@@ -113,7 +129,9 @@ export function VideoGeneratorContent() {
             },
             {
               title: m['video_generator.workflow.choose.title'](),
-              description: m['video_generator.workflow.choose.description'](),
+              description: models
+                ? m['video_generator.workflow.choose.description_models']()
+                : m['video_generator.workflow.choose.description'](),
             },
             {
               title: m['video_generator.workflow.generate.title'](),
@@ -122,10 +140,7 @@ export function VideoGeneratorContent() {
           ],
         }}
       />
-      <LandingFaq
-        title={m['video_generator.faq.title']()}
-        items={videoGeneratorFaqs()}
-      />
+      <LandingFaq title={m['video_generator.faq.title']()} items={faqs} />
       <VideoGeneratorCTA
         title={m['video_generator.cta.title']()}
         description={m['video_generator.cta.description']()}

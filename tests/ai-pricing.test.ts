@@ -10,6 +10,7 @@ import {
   AI_CREDITS_PER_USD,
   AI_PRICE_MULTIPLIER,
   budgetVideoOption,
+  CHINA_VIDEO_MODELS,
   defaultVideoOffer,
   EVO_MODELS,
   evoAspect,
@@ -412,7 +413,10 @@ test('advertised video counts use the default model, shortest clip at 720p', () 
   const packs = CREDIT_PACK_TIERS.map(
     (tier) => pricingCatalog[`${tier}_lifetime`]
   );
-  assert.deepEqual(packs.map(advertisedVideos), [1, 3, 5, 15]);
+  assert.deepEqual(
+    packs.map((pack) => advertisedVideos(pack)),
+    [1, 3, 5, 15]
+  );
   for (const product of Object.values(pricingCatalog).filter((p) => !p.kind))
     assert.ok(advertisedVideos(product) * offer.credits <= product.credits);
 });
@@ -430,4 +434,19 @@ test('the paywall suggests the budget model only when it is cheaper', () => {
   assert.equal(clip('seedance-2-0', '1080p', 15)!.duration, 15);
   assert.equal(clip('minimax-h3-max-turbo', '768p')!.quality, '720p');
   assert.equal(clip('grok-imagine-video-1-5-lite', '720p'), null);
+});
+
+test('visitors in China are offered only low-cost models and honest clip counts', () => {
+  const packs = CREDIT_PACK_TIERS.map((t) => pricingCatalog[`${t}_lifetime`]);
+  assert.deepEqual(
+    packs.map((pack) => advertisedVideos(pack, CHINA_VIDEO_MODELS[0])),
+    [9, 28, 47, 142]
+  );
+  const offered = CHINA_VIDEO_MODELS.map((id) => defaultVideoOffer(id).credits);
+  assert.deepEqual(
+    offered,
+    [...offered].sort((a, b) => a - b)
+  );
+  for (const credits of offered)
+    assert.ok(packs[0].credits / credits >= 5, 'too few clips in a small pack');
 });
