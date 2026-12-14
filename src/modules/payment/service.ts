@@ -73,6 +73,8 @@ async function getPaymentManager(): Promise<PaymentManager> {
     c('stripe_publishable_key'),
     c('stripe_signing_secret') || c('stripe_webhook_secret'),
     c('stripe_managed_payments_enabled'),
+    c('stripe_wechat_pay_enabled'),
+    c('stripe_alipay_enabled'),
     c('creem_enabled'),
     c('creem_api_key'),
     c('paypal_enabled'),
@@ -102,7 +104,13 @@ async function getPaymentManager(): Promise<PaymentManager> {
         signingSecret:
           c('stripe_signing_secret') || c('stripe_webhook_secret') || undefined,
         allowPromotionCodes: true,
-        allowedPaymentMethods: ['card', 'wechat_pay', 'alipay'],
+        // CNY checkouts name their methods, and Stripe rejects the session if
+        // one isn't approved for the account, so each has its own switch.
+        allowedPaymentMethods: [
+          'card',
+          ...(c('stripe_wechat_pay_enabled') === 'true' ? ['wechat_pay'] : []),
+          ...(c('stripe_alipay_enabled') === 'true' ? ['alipay'] : []),
+        ],
       }),
       isDefault
     );

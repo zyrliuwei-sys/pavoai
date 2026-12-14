@@ -113,6 +113,36 @@ test('ordinary Stripe checkout retains invoices and configured CNY payment metho
   ]);
 });
 
+test('an order that bypasses Managed Payments gets an ordinary checkout on the same account', async () => {
+  const instance = provider();
+  const requests = stubCheckout(instance);
+  const order = {
+    type: PaymentType.ONE_TIME,
+    description: 'AI credits',
+    taxCode: 'txcd_10105001',
+    bypassManagedPayments: true,
+  };
+  await instance.createPayment({
+    order: { ...order, price: { amount: 990, currency: 'usd' } },
+  });
+  await instance.createPayment({
+    order: { ...order, price: { amount: 6800, currency: 'cny' } },
+  });
+  for (const params of requests) {
+    assert.equal(params.managed_payments, undefined);
+    assert.deepEqual(params.invoice_creation, { enabled: true });
+  }
+  // USD: Stripe picks from what the dashboard has approved.
+  assert.equal(requests[0].payment_method_types, undefined);
+  assert.deepEqual(requests[1].payment_method_types, [
+    'card',
+    'wechat_pay',
+    'alipay',
+  ]);
+  assert.equal(requests[1].payment_method_options.wechat_pay.client, 'web');
+  assert.equal(requests[1].line_items[0].price_data.unit_amount, 6800);
+});
+
 test('an unclassified product is rejected before Stripe calls, without assigning an AI classification to guest posts', async () => {
   const instance = provider();
   const requests = stubCheckout(instance);

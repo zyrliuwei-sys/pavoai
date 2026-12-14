@@ -1,3 +1,20 @@
+## 2026-12-14: Buyers in China skip Stripe Managed Payments
+
+Stripe Managed Payments does not accept customers in China, so Stripe orders
+from there (current location or account country) now use an ordinary Checkout
+session on the same account. Stripe does not handle tax on those orders.
+
+- They pay in USD by default. Once Stripe shows WeChat Pay or Alipay as
+  enabled, turn on `stripe_wechat_pay_enabled` or `stripe_alipay_enabled`
+  (Settings → Payment → Stripe) to charge one-time packs at `cnyPriceInCents`.
+  Turning one on before it is approved breaks checkout for these buyers.
+- Any Stripe checkout priced in CNY now offers WeChat Pay and Alipay only when
+  their switches are on; before, both were always requested.
+- The credit packs now have `cnyPriceInCents`, so the native Alipay and WeChat
+  providers can sell them too if configured. Set your own CNY prices.
+- `resolveCharge()` accepts `chinaBuyer`; pass the `bypassManagedPayments` it
+  returns into the payment order. No schema changes.
+
 ## 2026-12-13 — Public video terminology
 
 Public pages now describe Standard and Economy video without naming external

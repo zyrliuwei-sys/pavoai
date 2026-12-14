@@ -1,3 +1,4 @@
+import { PaymentType } from '@/core/payment/types';
 import type { PricingProduct } from '@/config/pricing';
 import { hasPermission } from '@/modules/rbac/service';
 import { paymentProviderSupportsCurrency } from '@/lib/payment-currency';
@@ -5,19 +6,40 @@ import { paymentProviderSupportsCurrency } from '@/lib/payment-currency';
 const CNY_ONLY_PROVIDERS = new Set(['alipay', 'wechat']);
 
 /**
+ * Whether the buyer is in mainland China: where they are now, or where the
+ * account was created (so a VPN doesn't change how they can pay).
+ */
+export function isChinaBuyer(request: Request, accountCountry?: string | null) {
+  return [request.headers.get('cf-ipcountry'), accountCountry].some(
+    (country) => country?.toUpperCase() === 'CN'
+  );
+}
+
+/**
  * What to charge for `product` through the chosen provider. Amounts come only
  * from the catalog: Alipay/WeChat Pay charge the CNY price (never the USD
  * number reread as yuan), and an admin-configured test amount applies to
  * admins only — the buyer picks the provider, so a leftover test amount would
  * otherwise sell everything for a cent.
+ *
+ * Stripe Managed Payments refuses customers in China, so their orders bypass
+ * it. They pay in USD until WeChat Pay or Alipay is switched on; then one-time
+ * packs charge the catalog's CNY price (WeChat Pay can't take USD here).
  */
 export async function resolveCharge(params: {
   product: PricingProduct;
   paymentProvider?: string;
   userId: string;
   configs: Record<string, string>;
+  chinaBuyer?: boolean;
 }): Promise<
-  { amount: number; currency: string; providerKey: string } | { error: string }
+  | {
+      amount: number;
+      currency: string;
+      providerKey: string;
+      bypassManagedPayments?: true;
+    }
+  | { error: string }
 > {
   const { product, configs } = params;
   const providerKey =
@@ -39,6 +61,19 @@ export async function resolveCharge(params: {
     basePrice = product.cnyPriceInCents;
     currency = 'cny';
   }
+  // Without a configured default, the payment manager falls back to Stripe.
+  const bypassManagedPayments =
+    !!params.chinaBuyer && (providerKey || 'stripe') === 'stripe';
+  if (
+    bypassManagedPayments &&
+    (configs.stripe_wechat_pay_enabled === 'true' ||
+      configs.stripe_alipay_enabled === 'true') &&
+    product.type === PaymentType.ONE_TIME &&
+    product.cnyPriceInCents
+  ) {
+    basePrice = product.cnyPriceInCents;
+    currency = 'cny';
+  }
   if (!paymentProviderSupportsCurrency(providerKey, currency)) {
     return { error: `This product is not available via ${providerKey}` };
   }
@@ -46,5 +81,6 @@ export async function resolveCharge(params: {
     amount: testAmount > 0 ? testAmount : basePrice,
     currency,
     providerKey,
+    ...(bypassManagedPayments && { bypassManagedPayments: true as const }),
   };
 }

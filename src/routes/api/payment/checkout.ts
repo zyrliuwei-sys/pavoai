@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { resolveCharge } from '@/server/payment/charge';
+import { isChinaBuyer, resolveCharge } from '@/server/payment/charge';
 
 import { getAuth } from '@/core/auth';
 import { getPricingProduct } from '@/config/pricing';
@@ -82,6 +82,7 @@ async function POST({ request }: { request: Request }) {
       paymentProvider: payment_provider,
       userId: session.user.id,
       configs,
+      chinaBuyer: isChinaBuyer(request, session.user.country),
     });
     if ('error' in charge) return respErr(charge.error);
     const chargeAmount = charge.amount;
@@ -116,6 +117,7 @@ async function POST({ request }: { request: Request }) {
       paymentOrder: {
         productId: product.productId,
         taxCode: product.taxCode,
+        bypassManagedPayments: charge.bypassManagedPayments,
         price: { amount: chargeAmount, currency },
         type: product.type,
         description: product.description,

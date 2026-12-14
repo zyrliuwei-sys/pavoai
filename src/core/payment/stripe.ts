@@ -63,7 +63,9 @@ export class StripeProvider implements PaymentProvider {
       if (!order.price) {
         throw new Error('price is required');
       }
-      if (this.configs.managedPayments && !order.taxCode) {
+      const managedPayments =
+        !!this.configs.managedPayments && !order.bypassManagedPayments;
+      if (managedPayments && !order.taxCode) {
         throw new Error(
           'A product tax code is required for Stripe Managed Payments'
         );
@@ -135,7 +137,7 @@ export class StripeProvider implements PaymentProvider {
         ],
       };
 
-      if (this.configs.managedPayments) {
+      if (managedPayments) {
         sessionParams.managed_payments = { enabled: true };
       }
 
@@ -157,7 +159,7 @@ export class StripeProvider implements PaymentProvider {
       // Note: WeChat Pay and Alipay through Stripe only supports one-time payments, not subscriptions
       const currency = order.price.currency.toLowerCase();
       if (
-        !this.configs.managedPayments &&
+        !managedPayments &&
         currency === 'cny' &&
         order.type === PaymentType.ONE_TIME
       ) {
@@ -190,10 +192,7 @@ export class StripeProvider implements PaymentProvider {
 
       // Managed Payments owns invoicing and dynamic payment methods, and
       // rejects invoice_creation / payment_method_types on the session.
-      if (
-        order.type === PaymentType.ONE_TIME &&
-        !this.configs.managedPayments
-      ) {
+      if (order.type === PaymentType.ONE_TIME && !managedPayments) {
         sessionParams.invoice_creation = {
           enabled: true,
         };

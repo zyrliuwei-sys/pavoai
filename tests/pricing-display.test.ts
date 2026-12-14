@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { CREDIT_PACK_TIERS, pricingCatalog } from '../src/config/pricing';
 import { paymentProviderSupportsCurrency } from '../src/lib/payment-currency';
 import { getPricingDisplayAmounts } from '../src/lib/pricing-display';
-import { resolveCharge } from '../src/server/payment/charge';
+import { isChinaBuyer, resolveCharge } from '../src/server/payment/charge';
 
 test('annual cards show monthly prices while keeping the full annual total', () => {
   for (const [tier, monthlyCents] of [
@@ -114,7 +114,7 @@ test('concurrent provider quotes preserve each billing option’s full checkout 
 test('USD packages cannot reuse their dollar amount as yuan on native CNY providers', async () => {
   const quotes = await Promise.all(
     Object.values(pricingCatalog)
-      .filter((p) => !p.kind)
+      .filter((p) => !p.cnyPriceInCents)
       .flatMap((product) =>
         ['alipay', 'wechat'].map((paymentProvider) =>
           resolveCharge({
@@ -159,4 +159,65 @@ test('USD packages cannot reuse their dollar amount as yuan on native CNY provid
     currency: 'usd',
     providerKey: 'creem',
   });
+});
+
+test('buyers in China bypass Managed Payments and pay CNY only once WeChat Pay or Alipay is on', async () => {
+  const quote = (
+    product: (typeof pricingCatalog)[string],
+    chinaBuyer: boolean,
+    wechat: string,
+    paymentProvider: string | undefined = 'stripe'
+  ) =>
+    resolveCharge({
+      product,
+      paymentProvider,
+      userId: 'pricing-display-test',
+      configs: { stripe_wechat_pay_enabled: wechat },
+      chinaBuyer,
+    });
+  for (const product of Object.values(pricingCatalog)) {
+    const usd = { amount: product.priceInCents, currency: 'usd' };
+    const cny = product.cnyPriceInCents
+      ? { amount: product.cnyPriceInCents, currency: 'cny' }
+      : usd;
+    const direct = { providerKey: 'stripe', bypassManagedPayments: true };
+    assert.deepEqual(await quote(product, true, 'false'), {
+      ...usd,
+      ...direct,
+    });
+    assert.deepEqual(await quote(product, true, 'true'), { ...cny, ...direct });
+    const alipayOnly = await resolveCharge({
+      product,
+      paymentProvider: 'stripe',
+      userId: 'pricing-display-test',
+      configs: { stripe_alipay_enabled: 'true' },
+      chinaBuyer: true,
+    });
+    assert.deepEqual(alipayOnly, { ...cny, ...direct });
+    // Everyone else, and every other provider, is untouched.
+    assert.deepEqual(await quote(product, false, 'true'), {
+      ...usd,
+      providerKey: 'stripe',
+    });
+    assert.deepEqual(await quote(product, true, 'true', 'paypal'), {
+      ...usd,
+      providerKey: 'paypal',
+    });
+    // A yuan price close to the dollar number would mean a currency mix-up.
+    if (product.cnyPriceInCents) {
+      const rate = product.cnyPriceInCents / product.priceInCents;
+      assert.ok(rate > 6 && rate < 8, `${product.productId}: ${rate}`);
+    }
+  }
+});
+
+test('a buyer counts as in China by current location or account country', () => {
+  const from = (country?: string) =>
+    new Request('https://pavoai.net', {
+      headers: country ? { 'cf-ipcountry': country } : {},
+    });
+  assert.equal(isChinaBuyer(from('CN'), ''), true);
+  assert.equal(isChinaBuyer(from('US'), 'CN'), true);
+  assert.equal(isChinaBuyer(from('US'), 'IN'), false);
+  assert.equal(isChinaBuyer(from(), undefined), false);
 });

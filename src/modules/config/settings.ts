@@ -639,6 +639,20 @@ export function getSettings(): Setting[] {
       tab: 'payment',
     },
     {
+      name: 'stripe_wechat_pay_enabled',
+      title: 'WeChat Pay for buyers in China',
+      type: 'switch',
+      group: 'stripe',
+      tab: 'payment',
+    },
+    {
+      name: 'stripe_alipay_enabled',
+      title: 'Alipay for buyers in China',
+      type: 'switch',
+      group: 'stripe',
+      tab: 'payment',
+    },
+    {
       name: 'stripe_secret_key',
       title: 'Secret Key',
       type: 'password',

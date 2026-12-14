@@ -28,9 +28,10 @@ export type PricingProduct = {
   /** Stripe's classification of the service; never supplied by the buyer. */
   taxCode?: string;
   /**
-   * Price in fen for CNY-only providers (Alipay, WeChat Pay) when `currency`
-   * isn't CNY. Without it those providers refuse the product — the amount is
-   * never reused across currencies.
+   * Price in fen when `currency` isn't CNY: charged by the CNY-only providers
+   * (Alipay, WeChat Pay) and by Stripe for buyers in China once WeChat Pay is
+   * on. Without it those providers refuse the product — the amount is never
+   * reused across currencies.
    */
   cnyPriceInCents?: number;
   credits: number;
@@ -52,6 +53,8 @@ export type PricingProduct = {
  * credits. Every model charges 8x its cost, so a pack's credits / 8,000 is the
  * most it can cost us in USD. Monthly and yearly plans stay here, off the page,
  * at 1,000 credits per dollar.
+ * CNY prices are the USD prices at about 6.85 (the rate was 6.69 on
+ * 2026-12-14, plus conversion cost). Review them when the rate moves.
  * Keys MUST match what the pricing UI sends as product_id.
  */
 export const pricingCatalog: Record<string, PricingProduct> = {
@@ -149,6 +152,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 990,
     currency: 'usd',
+    cnyPriceInCents: 6800,
     credits: 13_000,
     creditsValidDays: 0,
   },
@@ -161,6 +165,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 1990,
     currency: 'usd',
+    cnyPriceInCents: 13600,
     credits: 38_500,
     creditsValidDays: 0,
   },
@@ -173,6 +178,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 2990,
     currency: 'usd',
+    cnyPriceInCents: 20400,
     credits: 64_000,
     creditsValidDays: 0,
   },
@@ -185,6 +191,7 @@ export const pricingCatalog: Record<string, PricingProduct> = {
     type: PaymentType.ONE_TIME,
     priceInCents: 7990,
     currency: 'usd',
+    cnyPriceInCents: 54500,
     credits: 192_000,
     creditsValidDays: 0,
   },

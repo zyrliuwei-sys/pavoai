@@ -85,6 +85,8 @@ export interface PaymentOrder {
   orderNo?: string; // order no
   productId?: string; // create product first
   taxCode?: string; // server catalog tax classification for inline products
+  /** Stripe: skip Managed Payments for this order (it can't sell to China). */
+  bypassManagedPayments?: boolean;
   requestId?: string; // request id
   price?: PaymentPrice; // required if productId is not provided
   discount?: PaymentDiscount; // discount code

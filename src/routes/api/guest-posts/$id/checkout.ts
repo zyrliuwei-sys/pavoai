@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { guestPostFail, guestPostSession } from '@/server/guest-posts/api';
 import { guestPostSettings } from '@/server/guest-posts/settings';
-import { resolveCharge } from '@/server/payment/charge';
+import { isChinaBuyer, resolveCharge } from '@/server/payment/charge';
 
 import { getAllConfigs } from '@/modules/config/service';
 import {
@@ -48,6 +48,7 @@ async function POST({
           : undefined,
       userId: auth.user.id,
       configs,
+      chinaBuyer: isChinaBuyer(request, auth.user.country),
     });
     if ('error' in charge) return respErr(charge.error);
 
@@ -65,6 +66,7 @@ async function POST({
       credits: 0,
       paymentOrder: {
         productId: pkg.productId,
+        bypassManagedPayments: charge.bypassManagedPayments,
         price: { amount: charge.amount, currency: charge.currency },
         type: pkg.type,
         description: `${pkg.description}: ${(post.title || '').slice(0, 80)}`,
