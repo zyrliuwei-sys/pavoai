@@ -405,7 +405,10 @@
       "lp.hero.paywall_unit": "{price} each",
       "lp.hero.paywall_terms": "Pay once. Credits never expire.",
       "lp.hero.paywall_guest": "Download your video before you leave this page.",
-      "lp.hero.paywall_guest_email": "No email? Download your video before you leave this page."
+      "lp.hero.paywall_guest_email": "No email? Download your video before you leave this page.",
+      "lp.hero.paywall_seconds": "{count}s",
+      "lp.hero.paywall_switch": "Switch to {model} for {price}. Videos: {count}",
+      "lp.hero.paywall_switch_action": "Switch"
     },
     "zh": {
       "blog.back_to_blog": "返回博客",
@@ -810,7 +813,10 @@
       "lp.hero.paywall_unit": "每个约 {price}",
       "lp.hero.paywall_terms": "一次性付款，积分永不过期",
       "lp.hero.paywall_guest": "视频生成后，请在离开本页前下载",
-      "lp.hero.paywall_guest_email": "不留邮箱的话，请在离开本页前下载视频"
+      "lp.hero.paywall_guest_email": "不留邮箱的话，请在离开本页前下载视频",
+      "lp.hero.paywall_seconds": "{count} 秒",
+      "lp.hero.paywall_switch": "换成 {model}，{price} 可生成 {count} 个视频",
+      "lp.hero.paywall_switch_action": "切换"
     }
   }
 }

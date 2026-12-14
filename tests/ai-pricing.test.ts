@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm';
 import {
   AI_CREDITS_PER_USD,
   AI_PRICE_MULTIPLIER,
+  budgetVideoOption,
   defaultVideoOffer,
   EVO_MODELS,
   evoAspect,
@@ -414,4 +415,19 @@ test('advertised video counts use the default model, shortest clip at 720p', () 
   assert.deepEqual(packs.map(advertisedVideos), [1, 3, 5, 15]);
   for (const product of Object.values(pricingCatalog).filter((p) => !p.kind))
     assert.ok(advertisedVideos(product) * offer.credits <= product.credits);
+});
+
+test('the paywall suggests the budget model only when it is cheaper', () => {
+  const clip = (modelId: string, quality: string, duration = 8) =>
+    budgetVideoOption({ modelId, quality, fast: false, duration });
+  const offer = clip('seedance-2-0', '720p')!;
+  assert.equal(offer.credits, 1_344);
+  assert.equal(
+    Math.floor(pricingCatalog.starter_lifetime.credits / offer.credits),
+    9
+  );
+  assert.equal(clip('seedance-2-0', '1080p', 15)!.quality, '1080p');
+  assert.equal(clip('seedance-2-0', '1080p', 15)!.duration, 15);
+  assert.equal(clip('minimax-h3-max-turbo', '768p')!.quality, '720p');
+  assert.equal(clip('grok-imagine-video-1-5-lite', '720p'), null);
 });

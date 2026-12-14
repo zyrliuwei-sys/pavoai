@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -33,6 +33,10 @@ export interface PaywallDialogProps<Provider extends string> {
   description: string;
   /** Guest-payment reassurance line under the plans. */
   note: string;
+  /** The clip the plan counts are based on, e.g. "Wan 2.7 · 720p · 8s". */
+  basis?: string;
+  /** Offer to continue with a cheaper model. */
+  suggestion?: { text: string; action: string; onSelect: () => void };
   plans: PaywallPlan[];
   /** Payment methods, the preferred one first. */
   providers: { id: Provider; label: string }[];
@@ -61,6 +65,8 @@ export function PaywallDialog<Provider extends string>({
   title,
   description,
   note,
+  basis,
+  suggestion,
   plans,
   providers,
   payLabel,
@@ -75,6 +81,7 @@ export function PaywallDialog<Provider extends string>({
   onEmailChange,
 }: PaywallDialogProps<Provider>) {
   const [chosenId, setChosenId] = useState('');
+  const plansRef = useRef<HTMLDivElement>(null);
   // Cheapest pack that covers this generation unless the visitor picks another.
   const chosen = plans.find((plan) => plan.id === chosenId) ?? plans[0];
   return (
@@ -89,7 +96,22 @@ export function PaywallDialog<Provider extends string>({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-5 flex min-w-0 flex-col gap-3">
+        {basis && (
+          <p
+            aria-live="polite"
+            className="mt-4 text-[14px] font-semibold text-[var(--sv-ink)]"
+          >
+            {basis}
+          </p>
+        )}
+
+        <div
+          ref={plansRef}
+          className={cn(
+            'flex min-w-0 flex-col gap-3',
+            basis ? 'mt-3.5' : 'mt-5'
+          )}
+        >
           {plans.map((plan) => {
             const selected = plan.id === chosen?.id;
             return (
@@ -153,6 +175,24 @@ export function PaywallDialog<Provider extends string>({
             );
           })}
         </div>
+
+        {suggestion && (
+          <button
+            type="button"
+            disabled={!!processingProvider}
+            onClick={() => {
+              suggestion.onSelect();
+              // This button goes away, so keep focus inside the panel.
+              plansRef.current?.querySelector('button')?.focus();
+            }}
+            className="mt-3 flex min-h-12 w-full items-center justify-between gap-3 rounded-[20px] bg-[var(--sv-tint)] px-4 py-2.5 text-left text-[14px] leading-snug font-medium text-[var(--sv-ink)] transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sv-iris)] disabled:opacity-60"
+          >
+            {suggestion.text}
+            <span className="shrink-0 font-semibold text-[var(--sv-iris)] underline underline-offset-4">
+              {suggestion.action}
+            </span>
+          </button>
+        )}
 
         {/* Optional delivery address: where the finished media is sent */}
         {showEmail && (

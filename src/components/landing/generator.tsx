@@ -174,6 +174,8 @@ export interface LandingGeneratorProps {
     tabId: string,
     selection: GenerationSelection
   ) => void;
+  /** Settings picked outside the toolbar, e.g. the paywall's cheaper model. */
+  requestedSelection?: { tabId: string; selection: GenerationSelection } | null;
 }
 
 /** Poll cadence for the generation task. */
@@ -382,6 +384,7 @@ export function LandingGenerator({
   onTrack,
   onFirstGenerate,
   onPaywall,
+  requestedSelection,
 }: LandingGeneratorProps) {
   const [activeId, setActiveId] = useState(tabs[0]?.id ?? '');
   // null = visitor hasn't typed; the typewriter owns the placeholder.
@@ -486,6 +489,23 @@ export function LandingGenerator({
     };
   }, []);
 
+  const applySelection = (tabId: string, selection: GenerationSelection) => {
+    const { modelId, quality, aspect, fast, duration } = selection;
+    setModelByTab((value) => ({ ...value, [tabId]: modelId }));
+    setQualityByModel((value) => ({ ...value, [modelId]: quality }));
+    setAspectByTab((value) => ({ ...value, [tabId]: aspect }));
+    setFastOn(fast);
+    // A length no longer on offer still runs after checkout (below), but the
+    // control falls back to the default.
+    if (evoDurationOptions(EVO_MODELS[modelId]).includes(duration!))
+      setDurationByModel((value) => ({ ...value, [modelId]: duration! }));
+  };
+
+  useEffect(() => {
+    if (requestedSelection)
+      applySelection(requestedSelection.tabId, requestedSelection.selection);
+  }, [requestedSelection]);
+
   // Restore a run parked by the paywall: after paying, checkout redirects
   // back here — the prompt returns to the box, and when the run was
   // interrupted by the paywall (auto) generation resumes on its own.
@@ -495,32 +515,7 @@ export function LandingGenerator({
     if (!pending.prompt || !tabs.some((t) => t.id === pending.tabId)) return;
     setActiveId(pending.tabId);
     setDraft(pending.prompt);
-    if (pending.selection) {
-      setModelByTab((value) => ({
-        ...value,
-        [pending.tabId]: pending.selection!.modelId,
-      }));
-      setQualityByModel((value) => ({
-        ...value,
-        [pending.selection!.modelId]: pending.selection!.quality,
-      }));
-      setAspectByTab((value) => ({
-        ...value,
-        [pending.tabId]: pending.selection!.aspect,
-      }));
-      setFastOn(pending.selection.fast);
-      // A length no longer on offer still runs after checkout (below), but the
-      // control falls back to the default.
-      if (
-        evoDurationOptions(EVO_MODELS[pending.selection.modelId]).includes(
-          pending.selection.duration!
-        )
-      )
-        setDurationByModel((value) => ({
-          ...value,
-          [pending.selection!.modelId]: pending.selection!.duration!,
-        }));
-    }
+    if (pending.selection) applySelection(pending.tabId, pending.selection);
     if (pending.email) {
       deliverEmailRef.current = pending.email;
       delivery.onEmailChange(pending.email);

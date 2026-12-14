@@ -4,7 +4,12 @@ import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
 import { envConfigs } from '@/config';
-import { EVO_MODELS, evoCostCredits } from '@/config/ai-pricing';
+import {
+  budgetVideoOption,
+  EVO_MODELS,
+  evoAspect,
+  evoCostCredits,
+} from '@/config/ai-pricing';
 import { landingVideos } from '@/config/landing-media';
 import {
   advertisedVideos,
@@ -130,7 +135,26 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     window.history.replaceState(window.history.state, '', url);
   }, []);
   const [paywallOpen, setPaywallOpen] = useState(false);
-  const [requiredCredits, setRequiredCredits] = useState(0);
+  // The run waiting for payment: pack counts follow its model and settings.
+  const [paywallRun, setPaywallRun] = useState<{
+    prompt: string;
+    tabId: string;
+    selection: GenerationSelection;
+  } | null>(null);
+  const [requestedSelection, setRequestedSelection] = useState<{
+    tabId: string;
+    selection: GenerationSelection;
+  } | null>(null);
+  const chosenClip = paywallRun?.selection;
+  const chosenModel = chosenClip && EVO_MODELS[chosenClip.modelId];
+  const requiredCredits = chosenModel
+    ? evoCostCredits(
+        chosenModel,
+        chosenClip.quality,
+        chosenClip.fast,
+        chosenClip.duration
+      )
+    : 0;
   const [processingProvider, setProcessingProvider] =
     useState<PaymentProvider | null>(null);
   // Optional delivery address from the paywall (where results are mailed).
@@ -138,9 +162,15 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
 
   // First purchases use one-time packs from the same catalog as the pricing page.
   const groups = usePricingGroups();
-  const creditPacks = (groups.find((g) => g.key === 'lifetime')?.plans ?? [])
-    .filter((plan) => (plan.credits ?? 0) >= requiredCredits)
-    .sort((a, b) => (a.priceInCents ?? 0) - (b.priceInCents ?? 0));
+  const allPacks = [
+    ...(groups.find((g) => g.key === 'lifetime')?.plans ?? []),
+  ].sort((a, b) => (a.priceInCents ?? 0) - (b.priceInCents ?? 0));
+  const creditPacks = allPacks.filter(
+    (plan) => (plan.credits ?? 0) >= requiredCredits
+  );
+  const budget = chosenClip && budgetVideoOption(chosenClip);
+  const budgetPack =
+    budget && allPacks.find((plan) => (plan.credits ?? 0) >= budget.credits);
   // After paying, land back on the generator instead of the payments page.
   const { checkoutWith, providers } = usePricingCheckout({
     redirect: '/?checkout=returned#generator',
@@ -193,22 +223,36 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     tabId: string,
     selection: GenerationSelection
   ) => {
-    const model = EVO_MODELS[selection.modelId];
-    setRequiredCredits(
-      model
-        ? evoCostCredits(
-            model,
-            selection.quality,
-            selection.fast,
-            selection.duration
-          )
-        : 0
-    );
+    setPaywallRun({ prompt, tabId, selection });
     parkPendingGen({ prompt, tabId, auto: true, selection });
     setPaywallOpen(true);
     operations.record('paywall_viewed', {
       mode: tabId,
       model: selection.modelId,
+    });
+  };
+
+  // Same prompt on the cheaper model, both in the parked run that resumes
+  // after payment and in the toolbar behind the panel.
+  const switchToBudget = () => {
+    if (!paywallRun || !budget) return;
+    const selection: GenerationSelection = {
+      modelId: budget.modelId,
+      quality: budget.quality,
+      aspect: evoAspect(
+        EVO_MODELS[budget.modelId],
+        paywallRun.selection.aspect
+      ),
+      fast: false,
+      duration: budget.duration,
+    };
+    const run = { ...paywallRun, selection };
+    setPaywallRun(run);
+    setRequestedSelection({ tabId: run.tabId, selection });
+    parkPendingGen({ ...run, auto: true });
+    operations.record('model_selected', {
+      model: budget.modelId,
+      from: 'paywall',
     });
   };
 
@@ -340,6 +384,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         ]}
         onFirstGenerate={onFirstGenerate}
         onPaywall={openPaywall}
+        requestedSelection={requestedSelection}
         generateLabel={m['lp.hero.cta']()}
         priceNote={m['lp.hero.price_note']({
           count: advertisedVideos(LOWEST_PACK),
@@ -415,8 +460,35 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
               : m['lp.hero.paywall_guest']()
         }
         showEmail={!registered && availability.data?.email === true}
+        basis={
+          chosenModel &&
+          [
+            chosenModel.label,
+            chosenClip.quality,
+            chosenClip.duration &&
+              m['lp.hero.paywall_seconds']({ count: chosenClip.duration }),
+            chosenClip.fast && m['lp.hero.fast'](),
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        }
+        suggestion={
+          budget && budgetPack
+            ? {
+                text: m['lp.hero.paywall_switch']({
+                  model: budget.label,
+                  price: budgetPack.price,
+                  count: Math.floor((budgetPack.credits ?? 0) / budget.credits),
+                }),
+                action: m['lp.hero.paywall_switch_action'](),
+                onSelect: switchToBudget,
+              }
+            : undefined
+        }
         plans={creditPacks.map((plan) => {
-          const count = advertisedVideos(pricingCatalog[plan.productId!]);
+          const count = requiredCredits
+            ? Math.floor((plan.credits ?? 0) / requiredCredits)
+            : advertisedVideos(pricingCatalog[plan.productId!]);
           return {
             id: plan.id,
             name: plan.name,

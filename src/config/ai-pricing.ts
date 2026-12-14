@@ -180,6 +180,39 @@ export function defaultVideoOffer() {
   };
 }
 
+/** The low-cost model the paywall suggests. */
+export const BUDGET_VIDEO_MODEL = 'grok-imagine-video-1-5-lite';
+
+/**
+ * The same clip on the budget model, keeping the length and, where offered,
+ * the resolution. Null when that would not be cheaper.
+ */
+export function budgetVideoOption(clip: {
+  modelId: string;
+  quality: string;
+  fast: boolean;
+  duration?: number;
+}) {
+  const current = EVO_MODELS[clip.modelId];
+  if (current?.kind !== 'video' || clip.modelId === BUDGET_VIDEO_MODEL)
+    return null;
+  const model = EVO_MODELS[BUDGET_VIDEO_MODEL];
+  const quality = evoQuality(model, clip.quality);
+  const duration = evoDuration(model, clip.duration);
+  const credits = evoCostCredits(model, quality, false, duration);
+  if (
+    credits >= evoCostCredits(current, clip.quality, clip.fast, clip.duration)
+  )
+    return null;
+  return {
+    modelId: BUDGET_VIDEO_MODEL,
+    label: model.label,
+    quality,
+    duration,
+    credits,
+  };
+}
+
 /** Fall back to a supported landscape format when switching models. */
 export function evoAspect(model: EvoModel, aspect: string): string {
   const supported = model.aspects ?? EVO_ASPECTS;

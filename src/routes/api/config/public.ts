@@ -69,6 +69,10 @@ async function GET({ request }: { request: Request }) {
     configs.email_verification_enabled === 'true' && emailConfigured
       ? 'true'
       : 'false';
+  // Lets the sign-in pages put email first where Google rarely opens.
+  if (request.headers.get('cf-ipcountry') === 'CN') {
+    result.google_likely_blocked = 'true';
+  }
   return respData(result, noStore);
 }
 
