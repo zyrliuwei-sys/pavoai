@@ -1,3 +1,10 @@
+## 2026-12-15: Video checkout shows three swipeable samples and one pack first
+
+The generator opens checkout with the smallest pack that covers the selected
+clip. Other packs and the budget model switch are under **View more credit
+packs**. Include the clips and posters referenced by `getPaywallSamples` in
+`src/config/landing-media.ts` when publishing static files.
+
 ## 2026-12-14: Buyers in China skip Stripe Managed Payments
 
 Stripe Managed Payments does not accept customers in China, so Stripe orders

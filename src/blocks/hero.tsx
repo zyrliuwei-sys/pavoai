@@ -10,7 +10,7 @@ import {
   evoAspect,
   evoCostCredits,
 } from '@/config/ai-pricing';
-import { landingVideos } from '@/config/landing-media';
+import { getPaywallSamples, landingVideos } from '@/config/landing-media';
 import {
   advertisedVideos,
   CREDIT_PACK_TIERS,
@@ -431,13 +431,16 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         }}
         providers={providers.map((id) => ({
           id,
+          card: id === 'stripe' && !chinaStripeLabel,
           label:
             id === 'stripe'
               ? (chinaStripeLabel ?? m['lp.hero.paywall_card']())
               : paymentProviderLabel(id),
         }))}
-        payLabel={(price, provider) =>
-          m['lp.hero.paywall_pay']({ price, provider })
+        payLabel={(price, provider, card) =>
+          card
+            ? m['lp.hero.paywall_generate']({ price })
+            : m['lp.hero.paywall_pay']({ price, provider })
         }
         payWithLabel={(provider, price) =>
           price
@@ -445,8 +448,21 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
             : m['lp.hero.paywall_pay_with']({ provider })
         }
         onPlanSelect={(plan) => operations.record('plan_selected', { plan })}
-        title={m['landing.pricing.buy_lifetime']()}
-        description={m['lp.hero.paywall_terms']()}
+        title={m['lp.hero.paywall_video_title']()}
+        closeLabel={m['common.cookie_consent.close']()}
+        gallery={{
+          samples: getPaywallSamples(chosenClip?.modelId),
+          label: m['lp.hero.paywall_sample'](),
+          previousLabel: m['lp.hero.paywall_sample_previous'](),
+          nextLabel: m['lp.hero.paywall_sample_next'](),
+          playLabel: m['lp.hero.play'](),
+          pauseLabel: m['lp.hero.pause'](),
+        }}
+        paymentLabel={m['lp.hero.paywall_once']()}
+        subscriptionNote={m['lp.hero.paywall_no_subscription']()}
+        failureNote={m['lp.hero.paywall_failed']()}
+        moreLabel={m['lp.hero.paywall_more']()}
+        backLabel={m['lp.hero.paywall_back']()}
         note={
           registered
             ? m['works.account_hint']()
@@ -500,7 +516,10 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
                 )
               : undefined,
             badge: plan.badge,
-            headline: m['lp.hero.paywall_videos']({ count }),
+            headline:
+              count === 1
+                ? m['lp.hero.paywall_one_video']()
+                : m['lp.hero.paywall_video_count']({ count }),
             detail: m['landing.pricing.feature_credits']({
               count: (plan.credits ?? 0).toLocaleString(),
             }),

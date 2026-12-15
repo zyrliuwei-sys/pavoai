@@ -45,3 +45,27 @@ export const landingVideos = {
   'user-astronaut': clip('user-astronaut', '0:05'),
   'user-story-transformation': clip('user-story-transformation', '0:08'),
 } as const;
+
+// These are local examples, not verified outputs of a particular model version.
+const car = {
+  ...landingVideos['user-supercar'],
+  poster: '/media/landing/user-supercar-paywall.jpg',
+};
+const dog = { ...landingVideos['user-golden-retriever'], playInCorner: true };
+const whale = landingVideos['user-crystal-whale'];
+const train = landingVideos['user-sky-train'];
+const desert = landingVideos['user-dune-wreck'];
+const astronaut = landingVideos['user-astronaut'];
+
+type Sample = ReturnType<typeof clip> & { playInCorner?: boolean };
+const paywallSamples: Record<string, readonly [Sample, Sample, Sample]> = {
+  'seedance-2-0': [car, whale, dog],
+  'wan-2-7': [desert, train, car],
+  'grok-imagine-video-1-5-lite': [dog, train, whale],
+  'minimax-h3-max-turbo': [whale, astronaut, desert],
+  'veo-3-1-lite': [train, car, astronaut],
+};
+
+export function getPaywallSamples(modelId?: string) {
+  return paywallSamples[modelId ?? ''] ?? paywallSamples['seedance-2-0'];
+}

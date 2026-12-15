@@ -17,6 +17,8 @@ interface VideoPreviewProps {
   className?: string;
   /** Moves the play button when the frame has no usable top-right corner. */
   buttonClassName?: string;
+  /** Show a poster until the visitor plays the clip once. */
+  clickToPlay?: boolean;
 }
 
 /** Load nearby clips, play visible clips, and keep a real frame as the poster. */
@@ -27,6 +29,7 @@ export function VideoPreview({
   pauseLabel,
   className,
   buttonClassName,
+  clickToPlay = false,
 }: VideoPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -81,13 +84,25 @@ export function VideoPreview({
   useEffect(() => {
     const element = videoRef.current;
     if (!element || !loaded || failed) return;
-    if (inView && visible && (userPlayback ?? autoplayAllowed)) {
+    if (
+      inView &&
+      visible &&
+      (userPlayback ?? (!clickToPlay && autoplayAllowed))
+    ) {
       // Autoplay can be denied by browser policy; the play button remains usable.
       void element.play().catch(() => {});
     } else {
       element.pause();
     }
-  }, [autoplayAllowed, failed, inView, loaded, userPlayback, visible]);
+  }, [
+    autoplayAllowed,
+    clickToPlay,
+    failed,
+    inView,
+    loaded,
+    userPlayback,
+    visible,
+  ]);
 
   const togglePlayback = () => {
     const element = videoRef.current;
@@ -121,11 +136,12 @@ export function VideoPreview({
             poster={video.poster}
             aria-label={alt}
             muted
-            loop
+            loop={!clickToPlay}
             playsInline
             preload="none"
             onPlaying={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
+            onEnded={() => setUserPlayback(false)}
             onError={() => setFailed(true)}
             className="h-full w-full object-cover"
           />
@@ -135,15 +151,35 @@ export function VideoPreview({
             aria-label={`${playing ? pauseLabel : playLabel}: ${alt}`}
             title={playing ? pauseLabel : playLabel}
             className={cn(
-              'absolute z-20 flex size-9 items-center justify-center rounded-full bg-white/90 text-[#08262e] transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
-              buttonClassName ?? 'top-3 right-3'
+              'absolute z-20 flex items-center justify-center text-[#08262e] transition focus-visible:outline-2 focus-visible:outline-white',
+              clickToPlay
+                ? 'group inset-0 size-full focus-visible:-outline-offset-4'
+                : 'size-9 rounded-full bg-white/90 hover:bg-white focus-visible:outline-offset-2',
+              buttonClassName ?? (!clickToPlay && 'top-3 right-3')
             )}
           >
-            {playing ? (
-              <Pause size={13} fill="currentColor" aria-hidden />
-            ) : (
-              <Play size={13} fill="currentColor" aria-hidden />
-            )}
+            <span
+              className={cn(
+                'grid place-items-center',
+                clickToPlay &&
+                  'rounded-full bg-white/85 shadow-sm backdrop-blur-md transition group-hover:bg-white',
+                clickToPlay &&
+                  (playing
+                    ? 'absolute right-3 bottom-3 size-8'
+                    : 'size-12 sm:size-14')
+              )}
+            >
+              {playing ? (
+                <Pause size={13} fill="currentColor" aria-hidden />
+              ) : (
+                <Play
+                  className={clickToPlay ? 'ml-0.5' : undefined}
+                  size={clickToPlay ? 22 : 13}
+                  fill="currentColor"
+                  aria-hidden
+                />
+              )}
+            </span>
           </button>
         </>
       )}

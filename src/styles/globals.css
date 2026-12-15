@@ -470,6 +470,11 @@
   --sv-iris-deep: #2740d0;
 }
 
+[data-slot='dialog-overlay']:has(~ [data-paywall]) {
+  background-color: rgb(5 15 37 / 65%);
+  backdrop-filter: blur(8px);
+}
+
 @layer utilities {
   .sv-night {
     background-color: var(--sv-night);
