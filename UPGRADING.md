@@ -34,6 +34,7 @@ session on the same account. Stripe does not handle tax on those orders.
   providers can sell them too if configured. Set your own CNY prices.
 - With a switch on, these buyers also see CNY prices and the wallet's name on
   the price list and paywall.
+- They are offered Stripe only (no PayPal or other providers).
 - The generator offers them only `CHINA_VIDEO_MODELS` (`src/config/ai-pricing.ts`)
   and counts clips with the first one. Empty out `useLimitedVideoModels()` to
   offer every model.

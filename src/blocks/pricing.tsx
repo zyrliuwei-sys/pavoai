@@ -223,13 +223,15 @@ export function usePricingCheckout({
     () =>
       ALL_PROVIDERS.filter(
         (p) =>
+          // Buyers in China pay through Stripe's local wallets only.
+          (!chinaStripeLabel || p === 'stripe') &&
           configs[`${p}_enabled`] === 'true' &&
           paymentProviderSupportsCurrency(
             p,
             pricingCatalog.starter_monthly.currency
           )
       ),
-    [configs]
+    [configs, chinaStripeLabel]
   );
 
   const checkoutMutation = useMutation({
