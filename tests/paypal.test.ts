@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import { eq } from 'drizzle-orm';
 
+import { checkoutCustomer } from '../src/lib/checkout-customer';
+
 const directory = await mkdtemp(join(tmpdir(), 'pavo-paypal-test-'));
 Object.assign(process.env, {
   DATABASE_PROVIDER: 'sqlite',
@@ -326,6 +328,29 @@ test('USD-only PayPal receiver accepts concurrent monthly, annual and one-time c
   assert.ok(!mock.calls.some((c) => c.path.endsWith('/capture')));
 });
 
+test('anonymous PayPal orders omit payer and preserve the local buyer', async (t) => {
+  await configure();
+  const mock = paypalMock(t);
+  const purchase = await createCheckout({
+    userId,
+    provider: 'paypal',
+    paymentOrder: {
+      type: PaymentType.ONE_TIME,
+      price: { amount: 990, currency: 'usd' },
+      customer: checkoutCustomer({
+        name: 'Anonymous',
+        email: 'guest@anonymous.placeholder.invalid',
+        isAnonymous: true,
+      }),
+    },
+  });
+  assert.equal(
+    mock.orders.get(purchase.checkoutInfo.sessionId).payer,
+    undefined
+  );
+  assert.equal((await stored(purchase.checkoutInfo.sessionId)).userId, userId);
+});
+
 test('PayPal configuration edits rebuild cached credentials, environment, webhook and enabled state', async (t) => {
   await configure();
   const mock = paypalMock(t);
@@ -394,6 +419,69 @@ test('the configured default provider is used only when the buyer omits a provid
     /not found/
   );
   assert.equal(manager.getProvider('missing'), undefined);
+});
+
+test('concurrent decline deliveries record one safe reason and permit a successful retry', async (t) => {
+  const { recordPaymentWebhook, paymentReason } =
+    await import('../src/server/payment/diagnostics');
+  const { userEvent } = await import('../src/config/db/schema');
+  await configure();
+  const mock = paypalMock(t);
+  const purchase = await checkout();
+  const sid = purchase.checkoutInfo.sessionId;
+  const row = await stored(sid);
+  const failed = await webhook('PAYMENT.CAPTURE.DECLINED', {
+    id: 'failed-capture',
+    status: 'DECLINED',
+    status_details: { reason: 'INSTRUMENT_DECLINED' },
+    supplementary_data: { related_ids: { order_id: sid } },
+    payer: { email_address: 'private@example.test' },
+  });
+  await Promise.all([
+    recordPaymentWebhook('paypal', failed),
+    recordPaymentWebhook('paypal', failed),
+  ]);
+  const issues = await db()
+    .select()
+    .from(userEvent)
+    .where(eq(userEvent.kind, 'payment_issue'));
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].source, 'server');
+  assert.equal(JSON.parse(issues[0].detail!).reason, 'instrument_declined');
+  assert.ok(!issues[0].detail!.includes('private'));
+  assert.equal(
+    paymentReason({ code: 'private@example.test' }),
+    'provider_error'
+  );
+  assert.equal(
+    paymentReason({
+      code: 'card_declined',
+      decline_code: 'insufficient_funds',
+    }),
+    'insufficient_funds'
+  );
+  assert.equal((await stored(sid)).status, 'created');
+  assert.equal((await grants(row.orderNo)).length, 0);
+  const approved = await webhook('CHECKOUT.ORDER.APPROVED', {
+    ...mock.orders.get(sid),
+    status: 'APPROVED',
+  });
+  await recordPaymentWebhook('paypal', approved);
+  assert.equal(
+    (
+      await db()
+        .select()
+        .from(userEvent)
+        .where(eq(userEvent.kind, 'payment_approved'))
+    ).length,
+    1
+  );
+  assert.equal((await grants(row.orderNo)).length, 0);
+  const capture = completeOrder(mock.orders.get(sid));
+  await webhook('PAYMENT.CAPTURE.COMPLETED', capture);
+  await recordPaymentWebhook('paypal', failed);
+  assert.equal((await stored(sid)).status, 'paid');
+  assert.equal((await grants(row.orderNo)).length, 1);
 });
 
 test('capture webhook and callback racing grant permanent pack credits exactly once', async (t) => {

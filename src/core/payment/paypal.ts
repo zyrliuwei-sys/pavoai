@@ -733,9 +733,9 @@ export class PayPalProvider implements PaymentProvider {
     const data = await response.json();
 
     if (data.error) {
-      throw new Error(
-        `PayPal authentication failed: ${data.error_description}`
-      );
+      throw Object.assign(new Error('PayPal authentication failed'), {
+        code: 'provider_auth_failed',
+      });
     }
 
     this.accessToken = data.access_token;
@@ -782,7 +782,10 @@ export class PayPalProvider implements PaymentProvider {
       if (result.message) {
         errorMessage += `: ${result.message}`;
       }
-      throw new Error(`PayPal request failed: ${errorMessage}`);
+      throw Object.assign(new Error(`PayPal request failed: ${errorMessage}`), {
+        code: result.details?.[0]?.issue || result.name,
+        statusCode: response.status,
+      });
     }
 
     return await response.json();

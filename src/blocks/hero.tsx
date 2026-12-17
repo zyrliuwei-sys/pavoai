@@ -4,20 +4,11 @@ import { toast } from 'sonner';
 
 import { authClient, useSession } from '@/core/auth/client';
 import { envConfigs } from '@/config';
-import {
-  budgetVideoOption,
-  EVO_MODELS,
-  evoAspect,
-  evoCostCredits,
-} from '@/config/ai-pricing';
+import { budgetVideoOption, EVO_MODELS, evoAspect } from '@/config/ai-pricing';
 import { getPaywallSamples, landingVideos } from '@/config/landing-media';
-import {
-  advertisedVideos,
-  CREDIT_PACK_TIERS,
-  pricingCatalog,
-} from '@/config/pricing';
 import { apiGet } from '@/lib/api-client';
 import { formatPrice } from '@/lib/pricing-display';
+import { videoPacks } from '@/lib/video-packs';
 import { m } from '@/paraglide/messages.js';
 import { useLimitedVideoModels } from '@/hooks/use-limited-video-models';
 import { useOperations } from '@/hooks/use-operations';
@@ -116,8 +107,11 @@ const VIDEO_MODELS = [
   { id: 'veo-3-1-lite' },
 ].map((option) => ({ ...option, label: EVO_MODELS[option.id].label }));
 
-/** The smallest one-time pack on the price list. */
-const LOWEST_PACK = pricingCatalog[`${CREDIT_PACK_TIERS[0]}_lifetime`];
+function videoCount(count: number) {
+  return count === 1
+    ? m['lp.hero.paywall_one_video']()
+    : m['lp.hero.paywall_video_count']({ count });
+}
 
 /**
  * Hero — the Pavo AI opening section: headline and the interactive generator
@@ -156,14 +150,6 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   } | null>(null);
   const chosenClip = paywallRun?.selection;
   const chosenModel = chosenClip && EVO_MODELS[chosenClip.modelId];
-  const requiredCredits = chosenModel
-    ? evoCostCredits(
-        chosenModel,
-        chosenClip.quality,
-        chosenClip.fast,
-        chosenClip.duration
-      )
-    : 0;
   const [processingProvider, setProcessingProvider] =
     useState<PaymentProvider | null>(null);
   // Optional delivery address from the paywall (where results are mailed).
@@ -174,12 +160,9 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
   const allPacks = [
     ...(groups.find((g) => g.key === 'lifetime')?.plans ?? []),
   ].sort((a, b) => (a.priceInCents ?? 0) - (b.priceInCents ?? 0));
-  const lowestPrice = allPacks[0].price;
   const chinaStripeLabel = useChinaStripeLabel();
   const limitedModels = useLimitedVideoModels();
-  const creditPacks = allPacks.filter(
-    (plan) => (plan.credits ?? 0) >= requiredCredits
-  );
+  const creditPacks = chosenClip ? videoPacks(allPacks, chosenClip) : [];
   const budget = chosenClip && budgetVideoOption(chosenClip);
   const budgetPack =
     budget && allPacks.find((plan) => (plan.credits ?? 0) >= budget.credits);
@@ -238,9 +221,16 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     setPaywallRun({ prompt, tabId, selection });
     parkPendingGen({ prompt, tabId, auto: true, selection });
     setPaywallOpen(true);
+    const [offer] = videoPacks(allPacks, selection);
     operations.record('paywall_viewed', {
       mode: tabId,
       model: selection.modelId,
+      quality: selection.quality,
+      duration: selection.duration?.toString(),
+      fast: selection.fast ? 'yes' : 'no',
+      plan: offer?.id,
+      amount: offer?.shown?.cents.toString(),
+      currency: offer?.shown?.currency,
     });
   };
 
@@ -377,20 +367,21 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         onPaywall={openPaywall}
         requestedSelection={requestedSelection}
         generateLabel={m['lp.hero.cta']()}
-        priceNote={m['lp.hero.price_note']({
-          count: advertisedVideos(LOWEST_PACK, limitedModels?.[0]),
-          pack: lowestPrice,
-        })}
+        priceNote={(selection) => {
+          const [offer] = videoPacks(allPacks, selection);
+          return offer
+            ? m['lp.hero.selected_pack']({
+                pack: offer.price,
+                videos: videoCount(offer.videos),
+              })
+            : '';
+        }}
         mobile={{
           prompt: m['lp.hero.mobile_prompt'](),
           scenes: m['lp.hero.mobile_scenes'](),
           settings: m['lp.hero.mobile_settings'](),
           mode: m['video_generator.spec.models.label'](),
           done: m['lp.hero.mobile_done'](),
-          price: m['lp.hero.mobile_price']({
-            count: advertisedVideos(LOWEST_PACK, limitedModels?.[0]),
-            pack: lowestPrice,
-          }),
         }}
         durationLabel={m['lp.gen.duration']()}
         settingsLabels={{
@@ -455,6 +446,13 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           label: m['lp.hero.paywall_sample'](),
           previousLabel: m['lp.hero.paywall_sample_previous'](),
           nextLabel: m['lp.hero.paywall_sample_next'](),
+          onSampleAction: (kind, index, method) => {
+            operations.record(kind, {
+              model: chosenClip?.modelId,
+              sample: String(index + 1),
+              method,
+            });
+          },
           playLabel: m['lp.hero.play'](),
           pauseLabel: m['lp.hero.pause'](),
         }}
@@ -497,12 +495,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
             : undefined
         }
         plans={creditPacks.map((plan) => {
-          const count = requiredCredits
-            ? Math.floor((plan.credits ?? 0) / requiredCredits)
-            : advertisedVideos(
-                pricingCatalog[plan.productId!],
-                limitedModels?.[0]
-              );
+          const count = plan.videos;
           return {
             id: plan.id,
             name: plan.name,
@@ -516,10 +509,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
                 )
               : undefined,
             badge: plan.badge,
-            headline:
-              count === 1
-                ? m['lp.hero.paywall_one_video']()
-                : m['lp.hero.paywall_video_count']({ count }),
+            headline: videoCount(count),
             detail: m['landing.pricing.feature_credits']({
               count: (plan.credits ?? 0).toLocaleString(),
             }),

@@ -1,3 +1,16 @@
+## 2026-12-16 — Generator prices and payment diagnostics
+
+The generator and paywall now show the smallest one-time pack for the selected
+settings. Guest checkout leaves the billing name and email to the payment provider.
+Operations records the displayed price in minor units, sample switches and plays.
+
+For failure reporting, check that the existing Stripe webhook receives
+`checkout.session.expired`, `checkout.session.async_payment_failed` and
+`payment_intent.payment_failed`. PayPal uses `CHECKOUT.ORDER.APPROVED` and
+capture decline or denial notifications. Keep existing success subscriptions.
+The user and visitor timelines distinguish these events from settled orders.
+No database migration is required.
+
 ## 2026-12-15: Video checkout shows three swipeable samples and one pack first
 
 The generator opens checkout with the smallest pack that covers the selected

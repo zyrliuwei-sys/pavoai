@@ -8,6 +8,7 @@ import {
 } from '@/components/landing/video-preview';
 
 type Sample = PreviewVideo & { playInCorner?: boolean };
+type SwitchMethod = 'swipe' | 'arrow' | 'keyboard';
 
 export interface SampleCarouselProps {
   samples: readonly [Sample, Sample, Sample];
@@ -16,6 +17,11 @@ export interface SampleCarouselProps {
   nextLabel: string;
   playLabel: string;
   pauseLabel: string;
+  onSampleAction?: (
+    kind: 'paywall_sample_played' | 'paywall_sample_switched',
+    index: number,
+    method?: SwitchMethod
+  ) => void;
 }
 
 /** Native scroll snapping for touch and trackpads. Only the active slide owns a player. */
@@ -26,15 +32,21 @@ export function SampleCarousel({
   nextLabel,
   playLabel,
   pauseLabel,
+  onSampleAction,
 }: SampleCarouselProps) {
   const track = useRef<HTMLDivElement>(null);
+  const navigation = useRef<{ method: SwitchMethod; width: number } | null>(
+    null
+  );
+  const currentIndex = useRef(0);
   const [active, setActive] = useState(0);
   const position = `${active + 1} / ${samples.length}`;
 
-  function move(step: number) {
+  function move(step: number, method: SwitchMethod) {
     const el = track.current;
     const index = active + step;
     if (!el || !samples[index]) return;
+    navigation.current = { method, width: el.clientWidth };
     // Keep keyboard focus in the gallery when the current player unmounts.
     if (el.contains(document.activeElement)) el.focus({ preventScroll: true });
     el.scrollTo({ left: index * el.clientWidth });
@@ -47,16 +59,39 @@ export function SampleCarousel({
       onKeyDown={(event) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
-        move(event.key === 'ArrowLeft' ? -1 : 1);
+        move(event.key === 'ArrowLeft' ? -1 : 1, 'keyboard');
       }}
       className="relative isolate mt-3.5 aspect-video max-h-[26dvh] w-full min-w-0 overflow-hidden rounded-2xl bg-black text-white"
     >
       <div
         ref={track}
         tabIndex={-1}
+        onTouchMove={({ currentTarget }) => {
+          navigation.current = {
+            method: 'swipe',
+            width: currentTarget.clientWidth,
+          };
+        }}
+        onWheel={({ currentTarget, deltaX, shiftKey }) => {
+          if (deltaX || shiftKey)
+            navigation.current = {
+              method: 'swipe',
+              width: currentTarget.clientWidth,
+            };
+        }}
+        onScrollEnd={() => {
+          navigation.current = null;
+        }}
         onScroll={({ currentTarget: el }) => {
           const index = Math.round(el.scrollLeft / el.clientWidth);
-          if (samples[index]) setActive(index);
+          if (!samples[index] || index === currentIndex.current) return;
+          currentIndex.current = index;
+          setActive(index);
+          // Layout changes also cause native scroll snapping. Only count input.
+          const input = navigation.current;
+          navigation.current = null;
+          if (input?.width === el.clientWidth)
+            onSampleAction?.('paywall_sample_switched', index, input.method);
         }}
         className="absolute inset-0 z-0 flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain focus-visible:outline-2 focus-visible:-outline-offset-2 motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden"
       >
@@ -68,6 +103,9 @@ export function SampleCarousel({
             {index === active ? (
               <VideoPreview
                 video={sample}
+                onManualPlay={() =>
+                  onSampleAction?.('paywall_sample_played', index)
+                }
                 alt={`${label} ${position}`}
                 playLabel={playLabel}
                 pauseLabel={pauseLabel}
@@ -106,7 +144,7 @@ export function SampleCarousel({
             type="button"
             aria-label={previous ? previousLabel : nextLabel}
             aria-disabled={!samples[active + step]}
-            onClick={() => move(step)}
+            onClick={() => move(step, 'arrow')}
             className={cn(
               'group absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full transition-opacity focus-visible:outline-2 aria-disabled:cursor-default aria-disabled:opacity-40',
               previous ? 'left-0.5' : 'right-0.5'

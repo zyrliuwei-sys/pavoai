@@ -32,6 +32,8 @@ export const behaviorKinds = [
   'generation_failed',
   'result_downloaded',
   'paywall_closed',
+  'paywall_sample_played',
+  'paywall_sample_switched',
   'provider_closed',
   'checkout_redirected',
   'checkout_returned',
@@ -48,6 +50,28 @@ export const behaviorDetailSchema = z
   .object({
     mode: code.optional(),
     model: code.optional(),
+    sample: z
+      .string()
+      .regex(/^[1-3]$/)
+      .optional(),
+    quality: z
+      .string()
+      .regex(/^\d{3,4}p$/)
+      .optional(),
+    duration: z
+      .string()
+      .regex(/^\d{1,2}$/)
+      .optional(),
+    fast: z.enum(['yes', 'no']).optional(),
+    // Displayed amount in minor units, never trusted to settle an order.
+    amount: z
+      .string()
+      .regex(/^\d{1,9}$/)
+      .optional(),
+    currency: z
+      .string()
+      .regex(/^[a-z]{3}$/i)
+      .optional(),
     plan: code.optional(),
     provider: code.optional(),
     section: code.optional(),

@@ -1,15 +1,27 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { isChinaBuyer, resolveCharge } from '@/server/payment/charge';
+import { paymentReason } from '@/server/payment/diagnostics';
 
 import { getAuth } from '@/core/auth';
 import { getPricingProduct } from '@/config/pricing';
 import { getAllConfigs } from '@/modules/config/service';
+import { recordEvent } from '@/modules/events/service';
 import { linkCheckout, OPS_COOKIE } from '@/modules/operations/service';
 import { createCheckout } from '@/modules/payment/service';
+import { checkoutCustomer } from '@/lib/checkout-customer';
 import { getCookieFromHeader } from '@/lib/cookie';
 import { localizedPath } from '@/lib/locale-path';
 import { enforceMinIntervalRateLimit } from '@/lib/rate-limit';
-import { respData, respErr } from '@/lib/resp';
+import { respData, respJson } from '@/lib/resp';
+
+function rateLimited(response: Response) {
+  return respJson(
+    -1,
+    'Please retry later',
+    { reason: 'rate_limit' },
+    { status: response.status, headers: response.headers }
+  );
+}
 
 function safeSameOriginPath(
   input: string | undefined | null,
@@ -32,14 +44,15 @@ async function POST({ request }: { request: Request }) {
     intervalMs: 1000,
     keyPrefix: 'checkout',
   });
-  if (limited) return limited;
+  if (limited) return rateLimited(limited);
 
+  let attempt: { userId: string; plan: string; provider: string } | undefined;
   try {
     const auth = getAuth();
     const session = await auth.api.getSession({ headers: request.headers });
 
     if (!session?.user) {
-      return respErr('Unauthorized');
+      return respJson(-1, 'Unauthorized', { reason: 'session_required' });
     }
 
     // Per account too: one user can't sidestep the IP bucket by switching networks.
@@ -48,7 +61,7 @@ async function POST({ request }: { request: Request }) {
       keyPrefix: 'checkout',
       extraKey: session.user.id,
     });
-    if (userLimited) return userLimited;
+    if (userLimited) return rateLimited(userLimited);
 
     const body = await request.json().catch(() => ({}));
     const {
@@ -60,18 +73,26 @@ async function POST({ request }: { request: Request }) {
     } = body;
 
     if (!product_id || typeof product_id !== 'string') {
-      return respErr('Missing product_id');
+      return respJson(-1, 'Missing product_id', { reason: 'missing_product' });
+    }
+    if (
+      payment_provider != null &&
+      (typeof payment_provider !== 'string' ||
+        !['stripe', 'paypal', 'creem', 'alipay', 'wechat'].includes(
+          payment_provider
+        ))
+    ) {
+      return respJson(-1, 'Unknown payment provider', {
+        reason: 'unknown_provider',
+      });
     }
 
     // Look up product in the authoritative server-side catalog.
     // We DO NOT trust price / credits / plan from the request body.
     const product = getPricingProduct(product_id);
-    if (!product) {
-      return respErr('Unknown product');
-    }
     // Guest post packages are bought against an approved submission only.
-    if (product.kind === 'guest_post') {
-      return respErr('Unknown product');
+    if (!product || product.kind === 'guest_post') {
+      return respJson(-1, 'Unknown product', { reason: 'unknown_product' });
     }
 
     // Catalog price for the chosen provider (CNY providers, admin test
@@ -84,9 +105,15 @@ async function POST({ request }: { request: Request }) {
       configs,
       chinaBuyer: isChinaBuyer(request, session.user.country),
     });
-    if ('error' in charge) return respErr(charge.error);
+    if ('error' in charge)
+      return respJson(-1, charge.error, { reason: 'currency_not_supported' });
     const chargeAmount = charge.amount;
     const currency = charge.currency;
+    attempt = {
+      userId: session.user.id,
+      plan: product.productId,
+      provider: charge.providerKey || 'default',
+    };
 
     // Build success/cancel URLs — only accept same-origin redirects.
     const baseUrl = configs.app_url || 'http://localhost:3000';
@@ -107,9 +134,10 @@ async function POST({ request }: { request: Request }) {
     const fromGenerator = /^\/(?:[?#]|$)/.test(safeRedirectPath);
     const cancelUrl = `${baseUrl}${localizedPath(fromGenerator ? '/' : '/pricing', locale)}?checkout=canceled`;
 
+    const customer = checkoutCustomer(session.user);
     const checkout = await createCheckout({
       userId: session.user.id,
-      userEmail: session.user.email,
+      userEmail: customer?.email,
       productName: product.productName,
       planName: product.planName,
       credits: product.credits,
@@ -123,10 +151,7 @@ async function POST({ request }: { request: Request }) {
         description: product.description,
         successUrl,
         cancelUrl,
-        customer: {
-          email: session.user.email,
-          name: session.user.name,
-        },
+        customer,
         plan: product.plan
           ? {
               name: product.plan.name,
@@ -149,9 +174,23 @@ async function POST({ request }: { request: Request }) {
       /* Optional analytics must never fail a checkout. */
     }
     return respData({ checkout_url: checkout.checkoutInfo.checkoutUrl });
-  } catch (error: any) {
-    console.error('checkout error:', error);
-    return respErr(error.message || 'Checkout failed');
+  } catch (error) {
+    const reason = paymentReason(error, 'checkout_failed');
+    console.error('[payment] checkout failed', reason);
+    if (attempt) {
+      const { userId, plan, provider } = attempt;
+      await recordEvent({
+        userId,
+        kind: 'payment_issue',
+        detail: {
+          stage: 'checkout',
+          provider,
+          plan,
+          reason,
+        },
+      });
+    }
+    return respJson(-1, 'Checkout failed', { reason });
   }
 }
 

@@ -129,12 +129,11 @@ export interface LandingGeneratorProps {
   exampleFilledHint: string;
   usePromptLabel: string;
   generateLabel: string;
-  /** Lowest price, shown before the visitor presses Generate. */
-  priceNote: string;
+  /** Smallest pack that covers the current settings. */
+  priceNote: (selection: GenerationSelection) => string;
   mobile: {
     prompt: string;
     scenes: string;
-    price: string;
     settings: string;
     mode: string;
     done: string;
@@ -468,21 +467,28 @@ export function LandingGenerator({
   const aspectOptions = activeTab?.aspects?.filter(
     ({ id }) => evoAspect(activeCatalogModel, id) === id
   );
-  const activeAspectId = evoAspect(
-    activeCatalogModel,
-    aspectByTab[activeTab?.id ?? ''] ?? ''
-  );
-  const activeQualityId = evoQuality(
-    activeCatalogModel,
-    qualityByModel[activeModelId] ?? ''
-  );
+  function selectionFor(tab: GeneratorTab): GenerationSelection {
+    const modelId = offeredModelId(tab);
+    const model = EVO_MODELS[modelId];
+    const quality = evoQuality(model, qualityByModel[modelId] ?? '');
+    return {
+      modelId,
+      quality,
+      aspect: evoAspect(model, aspectByTab[tab.id] ?? ''),
+      fast: evoUsesFastModel(model, quality, fastOn),
+      duration: evoDuration(model, durationByModel[modelId]),
+    };
+  }
+  const current = selectionFor(activeTab);
+  const {
+    aspect: activeAspectId,
+    quality: activeQualityId,
+    duration: activeDuration,
+  } = current;
   const fastAvailable =
     activeCatalogModel &&
     (activeCatalogModel.fastPromptPriority ||
       evoUsesFastModel(activeCatalogModel, activeQualityId, true));
-  const activeDuration = activeCatalogModel
-    ? evoDuration(activeCatalogModel, durationByModel[activeModelId])
-    : undefined;
   const durationOptions = activeCatalogModel
     ? evoDurationOptions(activeCatalogModel)
     : [];
@@ -634,19 +640,7 @@ export function LandingGenerator({
   ): Promise<void> => {
     const tab = tabs.find((t) => t.id === tabId);
     if (!tab || phase === 'rendering') return;
-    const selectedModelId = offeredModelId(tab);
-    const selectedModel = EVO_MODELS[selectedModelId];
-    const selectedQuality = evoQuality(
-      selectedModel,
-      qualityByModel[selectedModelId] ?? ''
-    );
-    const selection: GenerationSelection = restoredSelection ?? {
-      modelId: selectedModelId,
-      quality: selectedQuality,
-      aspect: evoAspect(selectedModel, aspectByTab[tabId] ?? ''),
-      fast: evoUsesFastModel(selectedModel, selectedQuality, fastOn),
-      duration: evoDuration(selectedModel, durationByModel[selectedModelId]),
-    };
+    const selection = restoredSelection ?? selectionFor(tab);
 
     // First-generate gate: the block signs in an anonymous guest and, for
     // brand-new visitors (0 credits by design), opens the paywall directly —
@@ -1108,15 +1102,15 @@ export function LandingGenerator({
               )}
             </button>
           </div>
-          <p className="mt-3 border-t border-[var(--sv-line)] px-1 pt-3 text-left text-[13px] leading-relaxed text-[var(--sv-ink)] max-sm:hidden">
-            {priceNote}
+          <p
+            aria-live="polite"
+            aria-atomic="true"
+            className="mt-3 border-t border-[var(--sv-line)] px-1 pt-3 text-left text-[13px] leading-relaxed text-balance text-[var(--sv-ink)] tabular-nums max-sm:mt-2 max-sm:pt-2 max-sm:text-center"
+          >
+            {priceNote(current)}
           </p>
         </fieldset>
       </form>
-
-      <p className="mt-3 text-center text-[13px] leading-5 text-balance text-white/85 sm:hidden">
-        {mobile.price}
-      </p>
 
       {!draft?.trim() && phase === 'idle' && (
         <p className="mt-4 text-sm leading-relaxed text-white/90 max-sm:hidden">

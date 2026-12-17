@@ -264,7 +264,7 @@ export function usePricingCheckout({
           provider,
           reason: 'no_url',
         });
-        toast.error('Checkout failed');
+        showCheckoutError();
         setLoadingProvider(null);
         return;
       }
@@ -272,13 +272,19 @@ export function usePricingCheckout({
       operations.flush();
       window.location.href = data.checkout_url;
     },
-    onError: (err: any, { plan, provider }) => {
+    onError: (err, { plan, provider }) => {
+      const data =
+        err instanceof ApiError
+          ? (err.data as { reason?: string } | undefined)
+          : undefined;
       operations.record('checkout_error', {
         plan: plan.id,
         provider,
-        reason: err instanceof ApiError ? String(err.code) : 'error',
+        reason:
+          data?.reason ??
+          (err instanceof ApiError ? String(err.code) : 'network_error'),
       });
-      toast.error(err?.message || 'Checkout failed');
+      showCheckoutError();
       setLoadingProvider(null);
     },
   });
@@ -328,6 +334,14 @@ export function usePricingCheckout({
     : configs.select_payment_enabled === 'true'
       ? orderedProviders
       : orderedProviders.slice(0, 1);
+
+  function showCheckoutError() {
+    toast.error(
+      providers.length > 1
+        ? m['common.pricing.try_another_method']()
+        : m['common.pricing.checkout_unavailable']()
+    );
+  }
 
   /** Checkout for surfaces that show plan and payment method together. */
   async function checkoutWith(plan: PricingPlan, provider: PaymentProvider) {

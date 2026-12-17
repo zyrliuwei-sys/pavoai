@@ -296,6 +296,7 @@ export async function handlePaymentCallback(orderNo: string) {
   // subscriptions are created and credits granted on synchronous return too.
   // This is important in environments where webhooks aren't reachable (e.g. localhost).
   await handleCheckoutSuccess(session, existingOrder.paymentProvider);
+  return session.paymentStatus;
 }
 
 // --- Webhook handling ---

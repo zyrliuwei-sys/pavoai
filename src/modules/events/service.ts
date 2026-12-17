@@ -1,3 +1,5 @@
+import { sql } from 'drizzle-orm';
+
 import { db } from '@/core/db';
 import { userEvent } from '@/config/db/schema';
 import {
@@ -7,6 +9,7 @@ import {
   type UserEventKind,
 } from '@/config/events';
 import { getUuid } from '@/lib/hash';
+import { operationsHash } from '@/lib/operations-crypto';
 
 /**
  * Product events (see src/config/events.ts). The timeline reads them back;
@@ -55,6 +58,8 @@ export async function recordEvent(params: {
   detail?: EventDetail;
   /** 'client' only for events accepted through POST /api/events. */
   source?: 'server' | 'client';
+  /** Stable server-side identity for retried deliveries. Never taken from a browser. */
+  dedupeKey?: string;
 }): Promise<boolean> {
   try {
     if (!getEventDefinition(params.kind)) {
@@ -66,10 +71,13 @@ export async function recordEvent(params: {
       console.error(`[events] ${params.kind}: ${clean.error}`);
       return false;
     }
-    await db()
+    const once = params.source !== 'client' && params.dedupeKey;
+    const statement = db()
       .insert(userEvent)
       .values({
-        id: getUuid(),
+        id: once
+          ? operationsHash(JSON.stringify([params.kind, params.userId, once]))
+          : getUuid(),
         userId: params.userId,
         kind: params.kind,
         detail: Object.keys(clean.detail).length
@@ -78,9 +86,16 @@ export async function recordEvent(params: {
         source: params.source ?? 'server',
         createdAt: new Date(),
       });
+    if (!once) await statement;
+    else if (typeof statement.onConflictDoNothing === 'function')
+      await statement.onConflictDoNothing();
+    else
+      await statement.onDuplicateKeyUpdate({
+        set: { id: sql`${userEvent.id}` },
+      });
     return true;
-  } catch (error) {
-    console.error(`[events] failed to record ${params.kind}:`, error);
+  } catch {
+    console.error(`[events] failed to record ${params.kind}`);
     return false;
   }
 }

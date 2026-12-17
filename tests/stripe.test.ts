@@ -9,6 +9,7 @@ import {
   PaymentStatus,
   PaymentType,
 } from '../src/core/payment/types';
+import { checkoutCustomer } from '../src/lib/checkout-customer';
 
 const signingSecret = 'isolated-stripe-webhook-fixture';
 
@@ -161,7 +162,30 @@ test('an unclassified product is rejected before Stripe calls, without assigning
   assert.equal(requests.length, 0);
 });
 
-function webhook(type: string, paymentStatus: string, secret = signingSecret) {
+test('anonymous Stripe checkout skips customer lookup and billing prefill', async () => {
+  const instance = provider(false);
+  const requests = stubCheckout(instance);
+  await instance.createPayment({
+    order: {
+      type: PaymentType.ONE_TIME,
+      price: { amount: 990, currency: 'usd' },
+      customer: checkoutCustomer({
+        email: 'guest@anonymous.placeholder.invalid',
+        name: 'Anonymous',
+        isAnonymous: true,
+      }),
+    },
+  });
+  assert.equal(requests[0].customer, undefined);
+  assert.equal(requests[0].customer_email, undefined);
+});
+
+function webhook(
+  type: string,
+  paymentStatus: string,
+  secret = signingSecret,
+  fields: Record<string, unknown> = {}
+) {
   const payload = JSON.stringify({
     id: 'evt_fixture',
     object: 'event',
@@ -174,6 +198,7 @@ function webhook(type: string, paymentStatus: string, secret = signingSecret) {
         payment_status: paymentStatus,
         amount_total: 990,
         currency: 'usd',
+        ...fields,
       },
     },
   });
@@ -200,6 +225,38 @@ test('signed delayed-payment success fulfills checkout; completed but unpaid sta
   assert.equal(paid.eventType, PaymentEventType.CHECKOUT_SUCCESS);
   assert.equal(paid.paymentSession?.paymentStatus, PaymentStatus.SUCCESS);
   assert.equal(paid.paymentSession?.paymentInfo?.paymentAmount, 990);
+});
+
+test('verified Stripe failures and expiration are diagnostic events, never successful payments', async () => {
+  const instance = provider();
+  for (const type of [
+    'checkout.session.expired',
+    'checkout.session.async_payment_failed',
+  ]) {
+    const e = await instance.getPaymentEvent({ req: webhook(type, 'unpaid') });
+    assert.equal(e.eventType, PaymentEventType.PAYMENT_FAILED);
+    assert.equal(e.paymentSession?.metadata.checkoutSessionId, 'cs_fixture');
+    assert.equal(
+      e.paymentSession?.paymentStatus,
+      type.endsWith('expired') ? PaymentStatus.CANCELED : PaymentStatus.FAILED
+    );
+  }
+  (instance as any).client.checkout.sessions.list = async (params: any) => {
+    assert.equal(params.payment_intent, 'pi_fixture');
+    return { data: [{ id: 'cs_fixture' }] };
+  };
+  const e = await instance.getPaymentEvent({
+    req: webhook('payment_intent.payment_failed', 'unpaid', signingSecret, {
+      id: 'pi_fixture',
+      object: 'payment_intent',
+      last_payment_error: { code: 'card_declined' },
+    }),
+  });
+  assert.equal(e.paymentSession?.metadata.checkoutSessionId, 'cs_fixture');
+  assert.equal(
+    e.paymentSession?.paymentResult.last_payment_error.code,
+    'card_declined'
+  );
 });
 
 test('invalid webhook signatures cannot fulfill a checkout', async () => {

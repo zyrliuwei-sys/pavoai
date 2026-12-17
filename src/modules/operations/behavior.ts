@@ -20,6 +20,7 @@ import {
   opsVisitor,
   order,
   user,
+  userEvent,
 } from '@/config/db/schema';
 import {
   operationsEventSchema,
@@ -337,40 +338,69 @@ export async function visitorTimeline(
     .from(opsVisitor)
     .where(eq(opsVisitor.id, id));
   if (!visitor) return null;
-  const [[described], actions, orders, accounts] = await Promise.all([
-    describe([visitor]),
-    db()
-      .select()
-      .from(opsAction)
-      .where(eq(opsAction.visitorId, id))
-      .orderBy(desc(opsAction.createdAt))
-      .limit(TIMELINE_LIMIT + 1),
-    db()
-      .select({
-        id: order.id,
-        product: order.productId,
-        provider: order.paymentProvider,
-        status: order.status,
-        createdAt: order.createdAt,
-        paidAt: order.paidAt,
-        refundedAt: order.refundedAt,
-      })
-      .from(opsCheckout)
-      .innerJoin(order, eq(order.orderNo, opsCheckout.id))
-      .where(
-        and(
-          eq(opsCheckout.visitorId, id),
-          isNull(order.deletedAt),
-          ne(order.status, 'deleted')
+  const [[described], actions, orders, accounts, diagnostics] =
+    await Promise.all([
+      describe([visitor]),
+      db()
+        .select()
+        .from(opsAction)
+        .where(eq(opsAction.visitorId, id))
+        .orderBy(desc(opsAction.createdAt))
+        .limit(TIMELINE_LIMIT + 1),
+      db()
+        .select({
+          id: order.id,
+          product: order.productId,
+          provider: order.paymentProvider,
+          status: order.status,
+          createdAt: order.createdAt,
+          paidAt: order.paidAt,
+          refundedAt: order.refundedAt,
+        })
+        .from(opsCheckout)
+        .innerJoin(order, eq(order.orderNo, opsCheckout.id))
+        .where(
+          and(
+            eq(opsCheckout.visitorId, id),
+            isNull(order.deletedAt),
+            ne(order.status, 'deleted')
+          )
+        ),
+      visitor.userId
+        ? db()
+            .select({ id: user.id, createdAt: user.createdAt })
+            .from(user)
+            .where(
+              and(eq(user.id, visitor.userId), eq(user.isAnonymous, false))
+            )
+        : [],
+      // Guest visitors have no userId on ops_visitor. Resolve by linked order
+      // and below restrict to this visitor's order IDs (one account can span visits).
+      db()
+        .select({
+          id: userEvent.id,
+          kind: userEvent.kind,
+          at: userEvent.createdAt,
+          detail: userEvent.detail,
+        })
+        .from(userEvent)
+        .where(
+          and(
+            eq(userEvent.source, 'server'),
+            inArray(userEvent.kind, ['payment_issue', 'payment_approved']),
+            inArray(
+              userEvent.userId,
+              db()
+                .select({ userId: order.userId })
+                .from(order)
+                .innerJoin(opsCheckout, eq(order.orderNo, opsCheckout.id))
+                .where(eq(opsCheckout.visitorId, id))
+            )
+          )
         )
-      ),
-    visitor.userId
-      ? db()
-          .select({ id: user.id, createdAt: user.createdAt })
-          .from(user)
-          .where(and(eq(user.id, visitor.userId), eq(user.isAnonymous, false)))
-      : [],
-  ]);
+        .orderBy(desc(userEvent.createdAt))
+        .limit(TIMELINE_LIMIT),
+    ]);
   const server = (
     entryId: string,
     kind: string,
@@ -390,7 +420,14 @@ export async function visitorTimeline(
           },
         ]
       : [];
+  const orderIds = new Set(orders.map((row: { id: string }) => row.id));
   const entries = [
+    ...diagnostics.flatMap((row: any) => {
+      const { orderId, ...detail } = parseDetail(row.detail ?? '{}');
+      return orderIds.has(orderId)
+        ? server(`diagnostic:${row.id}`, row.kind, row.at, detail)
+        : [];
+    }),
     ...actions.slice(0, TIMELINE_LIMIT).map((row: any) => ({
       id: row.id,
       at: new Date(row.createdAt).toISOString(),

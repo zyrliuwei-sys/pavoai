@@ -9,6 +9,7 @@ import {
   type VisitorRow,
   type VisitorTimeline,
 } from '@/lib/operations';
+import { formatPrice } from '@/lib/pricing-display';
 import { formatDateTime } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
@@ -35,6 +36,18 @@ const PAGE_SIZE = 20;
 
 const kindLabel = (kind: string) => tDynamic(`admin.behavior.kind_${kind}`);
 const stageLabel = (stage: string) => tDynamic(`admin.behavior.stage_${stage}`);
+function actionValues(detail: Record<string, string>) {
+  const { amount, currency, duration, sample, fast, ...rest } = detail;
+  return [
+    ...Object.values(rest),
+    duration && `${duration}s`,
+    fast === 'yes' && m['lp.hero.fast'](),
+    sample && `${m['lp.hero.paywall_sample']()} ${sample}/3`,
+    amount &&
+      /^(usd|cny)$/i.test(currency) &&
+      formatPrice(Number(amount), currency),
+  ];
+}
 const duration = (seconds: number) =>
   seconds < 60
     ? m['admin.behavior.seconds']({ count: seconds })
@@ -370,7 +383,7 @@ function TimelineDialog({
                 <p className="text-muted-foreground mt-0.5 text-xs break-words">
                   {[
                     entry.path,
-                    ...Object.values(entry.detail),
+                    ...actionValues(entry.detail),
                     entry.seconds === null ? '' : duration(entry.seconds),
                     entry.scroll === null ? '' : `${entry.scroll}%`,
                   ]

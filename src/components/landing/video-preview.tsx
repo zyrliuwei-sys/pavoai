@@ -19,6 +19,8 @@ interface VideoPreviewProps {
   buttonClassName?: string;
   /** Show a poster until the visitor plays the clip once. */
   clickToPlay?: boolean;
+  /** Once per explicit play, after frames actually start playing. */
+  onManualPlay?: () => void;
 }
 
 /** Load nearby clips, play visible clips, and keep a real frame as the poster. */
@@ -30,7 +32,9 @@ export function VideoPreview({
   className,
   buttonClassName,
   clickToPlay = false,
+  onManualPlay,
 }: VideoPreviewProps) {
+  const pendingPlay = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [loaded, setLoaded] = useState(false);
@@ -108,9 +112,11 @@ export function VideoPreview({
     const element = videoRef.current;
     if (!element) return;
     if (element.paused) {
+      pendingPlay.current = true;
       setUserPlayback(true);
       void element.play().catch(() => {});
     } else {
+      pendingPlay.current = false;
       setUserPlayback(false);
       element.pause();
     }
@@ -139,7 +145,13 @@ export function VideoPreview({
             loop={!clickToPlay}
             playsInline
             preload="none"
-            onPlaying={() => setPlaying(true)}
+            onPlaying={() => {
+              setPlaying(true);
+              if (pendingPlay.current) {
+                pendingPlay.current = false;
+                onManualPlay?.();
+              }
+            }}
             onPause={() => setPlaying(false)}
             onEnded={() => setUserPlayback(false)}
             onError={() => setFailed(true)}

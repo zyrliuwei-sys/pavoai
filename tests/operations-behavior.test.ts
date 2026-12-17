@@ -274,6 +274,96 @@ test('the queue waits for a visitor, then sends in order without query strings',
   assert.equal(queue.size(), 0);
 });
 
+test('sample actions and displayed prices survive the queue without allowing fake payments', async () => {
+  const events = [
+    event('paywall_viewed', 80, {
+      detail: {
+        model: 'seedance-2-0',
+        quality: '720p',
+        duration: '10',
+        fast: 'no',
+        amount: '1990',
+        currency: 'usd',
+        plan: 'plus-lifetime',
+      },
+    }),
+    event('paywall_sample_switched', 50, {
+      detail: { sample: '2', method: 'arrow' },
+    }),
+    event('paywall_sample_played', 20, { detail: { sample: '2' } }),
+  ];
+  const parsed = behaviorBatchSchema.parse({ events });
+  await behavior.recordBehavior(otherId, parsed.events, now);
+  const entries = (await behavior.visitorTimeline(otherId))!.entries;
+  assert.equal(
+    entries.find((e) => e.kind === 'paywall_viewed')?.detail.amount,
+    '1990'
+  );
+  assert.equal(
+    entries.find((e) => e.kind === 'paywall_sample_switched')?.detail.method,
+    'arrow'
+  );
+  assert.equal(
+    entries.find((e) => e.kind === 'paywall_sample_played')?.detail.sample,
+    '2'
+  );
+  for (const kind of ['payment_issue', 'payment_approved']) {
+    assert.equal(
+      behaviorBatchSchema.safeParse({ events: [{ ...events[0], kind }] })
+        .success,
+      false
+    );
+  }
+  assert.equal(
+    behaviorBatchSchema.safeParse({
+      events: [{ ...events[1], detail: { sample: '4' } }],
+    }).success,
+    false
+  );
+});
+
+test('guest payment issues only appear on the matching order timeline', async () => {
+  const { recordOrderDiagnostic } =
+    await import('../src/server/payment/diagnostics');
+  await db().insert(order).values({
+    id: 'o2',
+    orderNo: 'NO2',
+    userId: 'buyer',
+    status: 'created',
+    amount: 990,
+    currency: 'usd',
+    productId: 'starter',
+    paymentProvider: 'stripe',
+    paymentSessionId: 'cs_other',
+    checkoutInfo: '{}',
+    createdAt: now,
+  });
+  await db()
+    .insert(opsCheckout)
+    .values({ id: 'NO2', visitorId: otherId, createdAt: now });
+  await recordOrderDiagnostic(
+    { provider: 'paypal', sessionId: 'cs_other' },
+    'webhook',
+    'declined'
+  );
+  await recordOrderDiagnostic(
+    { orderNo: 'NO2' },
+    'callback',
+    'callback_failed'
+  );
+  const guest = (await behavior.visitorTimeline(otherId))!.entries;
+  assert.deepEqual(
+    guest.filter((e) => e.kind === 'payment_issue').map((e) => e.detail.reason),
+    ['callback_failed']
+  );
+  assert.equal(
+    (await behavior.visitorTimeline(visitorId))!.entries.some(
+      (e) => e.kind === 'payment_issue'
+    ),
+    false
+  );
+});
+
 test('every step and action has a label in both languages', async () => {
   for (const locale of ['en', 'zh']) {
     const messages = JSON.parse(

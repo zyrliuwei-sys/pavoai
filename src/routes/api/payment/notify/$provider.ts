@@ -1,4 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router';
+import {
+  paymentReason,
+  recordPaymentWebhook,
+} from '@/server/payment/diagnostics';
 
 import { isWebhookIgnored } from '@/core/payment/types';
 import { handleWebhook } from '@/modules/payment/service';
@@ -32,6 +36,7 @@ export const Route = createFileRoute('/api/payment/notify/$provider')({
 
         try {
           const event = await handleWebhook({ req: request, provider });
+          await recordPaymentWebhook(provider, event);
 
           console.log(`Payment event [${provider}]: ${event.eventType}`);
 
@@ -44,7 +49,10 @@ export const Route = createFileRoute('/api/payment/notify/$provider')({
             return ackSuccess(provider);
           }
 
-          console.error('webhook error:', error);
+          console.error(
+            '[payment] webhook failed',
+            paymentReason(error, 'webhook_failed')
+          );
 
           // Real failure: answer non-2xx so the provider retries. Returning
           // 200 here makes Stripe/Creem/PayPal mark the delivery as succeeded,
@@ -59,12 +67,12 @@ export const Route = createFileRoute('/api/payment/notify/$provider')({
 
           if (provider === 'wechat') {
             return Response.json(
-              { code: 'FAIL', message: error.message || 'Webhook failed' },
+              { code: 'FAIL', message: 'Webhook failed' },
               { status: 500 }
             );
           }
 
-          return respErr(error.message || 'Webhook handling failed', {
+          return respErr('Webhook handling failed', {
             status: 500,
           });
         }

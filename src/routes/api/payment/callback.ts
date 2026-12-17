@@ -1,5 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router';
+import {
+  paymentReason,
+  recordOrderDiagnostic,
+} from '@/server/payment/diagnostics';
 
+import { PaymentStatus } from '@/core/payment/types';
 import { getAllConfigs } from '@/modules/config/service';
 import { handlePaymentCallback } from '@/modules/payment/service';
 
@@ -37,10 +42,18 @@ async function GET({ request }: { request: Request }) {
 
   try {
     if (orderNo) {
-      await handlePaymentCallback(orderNo);
+      const status = await handlePaymentCallback(orderNo);
+      if (
+        status === PaymentStatus.FAILED ||
+        status === PaymentStatus.CANCELED
+      ) {
+        await recordOrderDiagnostic({ orderNo }, 'callback', status);
+      }
     }
-  } catch (error: any) {
-    console.error('payment callback error:', error);
+  } catch (error) {
+    const reason = paymentReason(error, 'callback_failed');
+    console.error('[payment] callback failed', reason);
+    if (orderNo) await recordOrderDiagnostic({ orderNo }, 'callback', reason);
   }
 
   return new Response(null, {

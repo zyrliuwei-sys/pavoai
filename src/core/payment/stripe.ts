@@ -293,6 +293,31 @@ export class StripeProvider implements PaymentProvider {
         paymentSession = await this.buildPaymentSessionFromInvoice(
           event.data.object as Stripe.Response<Stripe.Invoice>
         );
+      } else if (eventType === PaymentEventType.PAYMENT_FAILED) {
+        // Retried card attempts may still succeed in the same Checkout Session.
+        // Resolve its identity for diagnostics only.
+        let checkoutSessionId: string | undefined;
+        if (event.type === 'payment_intent.payment_failed') {
+          const sessions = await this.client.checkout.sessions.list({
+            payment_intent: event.data.object.id,
+            limit: 1,
+          });
+          checkoutSessionId = sessions.data[0]?.id;
+        } else if (
+          event.type === 'checkout.session.async_payment_failed' ||
+          event.type === 'checkout.session.expired'
+        ) {
+          checkoutSessionId = event.data.object.id;
+        }
+        paymentSession = {
+          provider: this.name,
+          paymentStatus:
+            event.type === 'checkout.session.expired'
+              ? PaymentStatus.CANCELED
+              : PaymentStatus.FAILED,
+          paymentResult: event.data.object,
+          metadata: { checkoutSessionId },
+        };
       } else if (eventType === PaymentEventType.SUBSCRIBE_UPDATED) {
         paymentSession = await this.buildPaymentSessionFromSubscription(
           event.data.object as Stripe.Response<Stripe.Subscription>
@@ -483,6 +508,9 @@ export class StripeProvider implements PaymentProvider {
       case 'invoice.payment_succeeded':
         return PaymentEventType.PAYMENT_SUCCESS;
       case 'invoice.payment_failed':
+      case 'checkout.session.async_payment_failed':
+      case 'checkout.session.expired':
+      case 'payment_intent.payment_failed':
         return PaymentEventType.PAYMENT_FAILED;
       case 'customer.subscription.updated':
         return PaymentEventType.SUBSCRIBE_UPDATED;
