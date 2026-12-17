@@ -17,6 +17,7 @@ import {
   evoCostCredits,
   evoDuration,
   evoDurationOptions,
+  fallbackVideoClips,
   generationCredits,
   purchasedCredits,
 } from '../src/config/ai-pricing';
@@ -449,4 +450,41 @@ test('visitors in China are offered only low-cost models and honest clip counts'
   );
   for (const credits of offered)
     assert.ok(packs[0].credits / credits >= 5, 'too few clips in a small pack');
+});
+
+test('fallback models make the same clip and keep the cost near the charge', () => {
+  const ids = (clip: Parameters<typeof fallbackVideoClips>[0]) =>
+    fallbackVideoClips(
+      clip,
+      evoCostCredits(
+        EVO_MODELS[clip.modelId],
+        clip.quality,
+        clip.fast,
+        clip.duration
+      ),
+      [clip.modelId]
+    ).map((option) => option.modelId);
+  const clip = { quality: '720p', aspect: '16:9', duration: 8, fast: false };
+  // Grok is the cheapest: slightly dearer ones, never Seedance.
+  assert.deepEqual(ids({ ...clip, modelId: 'grok-imagine-video-1-5-lite' }), [
+    'veo-3-1-lite',
+    'minimax-h3-max-turbo',
+  ]);
+  // The closest model the charge covers comes first.
+  assert.deepEqual(ids({ ...clip, modelId: 'seedance-2-0' }), [
+    'wan-2-7',
+    'minimax-h3-max-turbo',
+    'veo-3-1-lite',
+    'grok-imagine-video-1-5-lite',
+  ]);
+  // Same length and frame only.
+  assert.ok(
+    !ids({ ...clip, modelId: 'seedance-2-0', duration: 10 }).includes(
+      'veo-3-1-lite'
+    )
+  );
+  assert.deepEqual(ids({ ...clip, modelId: 'seedance-2-0', aspect: '21:9' }), [
+    'wan-2-7',
+    'minimax-h3-max-turbo',
+  ]);
 });

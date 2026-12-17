@@ -1748,6 +1748,7 @@
   "works.saving": "Saving result",
   "works.ready": "Ready",
   "works.failed": "Failed",
+  "works.failed_refunded": "Your video couldn't be generated because of a problem on our side. Please try again later. The credits for this video have been returned to your account.",
   "works.empty": "Your first creation starts here",
   "works.empty_hint": "Generate a video while signed in. Your result will appear here automatically.",
   "works.loading": "Loading your creations…",

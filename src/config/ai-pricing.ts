@@ -224,6 +224,70 @@ export function budgetVideoOption(clip: {
   };
 }
 
+/** The catalog id of an upstream model name, including Fast variants. */
+export function videoModelId(upstreamModel: string): string | undefined {
+  return Object.keys(EVO_MODELS).find(
+    (id) =>
+      EVO_MODELS[id].kind === 'video' &&
+      (EVO_MODELS[id].model === upstreamModel ||
+        EVO_MODELS[id].fastModel === upstreamModel)
+  );
+}
+
+/**
+ * A fallback may cost up to this many times the credits charged. Prices are
+ * eight times upstream cost, so even the dearest fallback keeps most of it.
+ */
+const FALLBACK_COST_LIMIT = 2;
+
+export interface VideoClip {
+  modelId: string;
+  quality: string;
+  aspect: string;
+  duration?: number;
+  fast: boolean;
+}
+
+/**
+ * Other models that can make the same clip when the paid one fails: same
+ * length and frame, the same resolution where offered. The closest model the
+ * charge covers comes first, then slightly dearer ones, cheapest first.
+ */
+export function fallbackVideoClips(
+  clip: VideoClip,
+  chargedCredits: number,
+  tried: readonly string[]
+): VideoClip[] {
+  const options: { clip: VideoClip; credits: number }[] = [];
+  for (const [modelId, model] of Object.entries(EVO_MODELS)) {
+    if (model.kind !== 'video' || tried.includes(modelId)) continue;
+    let duration: number | undefined;
+    try {
+      duration = evoDuration(model, clip.duration);
+    } catch {
+      continue;
+    }
+    if (evoAspect(model, clip.aspect) !== clip.aspect) continue;
+    const quality = evoQuality(model, clip.quality);
+    const credits = evoCostCredits(model, quality, false, duration);
+    if (credits > chargedCredits * FALLBACK_COST_LIMIT) continue;
+    options.push({
+      clip: { modelId, quality, aspect: clip.aspect, duration, fast: false },
+      credits,
+    });
+  }
+  const covered = (credits: number) => credits <= chargedCredits;
+  return options
+    .sort((a, b) =>
+      covered(a.credits) !== covered(b.credits)
+        ? Number(covered(b.credits)) - Number(covered(a.credits))
+        : covered(a.credits)
+          ? b.credits - a.credits
+          : a.credits - b.credits
+    )
+    .map((option) => option.clip);
+}
+
 /** Fall back to a supported landscape format when switching models. */
 export function evoAspect(model: EvoModel, aspect: string): string {
   const supported = model.aspects ?? EVO_ASPECTS;

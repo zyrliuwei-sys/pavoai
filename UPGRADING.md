@@ -1,3 +1,18 @@
+## 2026-12-17 — Failed videos retry on another model
+
+A video whose model fails (refused, failed, or unfinished after 10 minutes)
+is now submitted to the next model that makes the same clip: same length and
+frame, the same resolution where offered, costing at most twice the credits
+charged (`fallbackVideoClips` in `src/config/ai-pricing.ts`). The user pays
+the original price. Only when every candidate fails is the task failed and
+the charge returned, as it is once 20 minutes have passed in all; the
+generator then shows `works.failed_refunded`.
+
+- `changeTaskInfo()` takes an optional third argument to update the task's
+  `model` column with its info.
+- Video tasks store `modelId`, `triedModels` and `submittedAt` in `task_info`.
+- No schema change.
+
 ## 2026-12-16 — Generator prices and payment diagnostics
 
 The generator and paywall now show the smallest one-time pack for the selected

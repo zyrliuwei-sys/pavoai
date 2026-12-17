@@ -119,6 +119,8 @@ export interface LandingGeneratorProps {
     emailResult: string;
     temporaryResult: string;
     retryLabel: string;
+    /** Every model failed and the credits went back. */
+    failedLabel: string;
     worksLabel: string;
   };
   tabs: GeneratorTab[];
@@ -754,7 +756,7 @@ export function LandingGenerator({
           return;
         }
         if (st.status === 'failed') {
-          throw new Error(st.error || 'Generation failed');
+          throw new ApiError(503, st.error || 'Generation failed');
         }
       }
     };
@@ -794,7 +796,10 @@ export function LandingGenerator({
         ...tracked,
         reason: error instanceof ApiError ? String(error.code) : 'error',
       });
-      toast.error((error as any)?.message || 'Generation failed');
+      // 503: every model failed and the credits were returned.
+      if (error instanceof ApiError && error.code === 503)
+        toast.error(delivery.failedLabel, { duration: 15_000 });
+      else toast.error((error as any)?.message || 'Generation failed');
     }
   };
 

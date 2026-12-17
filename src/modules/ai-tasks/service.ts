@@ -204,7 +204,9 @@ export async function attachTaskInfo(
 /** Compare-and-swap prevents a poll, scheduler and delivery from losing each other's metadata. */
 export async function changeTaskInfo(
   taskId: string,
-  mutate: (info: Record<string, any>) => Record<string, any> | null
+  mutate: (info: Record<string, any>) => Record<string, any> | null,
+  /** Set with the new info, e.g. the upstream model a task moved to. */
+  columns: { model?: string } = {}
 ): Promise<boolean> {
   for (let attempt = 0; attempt < 8; attempt++) {
     const task = await findTask(taskId);
@@ -213,7 +215,7 @@ export async function changeTaskInfo(
     if (!next) return false;
     const changed = await db()
       .update(aiTask)
-      .set({ taskInfo: JSON.stringify(next) })
+      .set({ taskInfo: JSON.stringify(next), ...columns })
       .where(
         and(
           eq(aiTask.id, taskId),

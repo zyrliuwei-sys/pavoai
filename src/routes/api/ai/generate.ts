@@ -7,6 +7,7 @@ import {
 import {
   generationStatus,
   processGeneration,
+  retryOnAnotherModel,
 } from '@/server/generation-processing';
 
 import {
@@ -139,6 +140,7 @@ async function POST({ request }: { request: Request }) {
         prompt,
         costCredits: evoCostCredits(entry, quality, fast, duration),
         scene: 'generation_delivery_pending',
+        initialTaskInfo: { modelId: String(body.model) },
         options: {
           duration,
           quality,
@@ -166,13 +168,23 @@ async function POST({ request }: { request: Request }) {
         fast,
         duration,
       });
-      await attachTaskInfo(task.id, { evoTaskId: evoTask.taskId });
-    } catch (error: any) {
-      await updateTask({
-        taskId: task.id,
-        status: AITaskStatus.FAILED,
-      }).catch(() => {});
-      return respErr('Failed to create generation task. Please try again.');
+      await attachTaskInfo(task.id, {
+        evoTaskId: evoTask.taskId,
+        submittedAt: Date.now(),
+      });
+    } catch {
+      // Another model makes the same clip at the same price; only when none
+      // accepts it does the charge go back.
+      const moved = await retryOnAnotherModel(task.id, configs).catch(
+        () => false
+      );
+      if (!moved) {
+        await updateTask({
+          taskId: task.id,
+          status: AITaskStatus.FAILED,
+        }).catch(() => {});
+        return respJson(503, 'Generation failed; credits have been returned.');
+      }
     }
 
     return respData({ taskId: task.id, access, delivery });

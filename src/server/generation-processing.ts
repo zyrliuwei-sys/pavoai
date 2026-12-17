@@ -3,10 +3,16 @@ import {
   newGenerationAccess,
 } from '@/server/generation-access';
 
-import { EVO_MODELS, evoCreateTask, evoQueryTask } from '@/core/ai/evolink';
+import {
+  EVO_MODELS,
+  evoCreateTask,
+  evoQueryTask,
+  type EvoConfigs,
+} from '@/core/ai/evolink';
 import { getEmailProvider } from '@/core/auth';
 import { storeWork } from '@/core/storage/works';
 import { envConfigs } from '@/config';
+import { fallbackVideoClips, videoModelId } from '@/config/ai-pricing';
 import {
   AITaskStatus,
   attachTaskInfo,
@@ -19,6 +25,107 @@ import {
 import { getAllConfigs } from '@/modules/config/service';
 import { taskResultUrl } from '@/lib/ai-task-result';
 import { deliveryOptions, jsonObject } from '@/lib/generation-delivery';
+
+/** A model that hasn't finished by then is given up on for the next one. */
+const UPSTREAM_TIMEOUT_MS = 10 * 60_000;
+/** After this, no further model is tried: the task fails and refunds. */
+const TOTAL_TIMEOUT_MS = 20 * 60_000;
+/** A submission that never recorded its upstream id. */
+const SUBMISSION_TIMEOUT_MS = 5 * 60_000;
+
+function evoConfigs(configs: Record<string, string>): EvoConfigs {
+  return {
+    apiKey: configs.evolink_api_key || '',
+    baseUrl: configs.evolink_base_url || 'https://api.evolink.ai/v1',
+  };
+}
+
+/**
+ * Submits a failed video to the next model that can make the same clip, at
+ * the price already charged. False once every candidate has been tried; the
+ * caller then fails the task, which returns the credits.
+ */
+export async function retryOnAnotherModel(
+  taskId: string,
+  configs: EvoConfigs
+): Promise<boolean> {
+  for (;;) {
+    const task = await findTask(taskId);
+    if (
+      !task ||
+      task.mediaType !== 'video' ||
+      task.status === AITaskStatus.SUCCESS ||
+      task.status === AITaskStatus.FAILED
+    )
+      return false;
+    if (Date.now() - Number(task.createdAt) > TOTAL_TIMEOUT_MS) return false;
+    const info = jsonObject(task.taskInfo);
+    const saved = jsonObject(task.options);
+    const current = info.modelId || videoModelId(task.model);
+    const tried: string[] = [
+      ...new Set([...(info.triedModels ?? []), current].filter(Boolean)),
+    ];
+    const next = fallbackVideoClips(
+      {
+        modelId: current,
+        quality: String(saved.quality ?? ''),
+        aspect: String(saved.aspect ?? '16:9'),
+        duration: saved.duration,
+        fast: saved.fast === true,
+      },
+      Number(task.costCredits) || 0,
+      tried
+    )[0];
+    if (!next) return false;
+    const model = EVO_MODELS[next.modelId];
+    // Claim the switch first: of two workers, only one submits.
+    const claimed = await changeTaskInfo(
+      taskId,
+      (now) =>
+        now.evoTaskId === info.evoTaskId && now.modelId === info.modelId
+          ? {
+              ...now,
+              modelId: next.modelId,
+              triedModels: [...tried, next.modelId],
+              evoTaskId: '',
+              progress: 0,
+              submissionStartedAt: Date.now(),
+            }
+          : null,
+      { model: model.model }
+    );
+    if (!claimed) return true; // another worker moved it on
+    try {
+      const upstream = await evoCreateTask(configs, {
+        model,
+        prompt: task.prompt,
+        aspect: next.aspect,
+        quality: next.quality,
+        fast: false,
+        duration: next.duration,
+      });
+      await attachTaskInfo(taskId, {
+        evoTaskId: upstream.taskId,
+        submittedAt: Date.now(),
+        submissionStartedAt: 0,
+      });
+      console.info('[generation] moved to another model', taskId, model.label);
+      return true;
+    } catch {
+      // Try the next one.
+    }
+  }
+}
+
+/** Retries on another model, or fails and refunds once none is left. */
+async function failOver(taskId: string, configs: EvoConfigs) {
+  if (await retryOnAnotherModel(taskId, configs)) {
+    await updateTask({ taskId, status: AITaskStatus.PROCESSING });
+    return;
+  }
+  await updateTask({ taskId, status: AITaskStatus.FAILED });
+  await finishTaskDelivery(taskId);
+}
 
 export async function processGeneration(taskId: string) {
   const initial = await findTask(taskId);
@@ -99,7 +206,18 @@ export async function processGeneration(taskId: string) {
           return;
         }
       }
-      if (!info.evoTaskId) return;
+      if (!info.evoTaskId) {
+        // The submission stopped before its upstream id was saved.
+        const started =
+          Number(info.submissionStartedAt) || Number(task.createdAt);
+        if (
+          task.mediaType === 'video' &&
+          !info.queuedModelId &&
+          Date.now() - started > SUBMISSION_TIMEOUT_MS
+        )
+          await failOver(taskId, evoConfigs(configs));
+        return;
+      }
       if (!configs.evolink_api_key)
         throw new Error('Generation provider is not configured');
       const result = await evoQueryTask(
@@ -109,12 +227,22 @@ export async function processGeneration(taskId: string) {
         },
         info.evoTaskId
       );
+      const timedOut =
+        result.status !== 'completed' &&
+        (Date.now() - (Number(info.submittedAt) || Number(task.createdAt)) >
+          UPSTREAM_TIMEOUT_MS ||
+          Date.now() - Number(task.createdAt) > TOTAL_TIMEOUT_MS);
       if (
         result.status === 'failed' ||
-        (result.status === 'completed' && !result.urls[0])
+        (result.status === 'completed' && !result.urls[0]) ||
+        timedOut
       ) {
-        await updateTask({ taskId, status: AITaskStatus.FAILED });
-        await finishTaskDelivery(taskId);
+        if (task.mediaType === 'video')
+          await failOver(taskId, evoConfigs(configs));
+        else {
+          await updateTask({ taskId, status: AITaskStatus.FAILED });
+          await finishTaskDelivery(taskId);
+        }
         return;
       }
       if (result.status !== 'completed') {

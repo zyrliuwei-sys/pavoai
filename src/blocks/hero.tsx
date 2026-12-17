@@ -343,6 +343,7 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
           emailResult: m['works.email_result'](),
           temporaryResult: m['works.temporary_result'](),
           retryLabel: m['works.retrying'](),
+          failedLabel: m['works.failed_refunded'](),
           worksLabel: m['works.title'](),
         }}
         words={words}

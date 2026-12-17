@@ -78,6 +78,7 @@ const { findTask, attachTaskInfo, updateTask, createTask, AITaskStatus } =
 const { processGeneration, processPendingGenerations } =
   await import('../src/server/generation-processing');
 const { emailDownloadToken } = await import('../src/server/generation-access');
+const { EVO_MODELS } = await import('../src/config/ai-pricing');
 const { providerMediaUrl } = await import('../src/core/storage/works');
 const { Route: generationRoute } =
   await import('../src/routes/api/ai/generate');
@@ -94,6 +95,9 @@ let sequence = 0;
 let emails: { to: string[]; text: string; idempotency: string | null }[] = [];
 let providerCalls = 0;
 let failNextCreate = false;
+// Upstream model names whose new tasks fail, or that refuse new tasks.
+const failingModels = new Set<string>();
+const refusingModels = new Set<string>();
 const providerRequests: Record<string, unknown>[] = [];
 let mediaAvailable = true;
 const states = new Map<string, string>();
@@ -131,9 +135,12 @@ globalThis.fetch = (async (input: any, init?: any) => {
       failNextCreate = false;
       throw new Error('Simulated provider creation failure');
     }
-    providerRequests.push(JSON.parse(init.body));
+    const sent = JSON.parse(init.body);
+    if (refusingModels.has(sent.model))
+      return Response.json({ error: { message: 'busy' } }, { status: 503 });
+    providerRequests.push(sent);
     const id = `remote-${++sequence}`;
-    states.set(id, 'completed');
+    states.set(id, failingModels.has(sent.model) ? 'failed' : 'completed');
     return Response.json({ id });
   }
   if (url.includes('/tasks/')) {
@@ -568,9 +575,119 @@ test('concurrent provider failure processing returns the charge exactly once', a
   const id = body.data.taskId;
   const info = JSON.parse((await findTask(id))!.taskInfo!);
   states.set(info.evoTaskId, 'failed');
-  await Promise.all([processGeneration(id), processGeneration(id)]);
+  // Every other model fails too.
+  for (const model of Object.values(EVO_MODELS)) failingModels.add(model.model);
+  try {
+    for (let run = 0; run < 8; run++)
+      await Promise.all([processGeneration(id), processGeneration(id)]);
+  } finally {
+    failingModels.clear();
+  }
   assert.equal(await getBalance('failed-member'), 10000);
   assert.equal((await findTask(id))!.status, 'failed');
+});
+
+test('a failed video moves to another model at the price already charged', async () => {
+  await freshUser('fallback-member', false);
+  const body = await (
+    await generate.POST({
+      request: request('/api/ai/generate', {
+        prompt: 'test',
+        model: 'grok-imagine-video-1-5-lite',
+        quality: '720p',
+        aspect: '16:9',
+      }),
+    })
+  ).json();
+  assert.equal(body.code, 0);
+  const id = body.data.taskId;
+  const charged = 10000 - (await getBalance('fallback-member'));
+  states.set(JSON.parse((await findTask(id))!.taskInfo!).evoTaskId, 'failed');
+  await Promise.all([processGeneration(id), processGeneration(id)]);
+  let task = (await findTask(id))!;
+  assert.equal(task.model, EVO_MODELS['veo-3-1-lite'].model);
+  assert.equal(task.status, 'processing');
+  await processGeneration(id);
+  task = (await findTask(id))!;
+  assert.equal(task.status, 'success');
+  assert.equal(10000 - (await getBalance('fallback-member')), charged);
+  const info = JSON.parse(task.taskInfo!);
+  assert.deepEqual(info.triedModels, [
+    'grok-imagine-video-1-5-lite',
+    'veo-3-1-lite',
+  ]);
+  assert.equal(providerRequests.at(-1)!.duration, 8);
+});
+
+test('a refused submission goes to the next model, or refunds when all refuse', async () => {
+  await freshUser('refused-member', false);
+  refusingModels.add(EVO_MODELS['wan-2-7'].model);
+  try {
+    const moved = await (
+      await generate.POST({
+        request: request('/api/ai/generate', {
+          prompt: 'test',
+          model: 'wan-2-7',
+        }),
+      })
+    ).json();
+    assert.equal(moved.code, 0);
+    const task = (await findTask(moved.data.taskId))!;
+    assert.notEqual(task.model, EVO_MODELS['wan-2-7'].model);
+    assert.ok(JSON.parse(task.taskInfo!).evoTaskId);
+
+    await freshUser('refused-all', false);
+    for (const model of Object.values(EVO_MODELS))
+      refusingModels.add(model.model);
+    const response = await generate.POST({
+      request: request('/api/ai/generate', {
+        prompt: 'test',
+        model: 'wan-2-7',
+      }),
+    });
+    assert.equal((await response.json()).code, 503);
+    assert.equal(await getBalance('refused-all'), 10000);
+  } finally {
+    refusingModels.clear();
+  }
+});
+
+test('a model that takes over 10 minutes is moved on; after 20 minutes in all the task refunds', async () => {
+  await freshUser('stuck-member', false);
+  const body = await (
+    await generate.POST({
+      request: request('/api/ai/generate', {
+        prompt: 'test',
+        model: 'wan-2-7',
+      }),
+    })
+  ).json();
+  const id = body.data.taskId;
+  const first = JSON.parse((await findTask(id))!.taskInfo!);
+  states.set(first.evoTaskId, 'processing');
+  await processGeneration(id);
+  assert.equal(
+    JSON.parse((await findTask(id))!.taskInfo!).evoTaskId,
+    first.evoTaskId
+  );
+  await attachTaskInfo(id, { submittedAt: Date.now() - 11 * 60_000 });
+  await processGeneration(id);
+  const moved = JSON.parse((await findTask(id))!.taskInfo!);
+  assert.notEqual(moved.evoTaskId, first.evoTaskId);
+  assert.equal(moved.triedModels.length, 2);
+  assert.notEqual(await getBalance('stuck-member'), 10000);
+
+  // The next model is slow too, and the whole run passes 20 minutes.
+  states.set(moved.evoTaskId, 'processing');
+  await db()
+    .update(schema.aiTask)
+    .set({ createdAt: new Date(Date.now() - 21 * 60_000) })
+    .where(eq(schema.aiTask.id, id));
+  await processGeneration(id);
+  const task = (await findTask(id))!;
+  assert.equal(task.status, 'failed');
+  assert.equal(JSON.parse(task.taskInfo!).triedModels.length, 2);
+  assert.equal(await getBalance('stuck-member'), 10000);
 });
 
 test('media downloads reject non-HTTPS, private literal and credential URLs', () => {

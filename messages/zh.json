@@ -1748,6 +1748,7 @@
   "works.saving": "正在保存",
   "works.ready": "已完成",
   "works.failed": "生成失败",
+  "works.failed_refunded": "视频没有生成成功：生成服务暂时出了问题，请稍后再试。本次扣除的积分已原路退回到你的账户。",
   "works.empty": "你的第一件作品，从这里开始",
   "works.empty_hint": "登录后生成视频，结果会自动出现在这里。",
   "works.loading": "正在加载作品…",
