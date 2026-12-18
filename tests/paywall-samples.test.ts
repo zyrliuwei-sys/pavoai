@@ -21,7 +21,13 @@ for (const [id, model] of Object.entries(EVO_MODELS)) {
     assert.equal(samples.length, 3);
     assert.equal(new Set(samples.map((sample) => sample.src)).size, 3);
     for (const { src, poster, duration } of samples) {
-      const source = videos.find((video) => video.file === src);
+      // Checkout serves a smaller copy so a click plays without a long wait.
+      assert.match(src, /-paywall\.mp4$/);
+      const bytes = statSync(new URL(`../public${src}`, import.meta.url)).size;
+      assert.ok(bytes < 450_000, `${src} is ${bytes} bytes`);
+      const source = videos.find(
+        (video) => video.file === src.replace('-paywall', '')
+      );
       assert.equal(source?.sourceType, 'user-provided');
       assert.equal(source?.displayDuration, duration);
       for (const path of [src, poster]) {

@@ -46,16 +46,24 @@ export const landingVideos = {
   'user-story-transformation': clip('user-story-transformation', '0:08'),
 } as const;
 
+/** Smaller files of the same clips, so a sample starts quickly in checkout. */
+function paywallClip(slug: keyof typeof landingVideos) {
+  return {
+    ...landingVideos[slug],
+    src: `/media/landing/${slug}-paywall.mp4`,
+  };
+}
+
 // These are local examples, not verified outputs of a particular model version.
 const car = {
-  ...landingVideos['user-supercar'],
+  ...paywallClip('user-supercar'),
   poster: '/media/landing/user-supercar-paywall.jpg',
 };
-const dog = { ...landingVideos['user-golden-retriever'], playInCorner: true };
-const whale = landingVideos['user-crystal-whale'];
-const train = landingVideos['user-sky-train'];
-const desert = landingVideos['user-dune-wreck'];
-const astronaut = landingVideos['user-astronaut'];
+const dog = { ...paywallClip('user-golden-retriever'), playInCorner: true };
+const whale = paywallClip('user-crystal-whale');
+const train = paywallClip('user-sky-train');
+const desert = paywallClip('user-dune-wreck');
+const astronaut = paywallClip('user-astronaut');
 
 type Sample = ReturnType<typeof clip> & { playInCorner?: boolean };
 const paywallSamples: Record<string, readonly [Sample, Sample, Sample]> = {

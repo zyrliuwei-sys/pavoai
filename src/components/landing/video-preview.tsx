@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { LoaderCircle, Pause, Play } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
@@ -43,6 +43,8 @@ export function VideoPreview({
   const [autoplayAllowed, setAutoplayAllowed] = useState(false);
   const [userPlayback, setUserPlayback] = useState<boolean | null>(null);
   const [playing, setPlaying] = useState(false);
+  // Clicked, but no frame has played yet.
+  const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -110,11 +112,13 @@ export function VideoPreview({
 
   const togglePlayback = () => {
     const element = videoRef.current;
-    if (!element) return;
+    // A second click while the clip loads must not cancel it.
+    if (!element || starting) return;
     if (element.paused) {
       pendingPlay.current = true;
+      setStarting(true);
       setUserPlayback(true);
-      void element.play().catch(() => {});
+      void element.play().catch(() => setStarting(false));
     } else {
       pendingPlay.current = false;
       setUserPlayback(false);
@@ -144,15 +148,20 @@ export function VideoPreview({
             muted
             loop={!clickToPlay}
             playsInline
-            preload="none"
+            // A click should start at once, so fetch the one clip on show.
+            preload={clickToPlay ? 'auto' : 'none'}
             onPlaying={() => {
+              setStarting(false);
               setPlaying(true);
               if (pendingPlay.current) {
                 pendingPlay.current = false;
                 onManualPlay?.();
               }
             }}
-            onPause={() => setPlaying(false)}
+            onPause={() => {
+              setStarting(false);
+              setPlaying(false);
+            }}
             onEnded={() => setUserPlayback(false)}
             onError={() => setFailed(true)}
             className="h-full w-full object-cover"
@@ -161,6 +170,7 @@ export function VideoPreview({
             type="button"
             onClick={togglePlayback}
             aria-label={`${playing ? pauseLabel : playLabel}: ${alt}`}
+            aria-busy={starting}
             title={playing ? pauseLabel : playLabel}
             className={cn(
               'absolute z-20 flex items-center justify-center text-[#08262e] transition focus-visible:outline-2 focus-visible:outline-white',
@@ -181,7 +191,13 @@ export function VideoPreview({
                     : 'size-12 sm:size-14')
               )}
             >
-              {playing ? (
+              {starting ? (
+                <LoaderCircle
+                  className="animate-spin"
+                  size={clickToPlay ? 24 : 15}
+                  aria-hidden
+                />
+              ) : playing ? (
                 <Pause size={13} fill="currentColor" aria-hidden />
               ) : (
                 <Play
