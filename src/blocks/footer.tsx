@@ -1,8 +1,11 @@
+import { useLoaderData } from '@tanstack/react-router';
 import { Github, Twitter, Youtube } from 'lucide-react';
 
 import { envConfigs } from '@/config';
 import { EVO_MODELS } from '@/config/ai-pricing';
+import { openCookieSettings } from '@/lib/cookie-consent';
 import { m } from '@/paraglide/messages.js';
+import { useClarityPage } from '@/hooks/use-cookie-consent';
 import {
   useLimitedVideoModels,
   videoModelHref,
@@ -17,6 +20,8 @@ import { LandingFooter } from '@/components/landing/footer';
 export function Footer() {
   const models = useLimitedVideoModels();
   const year = new Date().getFullYear();
+  const analytics = useLoaderData({ from: '__root__' });
+  const clarityPage = useClarityPage(!!analytics?.clarityEnabled);
 
   const legal = [
     { label: m['lp.footer.l51'](), href: '/privacy-policy' },
@@ -25,6 +30,14 @@ export function Footer() {
 
   return (
     <LandingFooter
+      cookieSettings={
+        clarityPage || analytics?.cookieConsentEnabled
+          ? {
+              label: m['common.cookie_consent.title'](),
+              open: openCookieSettings,
+            }
+          : undefined
+      }
       badges={<FooterBadgeList className="mt-10" />}
       appName={envConfigs.app_name}
       logoSrc={envConfigs.app_logo}

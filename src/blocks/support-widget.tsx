@@ -92,7 +92,7 @@ export function SupportWidget() {
       </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent data-clarity-mask="true">
           <DialogHeader>
             <DialogTitle>{m['common.support.title']()}</DialogTitle>
             <DialogDescription>

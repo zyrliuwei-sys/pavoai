@@ -269,7 +269,10 @@ export function PaywallDialog<Provider extends string>({
 
             {/* Optional delivery address: where the finished media is sent */}
             {showEmail && (
-              <label className="mt-4 block text-[13px] font-medium">
+              <label
+                data-clarity-mask="true"
+                className="mt-4 block text-[13px] font-medium"
+              >
                 {emailLabel}
                 <Input
                   type="email"

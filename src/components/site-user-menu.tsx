@@ -37,9 +37,13 @@ export function SiteUserMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="focus-visible:ring-ring rounded-full outline-none focus-visible:ring-2">
+      <DropdownMenuTrigger
+        aria-label={m['common.nav.profile']()}
+        data-clarity-mask="true"
+        className="focus-visible:ring-ring rounded-full outline-none focus-visible:ring-2"
+      >
         <Avatar className="size-9">
-          <AvatarImage src={image || undefined} alt={name} />
+          <AvatarImage src={image || undefined} alt="" />
           <AvatarFallback className="text-xs">
             {name.charAt(0).toUpperCase()}
           </AvatarFallback>
@@ -47,10 +51,13 @@ export function SiteUserMenu({
       </DropdownMenuTrigger>
       <DropdownMenuContent className="min-w-56" align="end" sideOffset={8}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="p-0 font-normal">
+          <DropdownMenuLabel
+            data-clarity-mask="true"
+            className="p-0 font-normal"
+          >
             <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
               <Avatar className="size-8">
-                <AvatarImage src={image || undefined} alt={name} />
+                <AvatarImage src={image || undefined} alt="" />
                 <AvatarFallback className="text-xs">
                   {name.charAt(0).toUpperCase()}
                 </AvatarFallback>

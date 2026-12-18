@@ -891,6 +891,7 @@ export function LandingGenerator({
         >
           {/* Prompt textarea — Enter generates, Shift+Enter breaks a line */}
           <textarea
+            data-clarity-mask="true"
             ref={textareaRef}
             rows={2}
             maxLength={2000}
@@ -1140,6 +1141,8 @@ export function LandingGenerator({
       {result && (
         <div
           ref={stageRef}
+          data-private-media=""
+          data-clarity-mask="true"
           className="sv-enter mt-4 w-full max-w-[640px]"
           style={{ '--i': 0 } as CSSProperties}
         >
@@ -1184,7 +1187,7 @@ export function LandingGenerator({
                 controls
                 playsInline
                 preload="metadata"
-                aria-label={result.prompt}
+                aria-label={result.mediaLabel}
                 className="h-full w-full bg-black object-contain"
               />
             ) : (

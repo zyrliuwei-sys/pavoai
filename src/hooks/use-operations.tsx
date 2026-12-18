@@ -12,6 +12,7 @@ import { useSession } from '@/core/auth/client';
 import { usePathname } from '@/core/i18n/navigation';
 import { apiPost } from '@/lib/api-client';
 import { createBehaviorQueue } from '@/lib/behavior-queue';
+import { clarityEvent } from '@/lib/clarity';
 import { getCookie } from '@/lib/cookie';
 import {
   behaviorDetailSchema,
@@ -102,6 +103,7 @@ export function OperationsProvider({
   const record = useCallback<RecordBehavior>(
     (kind, detail) => {
       if (!tracked) return;
+      clarityEvent(kind);
       // Values that are not plain codes are dropped, never sent.
       const safe = behaviorDetailSchema.safeParse(detail ?? {});
       queue.push({

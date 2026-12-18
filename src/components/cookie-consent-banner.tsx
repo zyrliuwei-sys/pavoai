@@ -42,13 +42,13 @@ export function CookieConsentBanner({
       aria-live="polite"
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-description"
-      className="bg-popover text-popover-foreground animate-in fade-in slide-in-from-bottom-4 fixed inset-x-4 bottom-4 z-50 rounded-xl border p-5 shadow-lg sm:right-auto sm:bottom-6 sm:left-6 sm:w-[26rem]"
+      className="bg-popover text-popover-foreground animate-in fade-in slide-in-from-bottom-4 fixed inset-x-3 bottom-3 z-50 max-h-[55dvh] overflow-y-auto rounded-2xl border p-4 shadow-lg sm:right-auto sm:bottom-6 sm:left-6 sm:w-[26rem]"
     >
       <button
         type="button"
         onClick={onClose}
         aria-label={closeLabel}
-        className="text-muted-foreground hover:text-foreground absolute top-4 right-4 rounded-sm transition-colors"
+        className="text-muted-foreground hover:text-foreground absolute top-2 right-2 grid size-10 place-items-center rounded-sm transition-colors"
       >
         <X className="size-4" />
       </button>
@@ -62,20 +62,22 @@ export function CookieConsentBanner({
 
       <p
         id="cookie-consent-description"
-        className="text-muted-foreground mt-3 text-sm leading-relaxed"
+        className="text-muted-foreground mt-1.5 text-sm leading-5"
       >
         {description}
       </p>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        <Button onClick={onAccept}>{acceptLabel}</Button>
-        <Button variant="secondary" onClick={onReject}>
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <Button className="min-h-10" onClick={onAccept}>
+          {acceptLabel}
+        </Button>
+        <Button className="min-h-10" variant="secondary" onClick={onReject}>
           {rejectLabel}
         </Button>
       </div>
 
       {policyHref && policyLabel ? (
-        <p className="text-muted-foreground mt-4 text-xs">
+        <p className="text-muted-foreground mt-2 text-xs">
           {policyPrefix}{' '}
           <Link
             href={policyHref}

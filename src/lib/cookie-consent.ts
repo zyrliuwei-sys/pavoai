@@ -6,6 +6,7 @@
 import { getCookie, setCookie } from '@/lib/cookie';
 
 export const COOKIE_CONSENT_NAME = 'cookie_consent';
+export const CLARITY_CONSENT_NAME = 'clarity_consent';
 export const COOKIE_CONSENT_DAYS = 365;
 
 export type CookieConsent = 'accepted' | 'rejected' | null;
@@ -17,14 +18,25 @@ export function parseCookieConsent(value: string | undefined): CookieConsent {
   return value === 'accepted' || value === 'rejected' ? value : null;
 }
 
-export function readCookieConsent(): CookieConsent {
+export function readCookieConsent(clarityOnly = false): CookieConsent {
   if (typeof document === 'undefined') return null;
-  return parseCookieConsent(getCookie(COOKIE_CONSENT_NAME));
+  return parseCookieConsent(
+    getCookie(clarityOnly ? CLARITY_CONSENT_NAME : COOKIE_CONSENT_NAME)
+  );
 }
 
 type Gtag = (...args: unknown[]) => void;
 
-export function saveCookieConsent(value: 'accepted' | 'rejected') {
+export function saveCookieConsent(
+  value: 'accepted' | 'rejected',
+  clarityOnly = false
+) {
+  if (clarityOnly) {
+    // A replay choice cannot grant consent to ads or other analytics tools.
+    setCookie(CLARITY_CONSENT_NAME, value, COOKIE_CONSENT_DAYS);
+    window.dispatchEvent(new CustomEvent(CHANGE_EVENT));
+    return;
+  }
   setCookie(COOKIE_CONSENT_NAME, value, COOKIE_CONSENT_DAYS);
 
   // GA Consent Mode v2: flip the defaults set by the ga-init script.

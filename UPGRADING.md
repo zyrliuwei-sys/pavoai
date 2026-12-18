@@ -1,3 +1,11 @@
+## 2026-12-18 — Microsoft Clarity on pavoai.net
+
+The public site loads the Clarity project `zuvd5wr56j` only after consent.
+When the general cookie banner is off, a separate `clarity_consent` choice
+controls replay. Visitors can reopen Cookie Settings in the footer. The project
+and production origin are fixed in `src/lib/clarity.ts`. No migration or API key
+is needed. Verify acceptance and refusal on the public site after deployment.
+
 ## 2026-12-17 — Failed videos retry on another model
 
 A video whose model fails (refused, failed, or unfinished after 10 minutes)

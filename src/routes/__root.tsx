@@ -27,7 +27,8 @@ import {
   pickAppearance,
   THEME_COOKIE,
 } from '@/config/appearance';
-import { parseCookieConsent } from '@/lib/cookie-consent';
+import { CLARITY_ORIGIN } from '@/lib/clarity';
+import { CLARITY_CONSENT_NAME, parseCookieConsent } from '@/lib/cookie-consent';
 import { getQueryClient } from '@/lib/query-client';
 import { getLocale } from '@/paraglide/runtime.js';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -53,7 +54,8 @@ const getAnalyticsConfigs = createServerFn().handler(async () => {
   const { getAllConfigs } = await import('@/modules/config/service');
   const { getStoredFooterBadges } =
     await import('@/modules/footer-badges/service');
-  const { getCookie } = await import('@tanstack/react-start/server');
+  const { getCookie, getRequest } =
+    await import('@tanstack/react-start/server');
   const { safeEmbedSetting } = await import('@/lib/embed-ids');
   const [configs, storedFooterBadges] = await Promise.all([
     getAllConfigs(),
@@ -66,6 +68,11 @@ const getAnalyticsConfigs = createServerFn().handler(async () => {
   const plausibleSrc = safeEmbedSetting('plausible_src', rawPlausibleSrc);
   const plausibleOff = !!rawPlausibleSrc && !plausibleSrc;
   const cookieConsentEnabled = configs.cookie_consent_enabled === 'true';
+  const request = getRequest();
+  const clarityEnabled =
+    new URL(request.url).origin === CLARITY_ORIGIN &&
+    request.headers.get('sec-gpc') !== '1' &&
+    (cookieConsentEnabled || getCookie('cookie_consent') !== 'rejected');
   // Appearance: off by default, and then the code's own styles apply
   // untouched. On: the admin's site settings; users may override only the
   // theme color (cookie) when allowed. Everything goes through the allow-list.
@@ -99,6 +106,8 @@ const getAnalyticsConfigs = createServerFn().handler(async () => {
     userTheme: user.theme,
     userThemeEnabled,
     cookieConsentEnabled,
+    clarityEnabled,
+    clarityConsent: parseCookieConsent(getCookie(CLARITY_CONSENT_NAME)),
     // The visitor's saved choice, so SSR can render consented scripts.
     cookieConsent: cookieConsentEnabled
       ? parseCookieConsent(getCookie('cookie_consent'))
@@ -212,8 +221,16 @@ function RootComponent() {
           tawkPropertyId={analytics?.tawkPropertyId || undefined}
           tawkWidgetId={analytics?.tawkWidgetId || undefined}
         />
-        {consentEnabled ? (
-          <CookieConsent initial={analytics?.cookieConsent ?? null} />
+        {consentEnabled || analytics?.clarityEnabled ? (
+          <CookieConsent
+            initial={
+              consentEnabled
+                ? analytics.cookieConsent
+                : analytics.clarityConsent
+            }
+            clarityEnabled={analytics.clarityEnabled}
+            clarityOnly={!consentEnabled}
+          />
         ) : null}
       </ThemeProvider>
       {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} />}

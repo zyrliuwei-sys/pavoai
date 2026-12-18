@@ -10,6 +10,7 @@ export interface FooterColumn {
 
 export interface LandingFooterProps {
   badges?: ReactNode;
+  cookieSettings?: { label: string; open: () => void };
   appName: string;
   logoSrc: string;
   tagline: string;
@@ -20,6 +21,7 @@ export interface LandingFooterProps {
 }
 
 export function LandingFooter({
+  cookieSettings,
   badges,
   appName,
   logoSrc,
@@ -72,6 +74,15 @@ export function LandingFooter({
           <span className="text-[13px] text-[var(--sv-night-muted)]">
             {copyright}
           </span>
+          {cookieSettings && (
+            <button
+              type="button"
+              onClick={cookieSettings.open}
+              className="min-h-10 text-[13px] text-[var(--sv-night-muted)] underline underline-offset-4 hover:text-white"
+            >
+              {cookieSettings.label}
+            </button>
+          )}
           <div className="ml-auto flex items-center gap-2 max-sm:ml-0">
             {socials.map((social) => {
               const Icon = social.icon;
