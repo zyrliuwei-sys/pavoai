@@ -72,9 +72,9 @@ const SCENES = [
     title: m['lp.hero.scene_drive'],
   },
   {
-    slug: 'user-pixel-run',
+    slug: 'user-couture',
     prompt: m['lp.hero.pe7'],
-    title: m['lp.hero.scene_pixel'],
+    title: m['lp.hero.scene_couture'],
   },
   {
     slug: 'user-golden-retriever',
@@ -82,9 +82,9 @@ const SCENES = [
     title: m['lp.hero.scene_dog'],
   },
   {
-    slug: 'user-watch',
+    slug: 'user-dragon',
     prompt: m['lp.hero.pe2'],
-    title: m['lp.hero.scene_product'],
+    title: m['lp.hero.scene_dragon'],
   },
   {
     slug: 'user-animated-pets',

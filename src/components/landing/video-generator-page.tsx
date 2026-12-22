@@ -70,6 +70,7 @@ export function VideoGeneratorDetails({
                     alt={overview.caption}
                     playLabel={playLabel}
                     pauseLabel={pauseLabel}
+                    buttonClassName="right-5 bottom-5"
                   />
                 </div>
                 <figcaption className="mt-3 text-sm leading-relaxed text-[var(--sv-soft)]">

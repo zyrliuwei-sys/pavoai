@@ -243,7 +243,7 @@ function ChipGroup({
       role="group"
       aria-label={label}
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-full bg-[var(--sv-ink)]/[0.06] p-1 max-sm:w-full',
+        'inline-flex items-center gap-0.5 rounded-full bg-[var(--sv-ink)]/[0.05] p-[3px] max-sm:w-full max-sm:p-1',
         options.length > 3 &&
           'max-sm:grid max-sm:grid-cols-3 max-sm:rounded-3xl'
       )}
@@ -257,9 +257,9 @@ function ChipGroup({
             aria-pressed={active}
             onClick={() => onChange(option.id)}
             className={cn(
-              'sv-meta h-7 rounded-full px-2.5 text-[12px] text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)] max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-[13px]',
+              'sv-meta h-[26px] rounded-full px-2.5 text-[12px] text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)] max-sm:min-h-11 max-sm:flex-1 max-sm:px-1 max-sm:text-[13px]',
               active &&
-                'bg-[var(--sv-ink)] text-[var(--sv-card)] hover:text-[var(--sv-card)]'
+                'bg-[var(--sv-card)] text-[var(--sv-ink)] shadow-[0_1px_3px_rgba(18,15,11,0.16)] ring-1 ring-[var(--sv-ink)]/15 dark:bg-[var(--sv-ink)]/20'
             )}
           >
             {option.label}
@@ -887,7 +887,7 @@ export function LandingGenerator({
       >
         <fieldset
           disabled={starting || phase === 'rendering'}
-          className="min-w-0"
+          className="min-w-0 sm:flex sm:flex-col"
         >
           {/* Prompt textarea — Enter generates, Shift+Enter breaks a line */}
           <textarea
@@ -917,8 +917,9 @@ export function LandingGenerator({
             className="min-h-[64px] w-full resize-none rounded-2xl bg-transparent px-2 py-1.5 text-[16.5px] leading-relaxed text-[var(--sv-ink)] placeholder:text-[var(--sv-soft)] focus:outline-none disabled:opacity-60 max-sm:block max-sm:field-sizing-content max-sm:max-h-44 max-sm:min-h-24 max-sm:font-sans max-sm:text-base max-sm:leading-6 max-sm:tracking-normal"
           />
 
-          {/* Toolbar: settings + Generate */}
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 max-sm:flex-nowrap max-sm:justify-between max-sm:gap-2">
+          {/* Toolbar: settings + Generate. Last row of the panel on desktop;
+              on phones the price line stays under the button. */}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 max-sm:flex-nowrap max-sm:justify-between max-sm:gap-2 sm:order-2 sm:mt-2.5 sm:gap-2 sm:border-t sm:border-[var(--sv-line)] sm:pt-3">
             {/* Model dropdown */}
             <div ref={modelMenuRef} className="relative max-sm:hidden">
               <button
@@ -926,9 +927,9 @@ export function LandingGenerator({
                 aria-haspopup="listbox"
                 aria-expanded={modelsOpen}
                 onClick={() => setModelsOpen((v) => !v)}
-                className="sv-meta inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--sv-ink)]/[0.06] px-3 text-[13px] font-semibold text-[var(--sv-ink)] ring-1 ring-[var(--sv-line)] transition-colors hover:bg-[var(--sv-ink)]/10"
+                className="sv-meta inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-medium text-[var(--sv-ink)] ring-1 ring-[var(--sv-line)] transition-colors hover:bg-[var(--sv-ink)]/10"
               >
-                <ModelLogo id={activeModelId} size={17} />
+                <ModelLogo id={activeModelId} size={15} />
                 <span>{activeModel?.label}</span>
                 <ChevronDown
                   size={13}
@@ -942,7 +943,7 @@ export function LandingGenerator({
               {modelsOpen && (
                 <div
                   role="listbox"
-                  className="absolute bottom-11 left-0 z-20 max-h-80 min-w-60 overflow-auto rounded-3xl bg-[var(--sv-card)] p-1.5 shadow-2xl ring-1 shadow-black/20 ring-[var(--sv-line)]"
+                  className="absolute bottom-10 left-0 z-20 max-h-80 min-w-60 overflow-auto rounded-3xl bg-[var(--sv-card)] p-1.5 shadow-2xl ring-1 shadow-black/20 ring-[var(--sv-line)]"
                 >
                   {activeTab?.models.map((model) => {
                     const active = model.id === activeModel?.id;
@@ -1052,7 +1053,7 @@ export function LandingGenerator({
               <button
                 type="button"
                 disabled
-                className="sv-meta inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-full px-2.5 text-[12px] text-[var(--sv-soft)]/60 ring-1 ring-[var(--sv-line)] max-sm:hidden"
+                className="sv-meta inline-flex h-8 cursor-not-allowed items-center gap-1.5 rounded-full px-2.5 text-[12px] text-[var(--sv-soft)]/60 ring-1 ring-[var(--sv-line)] max-sm:hidden"
               >
                 <Palette size={13} aria-hidden />
                 {styleLabel}
@@ -1077,7 +1078,7 @@ export function LandingGenerator({
                   aria-pressed={fastOn}
                   onClick={() => setFastOn((v) => !v)}
                   className={cn(
-                    'sv-meta inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[12px] ring-1 transition-colors max-sm:h-11 max-sm:justify-center max-sm:rounded-full max-sm:font-sans max-sm:tracking-normal max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris)]',
+                    'sv-meta inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] ring-1 transition-colors max-sm:h-11 max-sm:justify-center max-sm:rounded-full max-sm:font-sans max-sm:tracking-normal max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-[var(--sv-iris)]',
                     fastOn
                       ? 'bg-[var(--sv-iris-strong)]/15 text-[var(--sv-ink)] ring-[var(--sv-iris)]/50'
                       : 'text-[var(--sv-soft)] ring-[var(--sv-line)] hover:text-[var(--sv-ink)]'
@@ -1093,7 +1094,7 @@ export function LandingGenerator({
             <button
               type="submit"
               disabled={starting || phase === 'rendering'}
-              className="sv-press ml-auto inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-5 text-[14.5px] font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:min-w-[38%] max-sm:px-4 max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris)] max-sm:disabled:opacity-70"
+              className="sv-press ml-auto inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--sv-iris-strong)] px-5 text-[14.5px] font-semibold text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-deep)] disabled:cursor-wait max-sm:min-w-[38%] max-sm:px-4 max-sm:focus-visible:outline-2 max-sm:focus-visible:outline-offset-2 max-sm:focus-visible:outline-[var(--sv-iris)] max-sm:disabled:opacity-70 sm:h-9 sm:gap-1.5 sm:px-4 sm:text-[13px]"
             >
               {starting || phase === 'rendering' ? (
                 <>
@@ -1102,7 +1103,10 @@ export function LandingGenerator({
                 </>
               ) : (
                 <>
-                  <Sparkles size={16} className="shrink-0" aria-hidden />
+                  <Sparkles
+                    className="size-4 shrink-0 sm:size-3.5"
+                    aria-hidden
+                  />
                   {generateLabel}
                 </>
               )}
@@ -1111,7 +1115,7 @@ export function LandingGenerator({
           <p
             aria-live="polite"
             aria-atomic="true"
-            className="mt-3 border-t border-[var(--sv-line)] px-1 pt-3 text-left text-[13px] leading-relaxed text-balance text-[var(--sv-ink)] tabular-nums max-sm:mt-2 max-sm:pt-2 max-sm:text-center"
+            className="px-2 text-[13px] leading-relaxed text-balance tabular-nums max-sm:mt-2 max-sm:border-t max-sm:border-[var(--sv-line)] max-sm:pt-2 max-sm:text-center max-sm:text-[var(--sv-ink)] sm:order-1 sm:mt-1 sm:text-right sm:text-[var(--sv-soft)]"
           >
             {priceNote(current)}
           </p>

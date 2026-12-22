@@ -119,7 +119,7 @@ export function SampleCarousel({
                 src={sample.poster}
                 alt=""
                 draggable={false}
-                className="size-full object-cover"
+                className="sv-grade size-full object-cover"
               />
             )}
           </div>

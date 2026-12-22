@@ -122,7 +122,13 @@ export function SceneWall({
             }}
             style={{ '--k': offset, '--n': Math.abs(offset) } as CSSProperties}
           >
-            <img src={example.video.poster} alt="" width={640} height={360} />
+            <img
+              src={example.video.poster}
+              alt=""
+              className="sv-grade"
+              width={640}
+              height={360}
+            />
             {playing && offset === 0 ? (
               <video
                 src={example.video.src}
@@ -132,6 +138,7 @@ export function SceneWall({
                 loop
                 playsInline
                 aria-hidden
+                className="sv-grade"
               />
             ) : null}
           </button>
@@ -178,7 +185,7 @@ export function MobileSceneStrip({
                 loading="lazy"
                 width={640}
                 height={360}
-                className="absolute inset-0 -z-20 size-full object-cover"
+                className="sv-grade absolute inset-0 -z-20 size-full object-cover"
               />
               <span className="absolute inset-0 -z-10 bg-linear-to-t from-black/75 via-black/5 to-transparent" />
               <span className="absolute inset-x-3 bottom-2.5 text-[13px] leading-tight font-medium text-white">

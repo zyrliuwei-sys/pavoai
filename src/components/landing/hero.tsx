@@ -45,13 +45,13 @@ export function LandingHero({
   return (
     <section
       id="generator"
-      className="sv-space relative isolate overflow-clip rounded-b-[40px] px-4 pt-[100px] pb-8 text-white sm:px-6 sm:pt-[104px]"
+      className="sv-space relative isolate overflow-clip rounded-b-[40px] px-4 pt-[108px] pb-8 text-white sm:px-6 sm:pt-[clamp(112px,15.5svh,176px)]"
     >
       <LandingGenerator
         {...generator}
         header={
-          <div className="relative mb-5 flex w-full flex-col items-center text-center sm:mb-5">
-            <h1 className="sv-display max-w-[1120px] text-[clamp(1.7rem,1.1rem+2.5vw,4rem)] leading-[1.1] text-balance">
+          <div className="relative mb-6 flex w-full flex-col items-center text-center sm:mb-[clamp(28px,5svh,60px)]">
+            <h1 className="sv-display max-w-[1120px] text-[clamp(1.6rem,1.1rem+2vw,3.4rem)] leading-[1.15] text-balance">
               {phrases.map((phrase, phraseIndex) => (
                 <Fragment key={phrase[0].index}>
                   <span className="whitespace-nowrap">
@@ -72,7 +72,7 @@ export function LandingHero({
                 </Fragment>
               ))}
             </h1>
-            <p className="mt-3 max-w-[540px] text-[15px] leading-relaxed text-balance text-white/90">
+            <p className="mt-3 max-w-[540px] text-[15px] leading-relaxed text-balance text-white/90 sm:mt-[clamp(14px,2svh,22px)]">
               {subtitle}
             </p>
           </div>

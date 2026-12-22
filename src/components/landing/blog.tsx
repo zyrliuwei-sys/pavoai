@@ -66,7 +66,7 @@ export function LandingBlog({
                     pauseLabel={pauseLabel}
                     buttonClassName={
                       lead
-                        ? 'bottom-5 left-5'
+                        ? 'right-5 bottom-5'
                         : 'bottom-2 left-1/2 -translate-x-1/2'
                     }
                   />

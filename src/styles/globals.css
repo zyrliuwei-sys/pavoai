@@ -562,7 +562,7 @@
   @media (width >= 40rem) {
     .sv-wall {
       --w: clamp(150px, 15.5vw, 290px);
-      height: clamp(240px, 40svh, 500px);
+      height: clamp(220px, 36svh, 460px);
     }
   }
   .sv-wall-panel {
@@ -671,9 +671,18 @@
     }
   }
 
-  /* Leaf: two opposite round corners. */
+  /* Matte grade for every showcase clip: darker, less saturated, slightly
+     warm, so clips from different sources sit in one palette. Never put it on
+     a visitor's own result. */
+  .sv-grade {
+    filter: brightness(0.78) saturate(0.74) contrast(1.04) sepia(0.1);
+  }
+
+  /* Leaf: two opposite wide corners, two soft ones. All are true arcs (one
+     length, not width/height percentages), so no corner looks squashed. */
   .sv-leaf {
-    border-radius: 0 42% 0 42% / 0 34% 0 34%;
+    --leaf: clamp(88px, 12vw, 176px);
+    border-radius: 32px var(--leaf) 32px var(--leaf);
   }
   .sv-swap {
     animation: sv-swap 0.6s cubic-bezier(0.16, 1, 0.3, 1);

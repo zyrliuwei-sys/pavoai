@@ -136,7 +136,7 @@ export function VideoPreview({
           src={video.poster}
           alt={alt}
           loading="lazy"
-          className="h-full w-full object-cover"
+          className="sv-grade h-full w-full object-cover"
         />
       ) : (
         <>
@@ -164,7 +164,7 @@ export function VideoPreview({
             }}
             onEnded={() => setUserPlayback(false)}
             onError={() => setFailed(true)}
-            className="h-full w-full object-cover"
+            className="sv-grade h-full w-full object-cover"
           />
           <button
             type="button"
