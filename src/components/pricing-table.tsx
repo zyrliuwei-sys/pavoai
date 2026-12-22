@@ -202,7 +202,7 @@ export function PricingTable({
             className={cn(
               'relative flex h-full flex-col rounded-[28px] p-7',
               plan.featured
-                ? 'sv-space text-white'
+                ? 'sv-space sv-space-quiet text-white'
                 : 'bg-card text-card-foreground'
             )}
           >
@@ -213,7 +213,7 @@ export function PricingTable({
 
             {/* Price */}
             <div className="mb-2 flex items-baseline gap-1">
-              <span className="sv-display text-[clamp(2rem,1.6rem+1vw,2.75rem)] leading-none">
+              <span className="sv-display text-[clamp(2rem,1.6rem+1vw,2.75rem)] leading-none [--sv-display-weight:300]">
                 {plan.price}
               </span>
               {plan.interval && (
@@ -240,7 +240,7 @@ export function PricingTable({
               className={cn(
                 'mt-auto h-12 w-full rounded-full text-[15px] font-semibold',
                 plan.featured &&
-                  'bg-white text-[#08262e] hover:bg-[#d9e0ff] hover:text-[#08262e]'
+                  'bg-[var(--sv-iris-strong)] text-[var(--sv-cta-fg)] hover:bg-[var(--sv-iris-bright)] hover:text-[var(--sv-cta-fg)]'
               )}
               onClick={() => handleCheckout(plan)}
               disabled={loadingId !== null}

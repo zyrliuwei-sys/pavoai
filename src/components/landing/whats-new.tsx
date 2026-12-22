@@ -19,8 +19,8 @@ export interface LandingWhatsNewProps {
 
 const TILES = [
   'sv-space [--glow:92%_110%] text-white lg:col-span-7 rounded-[28px] lg:rounded-tl-[140px]',
-  'bg-[var(--sv-tint)] lg:col-span-5 rounded-[28px]',
   'bg-[var(--sv-tint-2)] lg:col-span-5 rounded-[28px]',
+  'bg-[var(--sv-tint)] lg:col-span-5 rounded-[28px]',
   'bg-[var(--sv-night)] text-white lg:col-span-7 rounded-[28px] lg:rounded-br-[140px]',
 ];
 

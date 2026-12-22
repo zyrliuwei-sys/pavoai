@@ -2,19 +2,19 @@
   <!-- Pavo AI mark: a P whose bowl is the eye of a peacock feather -->
   <defs>
     <radialGradient id="glow" cx="0.5" cy="1.1" r="0.95">
-      <stop offset="0" stop-color="#4766ff"/>
-      <stop offset="0.35" stop-color="#2a41d8"/>
-      <stop offset="0.65" stop-color="#18279a"/>
-      <stop offset="1" stop-color="#0a1044"/>
+      <stop offset="0" stop-color="#b8935a"/>
+      <stop offset="0.35" stop-color="#6b5330"/>
+      <stop offset="0.65" stop-color="#30271b"/>
+      <stop offset="1" stop-color="#14110d"/>
     </radialGradient>
   </defs>
   <rect width="512" height="512" rx="148" fill="url(#glow)"/>
-  <g fill="#ffffff">
+  <g fill="#faf6ec">
     <circle cx="84" cy="96" r="7"/>
     <circle cx="430" cy="78" r="9"/>
     <circle cx="420" cy="392" r="7"/>
   </g>
-  <rect x="138" y="118" width="62" height="286" rx="31" fill="#ffffff"/>
-  <circle cx="272" cy="222" r="103" fill="none" stroke="#ffffff" stroke-width="62"/>
-  <circle cx="272" cy="222" r="40" fill="#7ce9d8"/>
+  <rect x="138" y="118" width="62" height="286" rx="31" fill="#faf6ec"/>
+  <circle cx="272" cy="222" r="103" fill="none" stroke="#faf6ec" stroke-width="62"/>
+  <circle cx="272" cy="222" r="40" fill="#dfc188"/>
 </svg>

@@ -185,7 +185,7 @@ function PaymentsPage() {
             href={o.invoiceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-primary inline-flex items-center gap-1 text-sm hover:underline"
+            className="inline-flex items-center gap-1 text-sm text-[var(--sv-iris)] hover:underline"
             aria-label={m['settings.payments.invoice']()}
           >
             <ExternalLink className="size-3.5" />

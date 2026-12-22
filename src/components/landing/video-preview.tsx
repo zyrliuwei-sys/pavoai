@@ -173,7 +173,7 @@ export function VideoPreview({
             aria-busy={starting}
             title={playing ? pauseLabel : playLabel}
             className={cn(
-              'absolute z-20 flex items-center justify-center text-[#08262e] transition focus-visible:outline-2 focus-visible:outline-white',
+              'absolute z-20 flex items-center justify-center text-[#211d18] transition focus-visible:outline-2 focus-visible:outline-white',
               clickToPlay
                 ? 'group inset-0 size-full focus-visible:-outline-offset-4'
                 : 'size-9 rounded-full bg-white/90 hover:bg-white focus-visible:outline-offset-2',

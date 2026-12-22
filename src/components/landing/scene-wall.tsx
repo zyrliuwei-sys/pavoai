@@ -185,7 +185,7 @@ export function MobileSceneStrip({
                 {title}
               </span>
               {selected && (
-                <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-[var(--sv-iris-bright)] text-[#08262e]">
+                <span className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-[var(--sv-iris-bright)] text-[#211d18]">
                   <Check size={15} strokeWidth={2.5} aria-hidden />
                 </span>
               )}

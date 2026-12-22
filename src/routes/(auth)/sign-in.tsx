@@ -161,7 +161,10 @@ function SignInPage() {
     <div className="bg-background relative isolate flex min-h-svh flex-col items-center justify-center gap-6 overflow-hidden p-6 md:p-10">
       <div aria-hidden className="sv-dome -z-10" />
       <div className="flex w-full max-w-sm flex-col gap-6">
-        <Link href="/" className="sv-display self-center text-lg text-white">
+        <Link
+          href="/"
+          className="sv-display self-center text-lg text-white [--sv-display-weight:450]"
+        >
           {configs.app_name || envConfigs.app_name}
         </Link>
         <Card>

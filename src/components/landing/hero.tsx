@@ -45,7 +45,7 @@ export function LandingHero({
   return (
     <section
       id="generator"
-      className="sv-space relative isolate overflow-clip rounded-b-[40px] px-4 pt-[92px] pb-8 text-white sm:px-6 sm:pt-[94px]"
+      className="sv-space relative isolate overflow-clip rounded-b-[40px] px-4 pt-[100px] pb-8 text-white sm:px-6 sm:pt-[104px]"
     >
       <LandingGenerator
         {...generator}

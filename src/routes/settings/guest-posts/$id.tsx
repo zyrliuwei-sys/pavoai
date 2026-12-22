@@ -415,7 +415,7 @@ function GuestPostEditorPage() {
                   href={localizeHref('/guest-post')}
                   target="_blank"
                   rel="noopener"
-                  className="text-primary font-medium underline-offset-4 hover:underline"
+                  className="font-medium text-[var(--sv-iris)] underline-offset-4 hover:underline"
                 >
                   {m['guest_posts.guidelines_link']()}
                 </a>
@@ -548,7 +548,7 @@ function StatusPanel({
         href={localizeHref(`/blog/${slug}`)}
         target="_blank"
         rel="noopener"
-        className="text-primary inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--sv-iris)] hover:underline"
       >
         {m['guest_posts.view_article']()}
         <ExternalLink className="size-3.5" />

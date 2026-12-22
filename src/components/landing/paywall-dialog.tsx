@@ -181,12 +181,12 @@ export function PaywallDialog<Provider extends string>({
                     )}
                     aria-hidden
                   >
-                    {selected && <Check size={14} strokeWidth={3} />}
+                    {selected && <Check size={14} strokeWidth={2} />}
                   </span>
                   <span className="shrink-0">
                     <span
                       className={cn(
-                        'sv-display block text-[20px] leading-tight tabular-nums sm:text-[26px]',
+                        'sv-display block text-[20px] leading-tight tabular-nums [--sv-display-weight:350] sm:text-[26px]',
                         selected && 'text-[var(--sv-iris)]'
                       )}
                     >
@@ -248,7 +248,7 @@ export function PaywallDialog<Provider extends string>({
                     {paymentLabel}
                   </p>
                 </div>
-                <span className="text-[30px] leading-tight font-bold tracking-[-0.04em] tabular-nums">
+                <span className="text-[30px] leading-tight font-normal tracking-[-0.03em] tabular-nums">
                   {chosen.price}
                 </span>
               </div>
@@ -259,7 +259,7 @@ export function PaywallDialog<Provider extends string>({
                   <Check
                     className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
                     size={16}
-                    strokeWidth={3}
+                    strokeWidth={2}
                     aria-hidden
                   />
                   {item}

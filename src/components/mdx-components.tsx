@@ -46,7 +46,7 @@ export const mdxComponents: MDXComponents = {
     <Link
       href={href}
       className={cn(
-        'text-primary font-medium underline-offset-4 hover:underline',
+        'font-medium text-[var(--sv-iris)] underline-offset-4 hover:underline',
         className
       )}
       {...props}

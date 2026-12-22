@@ -883,7 +883,7 @@ export function LandingGenerator({
           e.preventDefault();
           if (phase !== 'rendering') submit();
         }}
-        className="relative z-10 w-full max-w-[984px] rounded-[24px] bg-[var(--sv-card)] p-3 text-[var(--sv-ink)] shadow-[0_30px_60px_-30px_rgba(8,20,90,0.55)] max-sm:has-[textarea:focus]:ring-2 max-sm:has-[textarea:focus]:ring-[var(--sv-iris-bright)] sm:-mt-12 sm:rounded-[28px] sm:p-4"
+        className="relative z-10 w-full max-w-[984px] rounded-[24px] bg-[var(--sv-card)] p-3 text-[var(--sv-ink)] shadow-[0_30px_60px_-30px_rgba(18,15,11,0.5)] max-sm:has-[textarea:focus]:ring-2 max-sm:has-[textarea:focus]:ring-[var(--sv-iris-bright)] sm:-mt-12 sm:rounded-[28px] sm:p-4"
       >
         <fieldset
           disabled={starting || phase === 'rendering'}
@@ -1148,7 +1148,7 @@ export function LandingGenerator({
         >
           <div
             className={cn(
-              'relative mx-auto w-full overflow-hidden rounded-[28px] bg-[#08262e] ring-1 ring-white/10',
+              'relative mx-auto w-full overflow-hidden rounded-[28px] bg-[#211d18] ring-1 ring-white/10',
               resultAspect,
               resultWrap
             )}
@@ -1210,7 +1210,7 @@ export function LandingGenerator({
                     else el.pause();
                   }}
                   aria-label={audioPlaying ? pauseLabel : playLabel}
-                  className="sv-press inline-flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#08262e] hover:bg-[#d9e0ff]"
+                  className="sv-press inline-flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#211d18] hover:bg-[#eedfc0]"
                 >
                   {audioPlaying ? (
                     <Pause size={20} fill="currentColor" aria-hidden />
@@ -1291,7 +1291,7 @@ export function LandingGenerator({
                     onClick={() =>
                       onTrack?.('result_downloaded', { from: 'paid' })
                     }
-                    className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[12.5px] font-semibold text-[#08262e] hover:bg-[#d9e0ff]"
+                    className="sv-press inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[12.5px] font-semibold text-[#211d18] hover:bg-[#eedfc0]"
                   >
                     {delivery.downloadLabel}
                     <ArrowRight size={13} aria-hidden />

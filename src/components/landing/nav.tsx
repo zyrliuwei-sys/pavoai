@@ -61,7 +61,7 @@ export function LandingNav({
         hidden && !open && '-translate-y-[140%]'
       )}
     >
-      <div className="pointer-events-auto mx-auto flex h-14 max-w-[1040px] items-center justify-between rounded-full bg-[var(--sv-card)]/90 pr-2 pl-4 text-[var(--sv-ink)] shadow-[0_10px_30px_-14px_rgba(8,38,46,0.45)] backdrop-blur-md">
+      <div className="pointer-events-auto mx-auto flex h-16 max-w-[1120px] items-center justify-between rounded-full bg-[var(--sv-card)]/[0.97] pr-3 pl-5 text-[var(--sv-ink)] shadow-[0_10px_30px_-14px_rgba(18,15,11,0.4)] backdrop-blur-md">
         {/* Brand */}
         <Link
           href="/"
@@ -75,7 +75,9 @@ export function LandingNav({
             height={28}
             className="h-8 w-8 rounded-[9px]"
           />
-          <span className="sv-display text-[14px]">{appName}</span>
+          <span className="sv-display text-[14px] [--sv-display-weight:450]">
+            {appName}
+          </span>
         </Link>
 
         {/* Desktop links */}
@@ -98,10 +100,10 @@ export function LandingNav({
         </nav>
 
         {/* Desktop actions */}
-        <div className="ml-auto flex items-center gap-1 lg:ml-0">
+        <div className="ml-auto flex items-center gap-3 lg:ml-0">
           {/* Stays in the bar on phones too, not buried in the menu. */}
           {localeSelector}
-          <div className="hidden items-center gap-1 lg:flex">
+          <div className="hidden items-center gap-3 lg:flex">
             {user ? (
               <SiteUserMenu
                 name={user.name || 'User'}
@@ -111,7 +113,7 @@ export function LandingNav({
             ) : (
               <Link
                 href={signInHref}
-                className="sv-underline px-3 text-sm font-medium text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)]"
+                className="sv-press inline-flex h-10 items-center rounded-full bg-[var(--sv-ink)] px-5 text-sm font-medium text-[var(--sv-card)] transition-colors hover:bg-[var(--sv-ink)]/85"
               >
                 {signInLabel}
               </Link>
@@ -153,7 +155,7 @@ export function LandingNav({
         )}
       >
         <div className="overflow-hidden">
-          <div className="pointer-events-auto mx-auto mt-2 max-w-[1040px] rounded-[28px] bg-[var(--sv-card)] p-4 text-[var(--sv-ink)]">
+          <div className="pointer-events-auto mx-auto mt-2 max-w-[1120px] rounded-[28px] bg-[var(--sv-card)] p-4 text-[var(--sv-ink)] ring-1 ring-[var(--sv-line)]">
             <nav className="flex flex-col gap-1" aria-label="Mobile">
               {links.map((link) => (
                 <Link
@@ -183,7 +185,7 @@ export function LandingNav({
                 <Link
                   href={signInHref}
                   onClick={() => setOpen(false)}
-                  className="flex h-10 items-center justify-center rounded-full text-sm font-medium text-[var(--sv-soft)] transition-colors hover:text-[var(--sv-ink)]"
+                  className="sv-press flex h-11 items-center justify-center rounded-full bg-[var(--sv-ink)] text-[15px] font-medium text-[var(--sv-card)] transition-colors hover:bg-[var(--sv-ink)]/85"
                 >
                   {signInLabel}
                 </Link>
