@@ -23,7 +23,7 @@ export function clarityPage(url: URL) {
   if (url.origin !== CLARITY_ORIGIN) return false;
   const path = url.pathname.replace(/^\/zh(?=\/|$)/, '').replace(/\/$/, '');
   if (
-    !/^(?:\/(?:pavo-ai-video-generator|pricing|about|careers|changelog|contact|privacy-policy|terms-of-service|blog(?:\/[a-z0-9-]+)?))?$/.test(
+    !/^(?:\/(?:pavo-ai-video-generator|seedance-2-0|pricing|about|careers|changelog|contact|privacy-policy|terms-of-service|blog(?:\/[a-z0-9-]+)?))?$/.test(
       path
     )
   )

@@ -67,6 +67,7 @@ export const Route = createFileRoute('/')({
       { q: m['lp.faq.q6']({}, { locale }), a: m['lp.faq.a6']({}, { locale }) },
       { q: m['lp.faq.q7']({}, { locale }), a: m['lp.faq.a7']({}, { locale }) },
       { q: m['lp.faq.q8']({}, { locale }), a: m['lp.faq.a8']({}, { locale }) },
+      { q: m['lp.faq.q9']({}, { locale }), a: m['lp.faq.a9']({}, { locale }) },
     ];
 
     const jsonLd = JSON.stringify([

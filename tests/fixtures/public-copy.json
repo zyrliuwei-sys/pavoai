@@ -433,7 +433,11 @@
       "video_generator.workflow.choose.description_models": "Choose a video model, then set the duration, aspect ratio and resolution. Generating a video uses paid credits.",
       "video_generator.faq.a2_models": "Choose from {models}. Each has its own resolutions, durations and credit usage. Pick one that uses fewer credits for a first draft.",
       "video_generator.faq.a3_models": "Video generation uses paid credits. The amount depends on the model, duration and resolution. If you need more credits, you’ll see a purchase prompt. You can also compare packs on the pricing page.",
-      "video_generator.faq.a4_models": "Choose 8, 10 or 15 seconds, a 16:9, 9:16 or 1:1 frame, and a resolution up to 1080p. Options vary by model."
+      "video_generator.faq.a4_models": "Choose 8, 10 or 15 seconds, a 16:9, 9:16 or 1:1 frame, and a resolution up to 1080p. Options vary by model.",
+      "lp.footer.model_seedance": "Seedance 2.0",
+      "lp.footer.independent": "Pavo AI (pavoai.net) is an independently run, paid video generation service. It is not affiliated with Pavo by Agnes AI.",
+      "lp.faq.q9": "Is this the Pavo made by Agnes AI?",
+      "lp.faq.a9": "No. Pavo AI (pavoai.net) is an independently run, paid video generation service. It is not affiliated with Pavo by Agnes AI."
     },
     "zh": {
       "blog.back_to_blog": "返回博客",
@@ -866,7 +870,11 @@
       "video_generator.workflow.choose.description_models": "选择视频模型，再设置时长、画幅和分辨率。生成视频需要付费积分。",
       "video_generator.faq.a2_models": "可以选择 {models}。每种模型的画质、时长和积分消耗不同，想先试效果，可以选更省积分的模型。",
       "video_generator.faq.a3_models": "生成视频需要付费积分，消耗量取决于模型、时长和画质。积分不足时会提示购买，你也可以在定价页查看积分包。",
-      "video_generator.faq.a4_models": "视频时长可选 8、10 或 15 秒，画幅支持 16:9、9:16 和 1:1，画质最高 1080p。具体可选项因模型而异。"
+      "video_generator.faq.a4_models": "视频时长可选 8、10 或 15 秒，画幅支持 16:9、9:16 和 1:1，画质最高 1080p。具体可选项因模型而异。",
+      "lp.footer.model_seedance": "Seedance 2.0",
+      "lp.footer.independent": "Pavo AI（pavoai.net）是独立运营的付费视频生成服务，与 Agnes AI 的 Pavo 没有关联。",
+      "lp.faq.q9": "这是 Agnes AI 的 Pavo 吗？",
+      "lp.faq.a9": "不是。Pavo AI（pavoai.net）是独立运营的付费视频生成服务，与 Agnes AI 的 Pavo 没有关联。"
     }
   }
 }

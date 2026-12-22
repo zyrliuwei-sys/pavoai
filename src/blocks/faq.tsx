@@ -11,7 +11,7 @@ import { useLowestPackPrice } from './pricing';
 export function FAQ() {
   const models = useLimitedVideoModels();
   const price = useLowestPackPrice();
-  const items = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({
+  const items = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => ({
     q: tDynamic(`lp.faq.q${i}`),
     a: tDynamic(`lp.faq.a${i}`),
   }));

@@ -55,6 +55,10 @@ export function Footer() {
                 }))
               : [
                   {
+                    label: m['lp.footer.model_seedance'](),
+                    href: '/seedance-2-0',
+                  },
+                  {
                     label: m['lp.footer.l12'](),
                     href: '/?mode=video&preset=standard#generator',
                   },
@@ -95,6 +99,7 @@ export function Footer() {
         { icon: Github, href: 'https://github.com', label: 'GitHub' },
       ]}
       copyright={`© ${year} ${m['lp.footer.copyright']()}`}
+      notice={m['lp.footer.independent']()}
     />
   );
 }

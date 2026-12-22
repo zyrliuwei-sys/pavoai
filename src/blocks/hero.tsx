@@ -117,7 +117,19 @@ function videoCount(count: number) {
  * Hero — the Pavo AI opening section: headline and the interactive generator
  * (prompt bar, in-place render preview) in front of a curved wall of clips.
  */
-export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
+export function Hero({
+  videoOnly = false,
+  page,
+}: {
+  videoOnly?: boolean;
+  /** Copy for a page about one video model. */
+  page?: {
+    name: string;
+    headline: string;
+    emphasized: string;
+    subtitle: string;
+  };
+} = {}) {
   const operations = useOperations();
   const { data: session } = useSession();
   const registered = !!session?.user && !session.user.isAnonymous;
@@ -289,12 +301,16 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     }
   };
 
-  const headline = videoOnly
-    ? m['video_generator.hero.title']({ appName: envConfigs.app_name })
-    : m['lp.hero.headline']();
-  const emphasized = videoOnly
-    ? m['video_generator.hero.emphasized']()
-    : m['lp.hero.emphasized']();
+  const headline =
+    page?.headline ??
+    (videoOnly
+      ? m['video_generator.hero.title']({ appName: envConfigs.app_name })
+      : m['lp.hero.headline']());
+  const emphasized =
+    page?.emphasized ??
+    (videoOnly
+      ? m['video_generator.hero.emphasized']()
+      : m['lp.hero.emphasized']());
 
   // CJK has no spaces, so split it per character to let the headline wrap
   // naturally; Latin words keep their own reveal unit.
@@ -314,10 +330,10 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
     <>
       <LandingHero
         breadcrumb={
-          videoOnly
+          videoOnly || page
             ? {
                 home: m['video_generator.home'](),
-                current: m['video_generator.name'](),
+                current: page?.name ?? m['video_generator.name'](),
               }
             : undefined
         }
@@ -348,9 +364,10 @@ export function Hero({ videoOnly = false }: { videoOnly?: boolean } = {}) {
         }}
         words={words}
         subtitle={
-          videoOnly
+          page?.subtitle ??
+          (videoOnly
             ? m['video_generator.hero.description']()
-            : m['lp.hero.subtitle']()
+            : m['lp.hero.subtitle']())
         }
         onTrack={operations.record}
         tabs={[

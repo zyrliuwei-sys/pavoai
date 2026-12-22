@@ -18,6 +18,8 @@ export interface LandingFooterProps {
   columns: FooterColumn[];
   socials: { icon: LucideIcon; href: string; label: string }[];
   copyright: string;
+  /** Who runs the site, shown under the copyright line. */
+  notice?: string;
 }
 
 export function LandingFooter({
@@ -30,6 +32,7 @@ export function LandingFooter({
   columns,
   socials,
   copyright,
+  notice,
 }: LandingFooterProps) {
   return (
     <footer className="rounded-t-[40px] bg-[var(--sv-night)] text-[var(--sv-night-foreground)]">
@@ -99,6 +102,11 @@ export function LandingFooter({
             })}
           </div>
         </div>
+        {notice && (
+          <p className="mt-5 max-w-[80ch] text-[13px] leading-relaxed text-[var(--sv-night-muted)]">
+            {notice}
+          </p>
+        )}
       </div>
     </footer>
   );

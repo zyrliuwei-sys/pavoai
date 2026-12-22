@@ -99,6 +99,7 @@ export function VideoGeneratorContent() {
           ],
         }}
         examples={{
+          path: '/pavo-ai-video-generator',
           title: m['video_generator.examples.title'](),
           description: m['video_generator.examples.description'](),
           usePromptLabel: m['video_generator.examples.use_prompt'](),

@@ -22,6 +22,7 @@ test('only public Pavo URLs are eligible for session replay', () => {
     '/zh/blog/',
     '/?mode=video&model=seedance-2-0#generator',
     '/pavo-ai-video-generator?utm_source=google',
+    '/zh/seedance-2-0',
   ]) {
     assert.equal(clarityPage(new URL(path, CLARITY_ORIGIN)), true, path);
   }

@@ -8,6 +8,7 @@ const STATIC_PATHS = [
   '',
   '/pricing',
   '/pavo-ai-video-generator',
+  '/seedance-2-0',
   '/blog',
   '/about',
   '/contact',

@@ -12,6 +12,12 @@ const STATIC_PAGES: { path: string; title: string; description: string }[] = [
     title: `${envConfigs.app_name} Video Generator`,
     description: 'Generate, preview and download videos from text prompts.',
   },
+  {
+    path: '/seedance-2-0',
+    title: 'Seedance 2.0 Video Generator',
+    description:
+      'Generate videos with sound from text using Seedance 2.0. Prices, settings and FAQ.',
+  },
   { path: '/blog', title: 'Blog', description: 'Blog posts and articles' },
 ];
 

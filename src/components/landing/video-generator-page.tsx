@@ -24,6 +24,8 @@ export interface VideoGeneratorDetailsProps {
     specs: { label: string; value: string }[];
   };
   examples: {
+    /** The page whose generator receives a chosen prompt. */
+    path: string;
     title: string;
     description: string;
     usePromptLabel: string;
@@ -141,7 +143,7 @@ export function VideoGeneratorDetails({
                   {example.prompt}
                 </p>
                 <Link
-                  href={`/pavo-ai-video-generator?${new URLSearchParams({ mode: 'video', prompt: example.prompt })}#generator`}
+                  href={`${examples.path}?${new URLSearchParams({ mode: 'video', prompt: example.prompt })}#generator`}
                   aria-label={`${examples.usePromptLabel}: ${example.title}`}
                   className="mt-5 inline-flex min-h-11 w-fit items-center rounded-full border border-white/20 px-5 text-sm font-semibold text-white transition-colors hover:border-[var(--sv-iris-bright)] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--sv-iris-bright)]"
                 >

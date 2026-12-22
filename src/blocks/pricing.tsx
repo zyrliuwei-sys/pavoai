@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useHydrated } from '@tanstack/react-router';
 import { Film, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -57,8 +58,10 @@ function checkoutCallbackPath(productId: string) {
  * or a card. Undefined for everyone else.
  */
 export function useChinaStripeLabel(): string | undefined {
+  // As in useLimitedVideoModels: match the server HTML until hydrated.
+  const hydrated = useHydrated();
   const methods = usePublicConfig().data?.china_stripe_methods?.split(',');
-  if (!methods) return undefined;
+  if (!hydrated || !methods) return undefined;
   const wechat = methods.includes('wechat_pay');
   return wechat && methods.includes('alipay')
     ? m['common.pricing.pay_wechat_alipay_card']()
