@@ -24,6 +24,7 @@ import {
 } from '@/hooks/use-limited-video-models';
 import { useOperations } from '@/hooks/use-operations';
 import { usePublicConfig } from '@/hooks/use-public-config';
+import type { PaymentMark } from '@/components/payment-marks';
 import {
   paymentProviderLabel,
   PaymentProviderModal,
@@ -217,6 +218,7 @@ export function usePricingCheckout({
   const { data: configsData } = usePublicConfig();
   const configs = configsData ?? {};
   const chinaStripeLabel = useChinaStripeLabel();
+  const hydrated = useHydrated();
   const [modalOpen, setModalOpen] = useState(false);
   const [pendingPlan, setPendingPlan] = useState<PricingPlan | null>(null);
   const [loadingProvider, setLoadingProvider] =
@@ -408,10 +410,32 @@ export function usePricingCheckout({
     />
   );
 
+  // What the payment page will really offer this visitor. Empty until known,
+  // and until hydrated so the first render matches the server HTML.
+  const paymentMarks: PaymentMark[] =
+    !hydrated || !configsData
+      ? []
+      : providers.flatMap((provider): PaymentMark[] => {
+          if (provider === 'paypal') return ['paypal'];
+          if (provider === 'alipay') return ['alipay'];
+          if (provider === 'wechat') return ['wechat_pay'];
+          if (provider !== 'stripe') return ['card'];
+          if (configs.china_buyer !== 'true')
+            return ['google_pay', 'apple_pay', 'visa', 'mastercard'];
+          const wallets = configs.china_stripe_methods?.split(',') ?? [];
+          return [
+            ...(['wechat_pay', 'alipay'] as const).filter((wallet) =>
+              wallets.includes(wallet)
+            ),
+            'card',
+          ];
+        });
+
   return {
     handleCheckout,
     checkoutWith,
     providers,
+    paymentMarks,
     providerModal,
     checkoutPending: checkoutMutation.isPending,
   };
@@ -426,7 +450,7 @@ export function Pricing({
   // to an already started checkout.
   const visibleGroups = groups.filter((group) => group.key === 'lifetime');
   const operations = useOperations();
-  const { handleCheckout, providerModal } = usePricingCheckout();
+  const { handleCheckout, providerModal, paymentMarks } = usePricingCheckout();
   const resumedCheckout = useRef(false);
   const Heading = headingLevel === 1 ? 'h1' : 'h2';
 
@@ -473,6 +497,7 @@ export function Pricing({
         <PricingTable
           groups={visibleGroups}
           onCheckout={handleCheckout}
+          paymentMarks={paymentMarks}
           initialGroup={
             operations.data?.enabled ? operations.data.defaultGroup : 'lifetime'
           }

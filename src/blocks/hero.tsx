@@ -179,7 +179,7 @@ export function Hero({
   const budgetPack =
     budget && allPacks.find((plan) => (plan.credits ?? 0) >= budget.credits);
   // After paying, land back on the generator instead of the payments page.
-  const { checkoutWith, providers } = usePricingCheckout({
+  const { checkoutWith, providers, paymentMarks } = usePricingCheckout({
     redirect: '/?checkout=returned#generator',
   });
 
@@ -474,6 +474,8 @@ export function Hero({
           playLabel: m['lp.hero.play'](),
           pauseLabel: m['lp.hero.pause'](),
         }}
+        paymentMarks={paymentMarks}
+        paymentMarksLabel={m['common.pricing.accepted_methods']()}
         paymentLabel={m['lp.hero.paywall_once']()}
         subscriptionNote={m['lp.hero.paywall_no_subscription']()}
         failureNote={m['lp.hero.paywall_failed']()}

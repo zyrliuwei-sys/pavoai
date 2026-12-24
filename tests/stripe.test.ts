@@ -184,19 +184,19 @@ test('anonymous Stripe checkout skips customer lookup and billing prefill', asyn
 test('checkout carries the site name and icon, and still opens if Stripe refuses them', async () => {
   const instance = provider();
   instance.configs.brand = {
-    name: 'Pavo AI',
+    name: 'PavoAI',
     iconUrl: 'https://pavoai.net/imgs/icons/checkout.png',
   };
   const order = {
     type: PaymentType.ONE_TIME,
-    description: 'Pavo AI · 1 AI video',
+    description: 'PavoAI · 1 AI video',
     taxCode: 'txcd_10105001',
     price: { amount: 990, currency: 'usd' },
   };
   const requests = stubCheckout(instance);
   await instance.createPayment({ order });
   assert.deepEqual(requests[0].branding_settings, {
-    display_name: 'Pavo AI',
+    display_name: 'PavoAI',
     icon: { type: 'url', url: 'https://pavoai.net/imgs/icons/checkout.png' },
   });
 
@@ -222,12 +222,12 @@ test('checkout carries the site name and icon, and still opens if Stripe refuses
 test('the payment page names the videos each pack promises', () => {
   const name = (id: string, locale: string, chinaBuyer = false) =>
     checkoutItemName(pricingCatalog[id], { locale, chinaBuyer });
-  assert.equal(name('starter_lifetime', 'en'), 'Pavo AI · 1 AI video');
-  assert.equal(name('plus_lifetime', 'en'), 'Pavo AI · 3 AI videos');
-  assert.equal(name('pro_lifetime', 'zh'), 'Pavo AI · 5 个 AI 视频');
-  assert.equal(name('starter_lifetime', 'zh', true), 'Pavo AI · 9 个 AI 视频');
-  assert.equal(name('enterprise_lifetime', 'xx'), 'Pavo AI · 15 AI videos');
-  assert.equal(name('starter_monthly', 'en'), 'Pavo AI · Starter Monthly');
+  assert.equal(name('starter_lifetime', 'en'), 'PavoAI · 1 AI video');
+  assert.equal(name('plus_lifetime', 'en'), 'PavoAI · 3 AI videos');
+  assert.equal(name('pro_lifetime', 'zh'), 'PavoAI · 5 个 AI 视频');
+  assert.equal(name('starter_lifetime', 'zh', true), 'PavoAI · 9 个 AI 视频');
+  assert.equal(name('enterprise_lifetime', 'xx'), 'PavoAI · 15 AI videos');
+  assert.equal(name('starter_monthly', 'en'), 'PavoAI · Starter Monthly');
 });
 
 function webhook(

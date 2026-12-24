@@ -15,6 +15,7 @@ import { track } from '@/lib/track';
 import { cn } from '@/lib/utils';
 import { m } from '@/paraglide/messages.js';
 import { getLocale } from '@/paraglide/runtime.js';
+import { PaymentMarks, type PaymentMark } from '@/components/payment-marks';
 import { Button } from '@/components/ui/button';
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement>>;
@@ -63,11 +64,14 @@ export function PricingTable({
   onCheckout,
   initialGroup,
   onView,
+  paymentMarks,
 }: {
   groups: PricingGroup[];
   onCheckout?: (plan: PricingPlan) => void | Promise<unknown>;
   initialGroup?: string;
   onView?: () => void;
+  /** Payment methods shown under each buy button. */
+  paymentMarks?: PaymentMark[];
 }) {
   const [activeGroup, setActiveGroup] = useState(groups[0]?.key || '');
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -249,6 +253,13 @@ export function PricingTable({
                 ? m['common.pricing.processing']()
                 : plan.buttonText || m['common.pricing.get_started']()}
             </Button>
+            {paymentMarks && (
+              <PaymentMarks
+                className="mt-3"
+                marks={paymentMarks}
+                label={m['common.pricing.accepted_methods']()}
+              />
+            )}
 
             {/* Features */}
             <ul className="mt-8 space-y-3">

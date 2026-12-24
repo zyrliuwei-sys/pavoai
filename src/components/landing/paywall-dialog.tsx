@@ -6,6 +6,7 @@ import {
   SampleCarousel,
   type SampleCarouselProps,
 } from '@/components/landing/sample-carousel';
+import { PaymentMarks, type PaymentMark } from '@/components/payment-marks';
 import {
   Dialog,
   DialogClose,
@@ -39,6 +40,9 @@ export interface PaywallDialogProps<Provider extends string> {
   title: string;
   closeLabel: string;
   gallery: SampleCarouselProps;
+  /** Payment methods shown under the pay button. */
+  paymentMarks: PaymentMark[];
+  paymentMarksLabel: string;
   paymentLabel: string;
   subscriptionNote: string;
   failureNote: string;
@@ -78,6 +82,8 @@ export function PaywallDialog<Provider extends string>({
   title,
   closeLabel,
   gallery,
+  paymentMarks,
+  paymentMarksLabel,
   paymentLabel,
   subscriptionNote,
   failureNote,
@@ -318,6 +324,7 @@ export function PaywallDialog<Provider extends string>({
                         )}
                   </button>
                 ))}
+                <PaymentMarks marks={paymentMarks} label={paymentMarksLabel} />
               </div>
             )}
           </>
