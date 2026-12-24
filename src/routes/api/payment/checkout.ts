@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { isChinaBuyer, resolveCharge } from '@/server/payment/charge';
 import { paymentReason } from '@/server/payment/diagnostics';
+import { checkoutItemName } from '@/server/payment/item-name';
 
 import { getAuth } from '@/core/auth';
 import { getPricingProduct } from '@/config/pricing';
@@ -98,12 +99,13 @@ async function POST({ request }: { request: Request }) {
     // Catalog price for the chosen provider (CNY providers, admin test
     // amounts): see resolveCharge.
     const configs = await getAllConfigs();
+    const chinaBuyer = isChinaBuyer(request, session.user.country);
     const charge = await resolveCharge({
       product,
       paymentProvider: payment_provider,
       userId: session.user.id,
       configs,
-      chinaBuyer: isChinaBuyer(request, session.user.country),
+      chinaBuyer,
     });
     if ('error' in charge)
       return respJson(-1, charge.error, { reason: 'currency_not_supported' });
@@ -148,7 +150,10 @@ async function POST({ request }: { request: Request }) {
         bypassManagedPayments: charge.bypassManagedPayments,
         price: { amount: chargeAmount, currency },
         type: product.type,
-        description: product.description,
+        description: checkoutItemName(product, {
+          locale,
+          chinaBuyer,
+        }),
         successUrl,
         cancelUrl,
         customer,

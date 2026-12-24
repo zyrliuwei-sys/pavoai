@@ -34,6 +34,11 @@ export interface StripeConfigs extends PaymentConfigs {
   allowedPaymentMethods?: string[];
   allowPromotionCodes?: boolean;
   managedPayments?: boolean;
+  /**
+   * Name and icon at the top of the checkout page. Several sites can share one
+   * account, so this is set per session instead of on the account.
+   */
+  brand?: { name: string; iconUrl?: string };
 }
 
 /**
@@ -126,6 +131,10 @@ export class StripeProvider implements PaymentProvider {
       // the supported API field explicit without weakening other parameters.
       const sessionParams: Stripe.Checkout.SessionCreateParams & {
         managed_payments?: { enabled: boolean };
+        branding_settings?: {
+          display_name: string;
+          icon?: { type: 'url'; url: string };
+        };
       } = {
         mode:
           order.type === PaymentType.SUBSCRIPTION ? 'subscription' : 'payment',
@@ -139,6 +148,16 @@ export class StripeProvider implements PaymentProvider {
 
       if (managedPayments) {
         sessionParams.managed_payments = { enabled: true };
+      }
+
+      const brand = this.configs.brand;
+      if (brand?.name) {
+        sessionParams.branding_settings = {
+          display_name: brand.name,
+          ...(brand.iconUrl && {
+            icon: { type: 'url' as const, url: brand.iconUrl },
+          }),
+        };
       }
 
       // pre-set promotion code
@@ -214,7 +233,17 @@ export class StripeProvider implements PaymentProvider {
         sessionParams.cancel_url = order.cancelUrl;
       }
 
-      const session = await this.client.checkout.sessions.create(sessionParams);
+      const session = await this.client.checkout.sessions
+        .create(sessionParams)
+        .catch((error) => {
+          // Branding is cosmetic: an icon Stripe can't load must not cost a sale.
+          if (!String(error?.param ?? '').startsWith('branding_settings')) {
+            throw error;
+          }
+          console.error('[payment] stripe refused checkout branding');
+          delete sessionParams.branding_settings;
+          return this.client.checkout.sessions.create(sessionParams);
+        });
       if (!session.id || !session.url) {
         throw new Error('create payment failed');
       }

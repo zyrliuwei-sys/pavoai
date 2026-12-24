@@ -27,6 +27,8 @@ import {
 export interface PayPalConfigs extends PaymentConfigs {
   clientId: string;
   clientSecret: string;
+  /** Merchant name on PayPal's page; falls back to the item name. */
+  brandName?: string;
   webhookId?: string;
   environment?: 'sandbox' | 'production';
 }
@@ -126,7 +128,7 @@ export class PayPalProvider implements PaymentProvider {
         return_url: order.successUrl,
         cancel_url: order.cancelUrl,
         user_action: 'PAY_NOW',
-        brand_name: order.description,
+        brand_name: this.configs.brandName || order.description,
       },
     };
 
@@ -250,7 +252,8 @@ export class PayPalProvider implements PaymentProvider {
       plan_id: planResponse.id,
       custom_id: order.metadata ? JSON.stringify(order.metadata) : undefined,
       application_context: {
-        brand_name: order.description || 'Subscription',
+        brand_name:
+          this.configs.brandName || order.description || 'Subscription',
         locale: 'en-US',
         shipping_preference: 'NO_SHIPPING',
         user_action: 'SUBSCRIBE_NOW',

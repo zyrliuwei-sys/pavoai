@@ -10,6 +10,7 @@ import {
   PaymentType,
 } from '../src/core/payment/types';
 import { checkoutCustomer } from '../src/lib/checkout-customer';
+import { checkoutItemName } from '../src/server/payment/item-name';
 
 const signingSecret = 'isolated-stripe-webhook-fixture';
 
@@ -178,6 +179,55 @@ test('anonymous Stripe checkout skips customer lookup and billing prefill', asyn
   });
   assert.equal(requests[0].customer, undefined);
   assert.equal(requests[0].customer_email, undefined);
+});
+
+test('checkout carries the site name and icon, and still opens if Stripe refuses them', async () => {
+  const instance = provider();
+  instance.configs.brand = {
+    name: 'Pavo AI',
+    iconUrl: 'https://pavoai.net/imgs/icons/checkout.png',
+  };
+  const order = {
+    type: PaymentType.ONE_TIME,
+    description: 'Pavo AI · 1 AI video',
+    taxCode: 'txcd_10105001',
+    price: { amount: 990, currency: 'usd' },
+  };
+  const requests = stubCheckout(instance);
+  await instance.createPayment({ order });
+  assert.deepEqual(requests[0].branding_settings, {
+    display_name: 'Pavo AI',
+    icon: { type: 'url', url: 'https://pavoai.net/imgs/icons/checkout.png' },
+  });
+
+  const attempts: boolean[] = [];
+  let refusedParam = 'branding_settings[icon][url]';
+  (instance as any).client.checkout.sessions.create = async (params: any) => {
+    attempts.push(!!params.branding_settings);
+    if (params.branding_settings) {
+      throw Object.assign(new Error('refused'), { param: refusedParam });
+    }
+    assert.equal(params.line_items[0].price_data.unit_amount, 990);
+    return { id: 'cs_fixture', url: 'https://checkout.stripe.com/fixture' };
+  };
+  await instance.createPayment({ order });
+  assert.deepEqual(attempts, [true, false]);
+
+  // Anything else is a real failure and is never sent twice.
+  refusedParam = 'line_items';
+  await assert.rejects(instance.createPayment({ order }), /refused/);
+  assert.equal(attempts.length, 3);
+});
+
+test('the payment page names the videos each pack promises', () => {
+  const name = (id: string, locale: string, chinaBuyer = false) =>
+    checkoutItemName(pricingCatalog[id], { locale, chinaBuyer });
+  assert.equal(name('starter_lifetime', 'en'), 'Pavo AI · 1 AI video');
+  assert.equal(name('plus_lifetime', 'en'), 'Pavo AI · 3 AI videos');
+  assert.equal(name('pro_lifetime', 'zh'), 'Pavo AI · 5 个 AI 视频');
+  assert.equal(name('starter_lifetime', 'zh', true), 'Pavo AI · 9 个 AI 视频');
+  assert.equal(name('enterprise_lifetime', 'xx'), 'Pavo AI · 15 AI videos');
+  assert.equal(name('starter_monthly', 'en'), 'Pavo AI · Starter Monthly');
 });
 
 function webhook(

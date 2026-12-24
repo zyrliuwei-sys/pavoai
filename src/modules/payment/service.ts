@@ -42,6 +42,7 @@ import {
   type UpdateSubscription,
 } from '@/modules/subscriptions/service';
 import { getSnowId, getUniSeq, getUuid } from '@/lib/hash';
+import { m } from '@/paraglide/messages.js';
 
 // --- Order types ---
 
@@ -85,6 +86,7 @@ async function getPaymentManager(): Promise<PaymentManager> {
     c('alipay_app_id'),
     c('wechat_mch_id'),
     c('default_payment_provider'),
+    c('app_url'),
   ]);
   if (manager && hash === managerConfigHash) return manager;
 
@@ -104,6 +106,13 @@ async function getPaymentManager(): Promise<PaymentManager> {
         signingSecret:
           c('stripe_signing_secret') || c('stripe_webhook_secret') || undefined,
         allowPromotionCodes: true,
+        brand: {
+          name: m['common.pricing.checkout_brand'](),
+          // Stripe fetches the icon, so only a public address will do.
+          iconUrl: c('app_url').startsWith('https://')
+            ? `${c('app_url')}/imgs/icons/checkout.png`
+            : undefined,
+        },
         // CNY checkouts name their methods, and Stripe rejects the session if
         // one isn't approved for the account, so each has its own switch.
         allowedPaymentMethods: [
@@ -142,6 +151,7 @@ async function getPaymentManager(): Promise<PaymentManager> {
         environment: ['live', 'production'].includes(c('paypal_environment'))
           ? 'production'
           : 'sandbox',
+        brandName: m['common.pricing.checkout_brand'](),
       }),
       c('default_payment_provider') === 'paypal'
     );
